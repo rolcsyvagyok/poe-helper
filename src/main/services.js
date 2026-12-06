@@ -25,7 +25,7 @@ const VERSION = require('../../package.json').version;
 
 const DEFAULT_SETTINGS = {
   leagueOverride: '',
-  uiTheme: 'midnight', // the app's look: 'midnight' (default), 'atlas', 'hideout' or 'dark'
+  uiTheme: 'midnight', // the app's look: 'midnight' (default), 'atlas', 'hideout', 'vaal' or 'dark'
   accountName: '',
   collectAutoHours: 3, // My collection: tick new uniques from the Unique stash tab every N hours (0: only on the button)
   collectAutoAt: 0,

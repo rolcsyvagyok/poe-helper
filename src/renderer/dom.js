@@ -401,6 +401,7 @@ const UI_THEMES = [
   { id: 'midnight', name: 'Midnight', note: 'Near black and modern (default)', sw: ['#09090b', '#141417', '#f4f4f5', '#3b82f6'] },
   { id: 'atlas', name: 'Atlas', note: 'Night blue and silver', sw: ['#070a0f', '#0f1720', '#d9ecfb', '#2c6c9a'] },
   { id: 'hideout', name: 'Hideout', note: 'Stone, bronze and gold', sw: ['#080706', '#15110d', '#e2c48e', '#6b4a1c'] },
+  { id: 'vaal', name: 'Vaal', note: 'Blood red and near black', sw: ['#090506', '#180d0e', '#f2aaa4', '#a31d24'] },
   { id: 'dark', name: 'Dark', note: 'The quiet slate look', sw: ['#181a20', '#1e2027', '#ece9e2', '#9db8e8'] },
 ];
 function applyTheme(t) {
