@@ -12,3 +12,4 @@ watcher-log.txt
 *.filter
 *.zip
 settings*.json
+!.claude/settings.json
