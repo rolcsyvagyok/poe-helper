@@ -667,6 +667,22 @@ test('loot filter settings: export from one app, import in another, undo', () =>
   assert.deepEqual(b.settings.get('myBases').map((x) => x.base), ['Titan Plate']);
   assert.ok(!b.canUndoImport());
   assert.throws(() => b.importFilterSettings('{"kind":"other"}'), /isn't a PoE Helper/);
+
+  // two imports in a row: Undo still brings back your own settings, not the first import's
+  const c = setup().svc;
+  c.setBaseRanks({ bases: ['Simple Robe'], rank: 'C' });
+  c.importFilterSettings(text);
+  a.setBaseRanks({ bases: ['Simple Robe'], rank: 'A' });
+  c.importFilterSettings(a.exportFilterSettings());
+  assert.equal(c.settings.get('baseRanks')['Simple Robe'], 'A');
+  c.undoImportFilterSettings();
+  assert.equal(c.settings.get('baseRanks')['Simple Robe'], 'C');
+  // a change of your own after an import: the next import's Undo comes back to that
+  c.importFilterSettings(text);
+  c.setBaseRanks({ bases: ['Simple Robe'], rank: 'B' });
+  c.importFilterSettings(a.exportFilterSettings());
+  c.undoImportFilterSettings();
+  assert.equal(c.settings.get('baseRanks')['Simple Robe'], 'B');
 });
 
 test('rares keep the filter look: base ranks only hide the ranks below your choice', () => {

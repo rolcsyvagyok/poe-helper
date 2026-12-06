@@ -238,6 +238,21 @@ test('economy rules render valid blocks', () => {
   assert.equal(serialize(parse(text)), text);
 });
 
+test('a settings file that can\'t be read is kept aside, not overwritten', () => {
+  const dir = tmp();
+  const file = path.join(dir, 's.json');
+  fs.writeFileSync(file, '{"history": [1, 2');
+  const store = new JsonStore(file, { a: 1 });
+  assert.equal(store.get('a'), 1);
+  store.set('a', 2);
+  const bad = fs.readdirSync(dir).find((f) => f.startsWith('s.json.bad-'));
+  assert.ok(bad, 'the broken file was kept');
+  assert.equal(fs.readFileSync(path.join(dir, bad), 'utf8'), '{"history": [1, 2');
+  // a first start (no file yet) leaves nothing aside
+  new JsonStore(path.join(dir, 'new.json'));
+  assert.ok(!fs.readdirSync(dir).some((f) => f.startsWith('new.json.bad-')));
+});
+
 // ---------- GGG client ----------
 test('GGG client counts calls (no daily cap), never sends session to trade', async () => {
   const usage = new JsonStore(path.join(tmp(), 'u.json'));

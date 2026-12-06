@@ -63,6 +63,8 @@ class JsonStore {
     try {
       this.data = { ...structuredClone(defaults), ...JSON.parse(fs.readFileSync(file, 'utf8')) };
     } catch {
+      // a file that can't be read (cut short by a crash) is kept aside, or the next save would overwrite it for good
+      if (fs.existsSync(file)) { try { fs.renameSync(file, `${file}.bad-${Date.now()}`); } catch { /* keep going on defaults */ } }
       this.data = structuredClone(defaults);
     }
   }

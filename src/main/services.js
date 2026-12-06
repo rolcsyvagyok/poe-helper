@@ -875,12 +875,27 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     'gameSounds', 'gameDir', 'versionSeen', 'notesShownFor', 'forcedNames', 'startWithWindows', 'dailyGggBudget', 'rateSafety', 'ninjaBaseUrl', 'ninjaTtlMin',
     'clientLogPath', 'selectedTabs', 'selectedTabIds', 'filterDir', 'baseFilter', 'baseFilterName', 'history', 'designerThemes', 'themes', 'priceReviewLog', 'trayHintShown',
     'economyRetired', 'gigaRestoreV1', 'tinkToGame6', 'gigaLookV3', 'bigBeltsLookV2', 't1BorderText', 'ranksV1', 'ranksV2', 'ranksV3', 'ranksV4', 'ownTierFixV1', 'fullLooksV1', 'fbVisibilityV1', 'rareRanksFbV1', 'stackedDesignV1', 'threadsTieredV1', 'myChoiceV1', 'rareThemeV1', 'veiledKindV1', 'midnightV1', 'rareTiersV2', 'rareYellowV1', 'sixSocketWhiteV1', 'clusterDesignV1', 'stackedDeckStacksV1'];
+  // Undo's copy of your settings before an import or reset. A second one straight after (nothing changed since)
+  // keeps the copy it has, so Undo still brings back your own settings and not the first import's.
+  // Call it before the change; call what it returns after the change.
+  const pickSettings = (keys) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, settings.data[k] ?? null])));
+  function backupBefore(name, keys) {
+    const fs = require('fs');
+    const f = path.join(dataDir, name);
+    let old = null;
+    try { old = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* no copy yet */ }
+    const before = old && old.__after === pickSettings(keys) ? old : JSON.parse(pickSettings(keys));
+    fs.writeFileSync(f, JSON.stringify({ ...before, __after: null }));
+    return () => fs.writeFileSync(f, JSON.stringify({ ...before, __after: pickSettings(keys) }));
+  }
+  const readBackup = (f) => { const { __after, ...before } = JSON.parse(require('fs').readFileSync(f, 'utf8')); return before; };
   function resetAll() {
-    const before = structuredClone(settings.get());
     // one level of undo, in case it was a misclick
-    try { require('fs').writeFileSync(path.join(dataDir, 'settings-before-reset.json'), JSON.stringify(before, null, 2)); } catch { /* best effort */ }
+    let backedUp = () => {};
+    try { backedUp = backupBefore('settings-before-reset.json', Object.keys(settings.data)); } catch { /* best effort */ }
     for (const k of Object.keys(DEFAULT_SETTINGS)) if (!RESET_KEEPS.includes(k)) settings.data[k] = structuredClone(DEFAULT_SETTINGS[k]);
     settings.save();
+    try { backedUp(); } catch { /* best effort */ }
     applySettings();
     viewCache = null;
     let target = null;
@@ -891,7 +906,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const f = path.join(dataDir, 'settings-before-reset.json');
     const fs = require('fs');
     if (!fs.existsSync(f)) throw new Error('There is no reset to undo.');
-    const before = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const before = readBackup(f);
     for (const [k, v] of Object.entries(before)) settings.data[k] = v;
     settings.save();
     fs.unlinkSync(f);
@@ -1010,7 +1025,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     try { data = JSON.parse(String(text)); } catch { throw new Error('That isn\'t a PoE Helper app settings file.'); }
     if (data?.kind === SHARE_KIND) throw new Error('That is a loot filter settings file: import it under "Share your loot filter settings".');
     if (data?.kind !== APP_SHARE_KIND || typeof data.settings !== 'object' || !data.settings) throw new Error('That isn\'t a PoE Helper app settings file.');
-    fs.writeFileSync(path.join(dataDir, 'settings-before-app-import.json'), JSON.stringify(Object.fromEntries(APP_KEYS.map((k) => [k, settings.data[k] ?? null]))));
+    const backedUp = backupBefore('settings-before-app-import.json', APP_KEYS);
     let n = 0;
     const ok = (k, v) => (k === 'chatMacros' || k === 'tradeSearches' || k === 'regexPresets' || k === 'regexFavMods' || k === 'filterPins' ? Array.isArray(v)
       : DEFAULT_SETTINGS[k] == null || v == null || typeof v === typeof DEFAULT_SETTINGS[k]);
@@ -1018,13 +1033,14 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     // chat macros type into your game chat: keep them to a key and one line of text each
     if (Array.isArray(settings.data.chatMacros)) settings.data.chatMacros = settings.data.chatMacros.slice(0, 12).map((m) => ({ key: String(m?.key || ''), text: String(m?.text || '').replace(/[\r\n]+/g, ' ').slice(0, 250), send: m?.send !== false })).filter((m) => m.key);
     settings.save();
+    backedUp();
     return { count: n, from: data.app || null, at: data.exportedAt || null };
   }
   function undoImportAppSettings() {
     const fs = require('fs');
     const f = path.join(dataDir, 'settings-before-app-import.json');
     if (!fs.existsSync(f)) throw new Error('There is no import to undo.');
-    const before = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const before = readBackup(f);
     for (const [k, v] of Object.entries(before)) { if (!APP_KEYS.includes(k)) continue; if (v === null) delete settings.data[k]; else settings.data[k] = v; }
     settings.save();
     fs.unlinkSync(f);
@@ -1040,7 +1056,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     let data;
     try { data = JSON.parse(String(text)); } catch { throw new Error('That isn\'t a PoE Helper loot filter settings file.'); }
     if (data?.kind !== SHARE_KIND || typeof data.settings !== 'object' || !data.settings) throw new Error('That isn\'t a PoE Helper loot filter settings file.');
-    fs.writeFileSync(path.join(dataDir, 'settings-before-import.json'), JSON.stringify(Object.fromEntries(FILTER_KEYS.map((k) => [k, settings.data[k] ?? null]))));
+    const backedUp = backupBefore('settings-before-import.json', FILTER_KEYS);
     fs.mkdirSync(userSoundsDir, { recursive: true });
     for (const [f, b64] of Object.entries(data.sounds || {})) {
       if (!/^my-[a-z0-9-]+\.(mp3|wav|ogg)$/i.test(f)) continue;
@@ -1057,13 +1073,14 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     viewCache = null;
     let target = null;
     try { if (filters.basePath()) target = filters.write(); } catch (e) { log('import write', e.message); }
+    backedUp();
     return { count: Object.keys(data.settings).length, from: data.app || null, at: data.exportedAt || null, target };
   }
   function undoImportFilterSettings() {
     const fs = require('fs');
     const f = path.join(dataDir, 'settings-before-import.json');
     if (!fs.existsSync(f)) throw new Error('There is no import to undo.');
-    const before = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const before = readBackup(f);
     for (const [k, v] of Object.entries(before)) { if (v === null) delete settings.data[k]; else settings.data[k] = v; }
     settings.save();
     fs.unlinkSync(f);
