@@ -76,7 +76,7 @@ function drawGame() {
   // prices: chaos in PoE1, exalted in PoE2
   window.UI.setUnits(g === 'poe2' ? { small: 'ex', big: 'div' } : null);
   // PoE2: the pages that work for it
-  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'poe2', 'farm', 'filters', 'designer', 'macros', 'settings'].includes(b.dataset.page) : b.dataset.page === 'poe2'; });
+  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'poe2', 'farm', 'filters', 'designer', 'macros', 'pob', 'settings'].includes(b.dataset.page) : b.dataset.page === 'poe2'; });
   document.querySelectorAll('#nav .nav-group').forEach((x) => { x.hidden = g === 'poe2'; });
   const sw = $('gameSwitch');
   if (sw) mount(sw, [['poe1', 'PoE1'], ['poe2', 'PoE2']].map(([id, label]) => h('button', { class: 'sm' + (g === id ? ' on' : ''), 'aria-pressed': g === id ? 'true' : 'false', title: id === 'poe2' ? 'Path of Exile 2: the price check, loot filter and tier designer' : 'Path of Exile 1: every page', onclick: () => setGame(id) }, label)));
@@ -180,7 +180,9 @@ async function pobBox(box) {
           h('button', { class: 'sm quiet', onclick: async () => { await call('pob:pickDir', 'builds'); pobBox(box); } }, 'Choose folder')),
         st.state === 'failed' && st.error ? h('div', { class: 'small warn' }, `Path of Building didn't start: ${st.error}`) : null,
         h('span', { class: 'help' }, 'Path of Building is open source (MIT licence); PoE Helper uses your installed copy.'))),
-    section('Snapshot of my character', 'Like Path of Building\'s Import tab: your gear, gems, passive tree and jewels from pathofexile.com, made into a build by Path of Building and saved as a new file.',
+    // PoE1's character import; GGG gives PoE2 characters only to PoB2 itself, so there you import in PoB2 and save
+    S.settings.game === 'poe2' ? section('My character', null, h('div', { class: 'panel small' }, 'In Path of Building PoE2, import your character (Import/Export tab) and save it. PoE Helper then uses the build you saved last, and the price check compares items with it. Save again after big gear changes.'))
+      : section('Snapshot of my character', 'Like Path of Building\'s Import tab: your gear, gems, passive tree and jewels from pathofexile.com, made into a build by Path of Building and saved as a new file.',
       pobSnapshotBox(st, () => pobBox(box))),
     last ? section('Last snapshot', null,
       h('div', { class: 'panel stack' },
@@ -1647,7 +1649,7 @@ async function renderSettingsNow() {
           h('div', { class: 'panel stack' },
             p2 ? field('League', h('select', { onchange: set('league2') }, h('option', { value: '' }, 'Follow the current league (automatic)'), leagues.map((l) => h('option', { value: l.id, selected: st.league2 === l.id }, l.text || l.id))), 'Path of Exile 2 league for prices and trade searches.') : field('League', h('select', { onchange: set('leagueOverride') }, h('option', { value: '' }, `Follow the current league (${st.leagueOverride ? 'automatic' : S.league || 'automatic'})`), leagues.map((l) => h('option', { value: l.id, selected: st.leagueOverride === l.id }, l.name || l.id)))),
             hotkeyField('hotkeyPrice', 'Price check hotkey', st, st.keySender ? 'Hover an item in game and press it. The price check pops up next to the item.' : 'Press Ctrl+C on the item first, then this hotkey.', 'Alt+E'),
-            p2 ? null : toggle(st.pobCompareOn !== false, (v) => call('settings:set', { pobCompareOn: v }).then(() => { toast(v ? 'The price check compares with your build' : 'The price check only prices'); renderSettings(); }), 'Show what the item does to my build in the price check (like the item tester). Off: Path of Building isn\'t run, so the price check is a little faster'),
+            toggle(st.pobCompareOn !== false, (v) => call('settings:set', { pobCompareOn: v }).then(() => { toast(v ? 'The price check compares with your build' : 'The price check only prices'); renderSettings(); }), 'Show what the item does to my build in the price check (like the item tester). Off: Path of Building isn\'t run, so the price check is a little faster'),
             hotkeyField('hotkeyAltClick', 'Alt + left click', st, 'Press it in game: one Alt + left click where your mouse is. Only while Path of Exile is in front.', ''),
             hotkeyField('hotkeyClick', 'Left click', st, 'Press it in game: one left click where your mouse is. One click per press, as GGG allows.', ''),
             p2 ? null : hotkeyField('hotkeyLab', 'Daily lab overlay', st, 'Opens today\'s Labyrinth layout from poelab in game: press it, pick 1-4. Press it again (or Esc) to hide.', 'Alt+L'),

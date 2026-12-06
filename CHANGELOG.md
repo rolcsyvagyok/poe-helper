@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.188 - 2026-12-06
+
+* [Path of Building] Path of Building works in PoE2, with your Path of Building PoE2. Import your character there and save: the price check then shows what an item does to your build.
+- PoE2: the Path of Building page, the item tester hotkey and the price check's build comparison use Path of Building PoE2, found by itself. Each game keeps its own Path of Building setup.
+- PoE2 has no character snapshot (GGG only lets Path of Building itself read PoE2 characters). The build you saved last in Path of Building PoE2 is the one used.
+- Not in PoE2 yet: the levelling guide, timeless jewels and finding a better item on trade.
+
 ## 1.0.187 - 2026-12-06
 
 * Undo after importing someone's loot filter or app settings now brings back your own settings, even after importing two in a row.

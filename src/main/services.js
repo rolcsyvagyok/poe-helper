@@ -946,8 +946,8 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
 
   // Path of Exile 1 and 2 each have their own loot filter and filter setup: switching the game parks one and
   // brings back the other (a first PoE2 start: nothing set up, the PoE2 folder found by itself)
-  // (chat macros too: the two games have different places to go)
-  const GAME_FILTER_KEYS = [...new Set([...FILTER_KEYS, 'filterDir', 'baseFilter', 'baseFilterName', 'filterProfiles', 'lastWrite', 'forcedNames', 'chatMacros'])];
+  // (chat macros too: the two games have different places to go; and Path of Building: PoB2 in PoE2)
+  const GAME_FILTER_KEYS = [...new Set([...FILTER_KEYS, 'filterDir', 'baseFilter', 'baseFilterName', 'filterProfiles', 'lastWrite', 'forcedNames', 'chatMacros', 'pob'])];
   const GAME_FRESH = { poe2: { baseRanks: {}, gigaDone: true, bigBeltsDone: true, gigaDeleted: true, bigBeltsDeleted: true } };
   function switchGameFilter(from, to) {
     from = from === 'poe2' ? 'poe2' : 'poe1';
@@ -3732,6 +3732,12 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   {
     const parked = settings.get('gameFilters') || {};
     if (Object.values(parked).some((p) => p && 'uiTheme' in p)) settings.set('gameFilters', Object.fromEntries(Object.entries(parked).map(([g, p]) => { const { uiTheme, ...rest } = p || {}; return [g, rest]; })));
+  }
+  // PoB2 in PoE2: the Path of Building setup is kept per game. Someone already in PoE2 mode has PoE1's setup live: park it as PoE1's
+  if (!settings.get('pobPerGame')) {
+    const parked = { ...(settings.get('gameFilters') || {}) };
+    if (gameNow() === 'poe2' && settings.data.pob !== undefined) { parked.poe1 = { ...(parked.poe1 || {}), pob: settings.data.pob }; delete settings.data.pob; settings.data.gameFilters = parked; }
+    settings.set('pobPerGame', true);
   }
 
   return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
