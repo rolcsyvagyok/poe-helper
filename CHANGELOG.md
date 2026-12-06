@@ -5,6 +5,15 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.187 - 2026-12-06
+
+* Undo after importing someone's loot filter or app settings now brings back your own settings, even after importing two in a row.
+* Fixed: a crash or power cut while the app was saving could wipe all your settings. A damaged file is now kept as a .bad copy in the app's data folder.
+- Price checks no longer wait minutes when pathofexile.com or poe.ninja stops answering: a request gives up after 30 seconds.
+- Net worth history takes about a fifth of the space on disk, so snapshots save faster.
+- Path of Building: one failed start no longer makes the next request fail too.
+- "GGG requests used today" starts again at your midnight, not at midnight UTC.
+
 ## 1.0.186 - 2026-12-06
 
 * [Settings] A new look, Vaal: blood red on near black. Pick it in Settings → Appearance.
