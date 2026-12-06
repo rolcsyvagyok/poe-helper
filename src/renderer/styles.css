@@ -916,6 +916,20 @@ html[data-ui-theme="atlas"] {
   --panel-bg: linear-gradient(var(--surface), var(--ink) 220%); --panel-line: var(--line); --panel-shadow: inset 0 0 0 1px #000, inset 0 1px 0 var(--panel-hi); --r-card: 2px;
   --r-panel: 2px; --r-ctl: 3px;
 }
+/* Vaal: blood red on near black, like a corrupted altar. Red is the main colour (buttons, active page, focus, headings). */
+html[data-ui-theme="vaal"] {
+  --ink: #0e0809; --surface: #180d0e; --raised: #241315; --line: #6a2a2e; --line-soft: #3f1b1e;
+  --text: #e6d6d5; --muted: #a88c8c; --faint: #775b5c; --accent: #f05a5a; --accent-ink: #1a0506;
+  --head: #f2aaa4; --rail: #090506; --panel-hi: #2e1518;
+  --btn-bg: linear-gradient(#2e1517, #1c0d0f); --btn-line: #7e2e33; --btn-text: #f2d6d3; --btn-hover-bg: linear-gradient(#3d1b1e, #241012); --btn-hover-line: #e04b4b;
+  --pri-bg: linear-gradient(#a31d24, #5e0d12); --pri-hover-bg: linear-gradient(#b8242c, #6e1016); --pri-line: #e04b4b; --pri-text: #fff1ef;
+  --nav-on-a: #3a1215; --nav-on-b: #16090a; --nav-bar: #e04b4b; --nav-on-line: #5a2226; --nav-on-text: #ffe1dd;
+  --pill-bg: #3a1416; --pill-text: #f09a94; --pill-line: #6a2a2e;
+  --btn-font: 400 14px var(--item); --btn-track: .02em; --btn-shadow: inset 0 1px 0 #ffffff12;
+  --panel-bg: linear-gradient(var(--surface), var(--ink) 220%); --panel-line: var(--line); --panel-shadow: inset 0 0 0 1px #000, inset 0 1px 0 var(--panel-hi); --r-card: 2px;
+  --r-panel: 2px; --r-ctl: 3px;
+}
+html[data-ui-theme="vaal"] body { background: radial-gradient(circle at 75% -10%, #2a0f12, #0e0809 65%) fixed; }
 html[data-ui-theme="hideout"] body {
   background-color: var(--ink);
   background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="%230e0c0a"/><rect width="1" height="1" fill="%23151210"/></svg>');
