@@ -8,3 +8,7 @@ fix-release-log.txt
 sync-log.txt
 poe-helper-update.failed.zip
 watcher-log.txt
+# players' files never go in the repo (Release.cmd stages everything with git add -A)
+*.filter
+*.zip
+settings*.json

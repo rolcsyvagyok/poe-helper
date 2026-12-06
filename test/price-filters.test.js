@@ -156,7 +156,7 @@ test('maps: quantity, pack size and more scarabs; heist: the job level and a pri
   assert.deepEqual(T.buildQuery(c, h.mods, { props: h.props }).query.filters.heist_filters.filters, { heist_lockpicking: { min: 5 }, heist_objective_value: { option: 'priceless' } });
 });
 
-test('bulk exchange listings and the poeprices.info guess', () => {
+test('bulk exchange listings', () => {
   assert.equal(PF.exchangeTag({ result: [{ entries: [{ id: 'chaos', text: 'Chaos Orb' }, { id: 'exalted', text: 'Exalted Orb' }] }] }, 'Exalted Orb'), 'exalted');
   const res = { result: {
     a: { listing: { indexed: 'x', account: { name: 'A', online: {} }, offers: [{ exchange: { currency: 'chaos', amount: 30 }, item: { amount: 2, stock: 10 } }] } },
@@ -166,10 +166,6 @@ test('bulk exchange listings and the poeprices.info guess', () => {
   const x = PF.exchangeListings(res);
   assert.deepEqual(x.chaos.map((r) => [r.seller, r.each, r.status]), [['B', 14, 'offline'], ['A', 15, 'online']]);
   assert.equal(x.divine[0].each, 0.0667);
-  const g = PF.poepricesResult({ error: 0, min: 40, max: 60, currency: 'chaos', pred_confidence_score: 71.6, pred_explanation: [['(pseudo) +# total maximum Life', 0.42]] });
-  assert.deepEqual(g, { min: 40, max: 60, currency: 'chaos', confidence: 72, why: [{ name: '(pseudo) +# total maximum Life', pct: 42 }] });
-  assert.throws(() => PF.poepricesResult({ error: 1, error_msg: 'Unable to price' }), /Unable to price/);
-  assert.match(PF.poepricesQuery('Rarity: Rare', 'Covens of Umbra'), /^i=UmFyaXR5OiBSYXJl&l=Covens%20of%20Umbra&s=poe-helper$/);
 });
 
 test('transfigured gems: searched as the base gem with its discriminator', () => {

@@ -392,12 +392,10 @@ function render(p) {
       onclick: () => call('app:show', goto ? { goto } : null) }, goto ? 'Show in loot filter' : 'Open app'));
   if (changeBox && ti?.state === 'Off') changeBox.hidden = false;
   const quickBox = h('div', { class: 'ov-block', style: { display: 'none' } });
-  // currency, fragments, cards…: the live bulk exchange; rares: a price guess from poeprices.info
+  // currency, fragments, cards…: the live bulk exchange
   const bulkBox = h('div', { class: 'ov-block' });
-  const guessBox = h('div', { class: 'ov-block' });
   if (p.bulk) { if (p.autoBulk) bulkSection(bulkBox); else mount(bulkBox, h('button', { class: 'sm', onclick: () => bulkSection(bulkBox) }, 'Check the live exchange')); }
-  if (p.guess) guessSection(guessBox);
-  body.append(...(p.bulk ? [bulkBox] : []), ...(p.guess ? [guessBox] : []));
+  body.append(...(p.bulk ? [bulkBox] : []));
   // the mods and the search first; "Show in loot filter" and the other buttons at the bottom
   // the loot filter line last: the price and the search come first
   // Path of Exile 2: the price, the search, and whether your filter shows it (with "Show in loot filter")
@@ -591,25 +589,6 @@ async function bulkSection(box) {
       h('span', { class: 'spacer' }), h('button', { class: 'sm', onclick: () => call('shell:open', r.url) }, 'Open on trade site')),
     tabs, list, h('div', { class: 'small faint' }, 'Sellers online now, cheapest first; 1 trade request, none again within 3 minutes.'));
   draw();
-}
-
-/** poeprices.info's guess for a rare (a third-party estimate from the item's mods). */
-async function guessSection(box) {
-  mount(box, h('div', { class: 'small muted' }, h('span', { class: 'spin' }), ' Asking poeprices.info for a price guess…'));
-  fit();
-  let g;
-  try { g = await call('price:guess', { text: current.text }); } catch (e) {
-    mount(box, h('div', { class: 'small faint' }, `poeprices.info: ${String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`));
-    return fit();
-  }
-  if (!g) { box.style.display = 'none'; return fit(); }
-  mount(box,
-    h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 't' }, 'Price guess'),
-      h('b', {}, `${g.min}–${g.max} ${g.currency}`), h('span', { class: 'faint small' }, `confidence ${g.confidence}%`),
-      h('span', { class: 'spacer' }), h('button', { class: 'quiet sm', onclick: () => call('shell:open', g.url) }, 'poeprices.info')),
-    g.why.length ? h('div', { class: 'small muted' }, 'Mostly from: ', g.why.map((w) => `${w.name} (${w.pct}%)`).join(', ')) : null,
-    h('div', { class: 'small faint' }, 'A guess from poeprices.info, made from the item\'s mods. Check it with a trade search.'));
-  fit();
 }
 
 async function openMerc(box) {

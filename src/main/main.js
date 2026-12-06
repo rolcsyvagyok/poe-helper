@@ -232,7 +232,7 @@ function lockNavigation(win) {
 function openExternal(url) {
   try {
     const u = new URL(url);
-    const ok = u.protocol === 'https:' && /(^|\.)(pathofexile\.com|poe\.ninja|github\.com|poewiki\.net|filterblade\.xyz|poelab\.com|pobb\.in|pob\.codes|poeprices\.info|poeatlasplanner\.com|maxroll\.gg|claude\.com)$/.test(u.hostname);
+    const ok = u.protocol === 'https:' && /(^|\.)(pathofexile\.com|poe\.ninja|github\.com|poewiki\.net|filterblade\.xyz|poelab\.com|pobb\.in|pob\.codes|poeatlasplanner\.com|maxroll\.gg|claude\.com)$/.test(u.hostname);
     if (ok) shell.openExternal(u.toString());
   } catch { /* ignore */ }
 }
@@ -1023,7 +1023,6 @@ function registerIpc() {
   // the PoE2 Overview: the league and a Divine Orb in exalted (poe.ninja, cached an hour)
   handle('poe2:divine', async () => { const league = await services.poe2.getLeague(); return { league, divineEx: await services.poe2.ninja2.divineInEx(league).catch(() => null) }; });
   handle('poe2:check', (text) => services.poe2.priceText(String(text || '').slice(0, 20000)));
-  handle('price:guess', (args) => services.pricePredict(args || {}));
 
   handle('networth:tabs', async (force) => services.ggg.stashTabs(await services.getLeague(), { force: !!force }));
   handle('networth:select', async (indices) => {

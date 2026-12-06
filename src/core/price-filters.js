@@ -313,30 +313,7 @@ function exchangeEstimate(rows, divineChaos = null) {
   return { chaos: c >= 10 ? Math.round(c) : Math.round(c * 100) / 100, sellers: all.length };
 }
 
-// ---------- poeprices.info price guess for rares ----------
-
-/** The query string for poeprices.info: the plain item text in base64, the league, and who asks. */
-function poepricesQuery(plainText, league) {
-  const i = Buffer.from(String(plainText || ''), 'utf8').toString('base64');
-  return `i=${encodeURIComponent(i)}&l=${encodeURIComponent(league)}&s=poe-helper`;
-}
-
-/** poeprices.info's answer -> { min, max, currency: 'chaos' | 'divine', confidence, why: [{ name, pct }] } or throws. */
-function poepricesResult(json, { exaltChaos = null, divineChaos = null } = {}) {
-  if (!json || json.error !== 0) throw new Error(json?.error_msg || 'poeprices.info gave no price for this item.');
-  let { min, max, currency } = json;
-  if (currency === 'exalt') {
-    if (!exaltChaos) throw new Error('poeprices.info gave the price in Exalted Orbs.');
-    min *= exaltChaos; max *= exaltChaos; currency = 'chaos';
-    if (divineChaos && min >= divineChaos) { min /= divineChaos; max /= divineChaos; currency = 'divine'; }
-  } else if (currency !== 'chaos' && currency !== 'divine') throw new Error('poeprices.info gave the price in an unknown currency.');
-  const r = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10);
-  return { min: r(min), max: r(max), currency, confidence: Math.round(json.pred_confidence_score || 0), why: (json.pred_explanation || []).slice(0, 5).map(([name, c]) => ({ name, pct: Math.round(c * 100) })) };
-}
-
 module.exports.exchangeTag = exchangeTag;
 module.exports.exchangeQuery = exchangeQuery;
 module.exports.exchangeListings = exchangeListings;
 module.exports.exchangeEstimate = exchangeEstimate;
-module.exports.poepricesQuery = poepricesQuery;
-module.exports.poepricesResult = poepricesResult;

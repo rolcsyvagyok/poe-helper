@@ -131,8 +131,7 @@ const DEFAULT_SETTINGS = {
   tradeTolerance: 0.1,
   tradeStatus: 'securable', // Instant Buyout only
   tradeFetchListings: true,
-  tradeAutoSearch: true,
-  poepricesOn: false, // poeprices.info is gone (the domain is for sale since late 2026): the price guess is off // uniques and unidentified items are searched at once (Awakened PoE Trade's "smart" first search)
+  tradeAutoSearch: true, // uniques and unidentified items are searched at once (Awakened PoE Trade's "smart" first search)
   overviewBgOff: false, // you removed the Overview picture that comes with the app
   overviewBgOff2: false, // the same for the PoE2 Overview
   tradeSearches: [], // saved trade searches and live searches (Trade searches page), with the price watch
@@ -319,7 +318,6 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     settings.set('history', hist);
     const tierInfo = tierInfoFor(item, filterHit);
     const weapon = require('../core/trade').weaponDps(item);
-    // bulk items get the live exchange; identified rares a poeprices.info guess (both as Awakened shows them)
     // bulk items get the live exchange, if the exchange lists them; an item it doesn't list (a Blood-filled
     // Vessel holds its own monster) gets the normal trade search by name instead
     let bulk = ['currency', 'divination', 'fragment'].includes(kind);
@@ -335,7 +333,6 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     if (bulk && kind === 'fragment') {
       try { if (!PF.exchangeTag(await ggg.tradeStatic(), item.typeLine || item.baseType || item.name)) { bulk = false; tradeable = true; } } catch { /* keep the exchange */ }
     }
-    const guess = false; // poeprices.info is gone: no price guess
     // your base rank for this base, and the rare tier of the filter it puts rares in
     let baseRank = null;
     try {
@@ -367,7 +364,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       const passives = Number(/^Adds (\d+) Passive Skills?/i.exec(en.find((t) => /^Adds \d+ Passive/i.test(t)) || '')?.[1]) || null;
       cluster = { size: cm[1], node, passives, ilvl: item.itemLevel || null };
     }
-    return { warrant: item.warrant || null, collection, baseRank, cluster, item: slimItem(item), kind, price, filterHit, filterWhere, tierInfo, tradeable, weapon, bulk, guess, autoBulk: settings.get('tradeAutoSearch') !== false };
+    return { warrant: item.warrant || null, collection, baseRank, cluster, item: slimItem(item), kind, price, filterHit, filterWhere, tierInfo, tradeable, weapon, bulk, autoBulk: settings.get('tradeAutoSearch') !== false };
   }
 
   let bulkTag = async () => null;
@@ -483,7 +480,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       listings: listings.slice(0, 5).map((l) => ({ chaos: l.chaos, name: l.name, level: l.level })) };
   }
 
-  // ---------- bulk exchange and poeprices.info, as Awakened PoE Trade ----------
+  // ---------- bulk exchange, as Awakened PoE Trade ----------
   const PF = require('../core/price-filters');
   /** Live exchange listings for a stackable item (currency, fragments, cards…): 1 request. null when it has no tag. */
   // ---------- bulk exchange prices, for currency poe.ninja doesn't price yet (new this league) ----------
@@ -542,26 +539,6 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     return { tag, total: res.total ?? Object.keys(res.result || {}).length, url: ggg.exchangeUrl(league, res.id), divineChaos: divine, estimate, ...rows };
   }
   bulkTag = async (text) => { try { const it = readItem(text); return it ? PF.exchangeTag(await ggg.tradeStatic(), it.typeLine || it.baseType || it.name) : null; } catch { return null; } };
-
-  // poeprices.info: its guess for a rare, cached 5 minutes (the same item checked twice costs nothing)
-  const guessCache = new Map();
-  async function pricePredict({ text } = {}) {
-    return null; // poeprices.info is gone (the domain now points to a sale page)
-    const item = readItem(text);
-    if (!item || item.rarity !== 'Rare' || item.flags?.unidentified) return null;
-    const league = await getLeague();
-    const q = PF.poepricesQuery(require('../core/item-parser').plainItemText(text), league);
-    const hit = guessCache.get(q);
-    if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit.r;
-    const res = await (fetchImpl || globalThis.fetch)(`https://www.poeprices.info/api?${q}`, { headers: { 'User-Agent': userAgent() } });
-    let json;
-    try { json = await res.json(); } catch { throw new Error(`poeprices.info is busy or down (${res.status}).`); }
-    const cur = await ninja.category(league, 'Currency').catch(() => []);
-    const r = { ...PF.poepricesResult(json, { exaltChaos: cur.find((c) => /^exalted orb$/i.test(c.name))?.chaos || null, divineChaos: cur.find((c) => /^divine orb$/i.test(c.name))?.chaos || null }), url: `https://www.poeprices.info/api?${q}&w=1` };
-    guessCache.set(q, { at: Date.now(), r });
-    if (guessCache.size > 50) guessCache.delete(guessCache.keys().next().value);
-    return r;
-  }
 
   // ---------- saved trade searches and the price watch ----------
   const TW = require('../core/trade-watch');
@@ -1419,7 +1396,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     let latest = settings.get('neverSinkLatest');
     if (!latest || Date.now() - latest.at > 86400000) {
       try {
-        const res = await (fetchImpl || globalThis.fetch)('https://api.github.com/repos/NeverSinkDev/NeverSink-Filter/releases/latest', { headers: { 'User-Agent': userAgent(), Accept: 'application/vnd.github+json' } });
+        const res = await (fetchImpl || globalThis.fetch)('https://api.github.com/repos/NeverSinkDev/NeverSink-Filter/releases/latest', { headers: { 'User-Agent': userAgent(), Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30000) });
         const tag = res.ok ? (await res.json())?.tag_name : null;
         latest = { tag: /^\d+\.\d+/.test(tag || '') ? tag : latest?.tag || null, at: Date.now() };
       } catch (e) { log('neversink version', e.message); latest = { tag: latest?.tag || null, at: Date.now() - 82800000 }; } // try again in an hour
@@ -2406,7 +2383,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     if (!acct) return { league, needAccount: true, note: 'Set your account name (Name#1234) in Settings first.' };
     const user = encodeURIComponent(acct.replace('#', '-'));
     const get = async (url) => {
-      const r = await (fetchImpl || globalThis.fetch)(url, { headers: { 'User-Agent': userAgent(), Accept: 'application/json' } });
+      const r = await (fetchImpl || globalThis.fetch)(url, { headers: { 'User-Agent': userAgent(), Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error(`PoE Ladder answered ${r.status}`);
       return r.json();
@@ -2419,7 +2396,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const mine = ladders.filter((l) => !l.isPoe2 && same(norm(l.name), norm(league)));
     if (!mine.length) return { league, ladders: ladders.filter((l) => !l.isPoe2).map((l) => l.name), note: `PoE Ladder has no ${league} ladder for you yet. Join it there (Ladder → your league), then try again.` };
     const names = new Set();
-    for (const l of mine) for (const u of (await get(l.url || `https://poeladder.com/api/v1/users/${user}/leagues/${encodeURIComponent(l.identifier)}/stashfound`)) || []) if (u?.name) names.add(u.name);
+    for (const l of mine) for (const u of (await get(`https://poeladder.com/api/v1/users/${user}/leagues/${encodeURIComponent(l.identifier)}/stashfound`)) || []) if (u?.name) names.add(u.name);
     const all = { ...(settings.get('uniqueCollection') || {}) };
     const added = [...names].filter((n) => !all[n]);
     for (const n of added) all[n] = true;
@@ -2591,7 +2568,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     if (atlasTree && e && Date.now() - e.savedAt < 7 * 86400000) return atlasTree;
     if (!e || Date.now() - e.savedAt > 7 * 86400000) {
       try {
-        const res = await (fetchImpl || globalThis.fetch)(ATLAS_URL, { headers: { 'User-Agent': userAgent() } });
+        const res = await (fetchImpl || globalThis.fetch)(ATLAS_URL, { headers: { 'User-Agent': userAgent() }, signal: AbortSignal.timeout(30000) });
         if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
         const data = await res.json();
         if (!data?.nodes?.root) throw new Error('not an atlas tree');
@@ -3757,7 +3734,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     if (Object.values(parked).some((p) => p && 'uiTheme' in p)) settings.set('gameFilters', Object.fromEntries(Object.entries(parked).map(([g, p]) => { const { uiTheme, ...rest } = p || {}; return [g, rest]; })));
   }
 
-  return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, pricePredict, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
+  return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
 }
 
 function slimItem(item) {
