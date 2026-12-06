@@ -1,8 +1,7 @@
 name: build
 
+# a test build you start by hand; releases build in release.yml (or Release.cmd)
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
 
 jobs:
