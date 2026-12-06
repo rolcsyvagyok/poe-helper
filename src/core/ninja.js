@@ -209,7 +209,7 @@ class NinjaClient {
       if (cached?.etag) headers['If-None-Match'] = cached.etag;
       this.stats.requests++;
       try {
-        const res = await this.fetch(this.baseUrl + urlPath, { headers });
+        const res = await this.fetch(this.baseUrl + urlPath, { headers, signal: AbortSignal.timeout(30000) });
         if (res.status === 304 && cached) {
           this.stats.notModified++;
           this.cache.touch(cacheKey);

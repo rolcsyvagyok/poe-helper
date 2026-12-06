@@ -35,3 +35,21 @@ test('a snapshot prices currency poe.ninja doesn\'t list with the exchange price
   assert.equal(snap.totalChaos, 60 + 10 + Math.round(0.2));
   assert.ok(snap.items.some((i) => i.n === "Originator's Exalted Orb" && i.e === 30));
 });
+
+test('item pictures are kept once by name, and come back in the report and compare', async () => {
+  const icon = 'https://web.poecdn.com/gen/image/chaos.png';
+  const old = { ts: 1, league: 'L', totalChaos: 5, items: [{ n: 'Chaos Orb', q: 5, e: 1, c: 'Currency', i: icon }] };
+  const store = new Map([['selectedTabs', [0]], ['selectedTabIds', ['a']], ['snapshots', [old]]]);
+  const t = new NetWorthTracker({
+    store: { get: (k) => store.get(k), set: (k, v) => store.set(k, v) },
+    getLeague: async () => 'L',
+    ggg: { stashTabs: async () => [{ id: 'a', index: 0, name: 'Main' }], stashTabItems: async () => [{ typeLine: 'Chaos Orb', stackSize: 10, frameType: 5, icon }] },
+    ninja: { category: async (l, c) => (c === 'Currency' ? [{ name: 'Chaos Orb', chaos: 1 }] : []), divinePrice: async () => 200 },
+  });
+  const snap = await t.takeSnapshot();
+  assert.equal(snap.items[0].i, icon, 'the new snapshot is handed back with its pictures');
+  assert.ok(!JSON.stringify(store.get('snapshots')).includes(icon), 'no picture left in the stored snapshots, old ones included');
+  assert.deepEqual(store.get('icons'), { 'Chaos Orb': icon });
+  assert.equal(t.report('L').latest.items[0].i, icon);
+  assert.equal(t.compare('L').result.gained[0].i, icon);
+});

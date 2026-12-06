@@ -130,6 +130,8 @@ class PobEngine {
         const doing = this.lastOp ? ` while ${this.lastOp}` : '';
         const msg = `Path of Building stopped${doing} (${code}${hex}). It starts again on the next request.`;
         this.log(msg, this.lastFile || '');
+        // an older worker, already stopped and replaced: the requests waiting now belong to the new one
+        if (this.proc !== me) return;
         for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new Error(msg)); }
         this.pending.clear();
         this.loaded = null; // a new PoB opens the build again

@@ -73,7 +73,7 @@ class GggClient {
     }
     const res = await this.limiter.schedule(key, async () => {
       this._count(key);
-      const r = await this.fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      const r = await this.fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000) });
       return { status: r.status, headers: r.headers, response: r };
     }, safety != null ? { safety } : {});
     const r = res.response;
@@ -322,7 +322,7 @@ class GggClient {
   async _requestText(key, url) {
     const res = await this.limiter.schedule(key, async () => {
       this._count(key);
-      const r = await this.fetch(url, { headers: { 'User-Agent': this.userAgent, Accept: 'text/html' } });
+      const r = await this.fetch(url, { headers: { 'User-Agent': this.userAgent, Accept: 'text/html' }, signal: AbortSignal.timeout(30000) });
       return { status: r.status, headers: r.headers, response: r };
     });
     if (!res.response.ok) throw new Error(`GGG ${res.response.status} for ${key}`);

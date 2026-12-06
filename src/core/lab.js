@@ -64,7 +64,7 @@ class LabClient {
   async getText(url) {
     let status = null;
     try {
-      const r = await this.fetch(url, { headers: { 'User-Agent': this.userAgent, Accept: 'text/html' } });
+      const r = await this.fetch(url, { headers: { 'User-Agent': this.userAgent, Accept: 'text/html' }, signal: AbortSignal.timeout(30000) });
       if (r.ok) return await r.text();
       status = r.status;
     } catch (e) { if (!this.browser) throw e; }
@@ -78,7 +78,7 @@ class LabClient {
   async getPicture(url, referer) {
     let status = null;
     try {
-      const r = await this.fetch(url, { headers: { 'User-Agent': this.userAgent, Referer: referer } });
+      const r = await this.fetch(url, { headers: { 'User-Agent': this.userAgent, Referer: referer }, signal: AbortSignal.timeout(30000) });
       if (r.ok) return Buffer.from(await r.arrayBuffer());
       status = r.status;
     } catch (e) { if (!this.browser) throw e; }

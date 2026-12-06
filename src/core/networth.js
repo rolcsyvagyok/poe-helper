@@ -213,6 +213,13 @@ class NetWorthTracker {
     return (this.store.get('snapshots') || []).filter((s) => !league || s.league === league);
   }
 
+  /** A snapshot with its items' pictures put back (they are kept once by name, see takeSnapshot). */
+  withIcons(s) {
+    if (!s) return s;
+    const icons = this.store.get('icons') || {};
+    return { ...s, items: (s.items || []).map((it) => (it.i || !icons[it.n] ? it : { ...it, i: icons[it.n] })) };
+  }
+
   /** User-triggered or scheduled. Costs exactly one GGG request per selected tab. */
   async takeSnapshot({ reason = 'manual' } = {}) {
     if (this.running) throw new Error('A snapshot is already running.');
@@ -272,9 +279,14 @@ class NetWorthTracker {
       };
       const all = this.store.get('snapshots') || [];
       all.push(snap);
+      // each item's picture is kept once by name, not in every snapshot (it was two thirds of the file);
+      // older snapshots that still carry theirs give them up here
+      const icons = this.store.get('icons') || {};
+      for (const x of all) for (const it of x.items || []) if (it.i) { icons[it.n] = it.i; delete it.i; }
+      this.store.set('icons', icons);
       // Retain at most ~2000 snapshots (months of 30-min snapshots)
       this.store.set('snapshots', all.slice(-2000));
-      return snap;
+      return this.withIcons(snap);
     } finally {
       this.running = false;
     }
@@ -287,7 +299,7 @@ class NetWorthTracker {
     // a snapshot you picked (its time): the report as it was then; else the newest
     const snaps = at ? all.filter((s) => s.ts <= at) : all;
     if (!snaps.length) return { snaps: [], latest: null };
-    const latest = snaps[snaps.length - 1];
+    const latest = this.withIcons(snaps[snaps.length - 1]);
     const windowSnaps = snaps.filter((s) => s.ts >= latest.ts - sinceMs);
     const first = windowSnaps[0];
     const hours = (latest.ts - first.ts) / 3600000;
@@ -317,7 +329,7 @@ class NetWorthTracker {
     // no "from": the last snapshot before it that differs (snapshots taken seconds apart are the same)
     const same = (x) => x.totalChaos === b.totalChaos && (x.items || []).length === (b.items || []).length;
     const a = (from ? before.filter((s) => s.ts <= from).pop() || before[0] : [...before].reverse().find((x) => !same(x)) || before[before.length - 1]) || null;
-    return { list: all.map((s) => ({ ts: s.ts, chaos: s.totalChaos, reason: s.reason })), result: a ? compareSnaps(a, b) : null };
+    return { list: all.map((s) => ({ ts: s.ts, chaos: s.totalChaos, reason: s.reason })), result: a ? compareSnaps(this.withIcons(a), this.withIcons(b)) : null };
   }
 
   /** Farming sessions: a start and an end (open while running); profit is measured from the snapshot at the start.

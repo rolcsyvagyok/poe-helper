@@ -73,7 +73,7 @@ class JsonStore {
   patch(obj) { Object.assign(this.data, obj); this.save(); }
   save() {
     const tmp = this.file + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2));
+    fs.writeFileSync(tmp, JSON.stringify(this.data)); // no indent: a third smaller, and it is rewritten whole on every change
     fs.renameSync(tmp, this.file);
   }
 }
