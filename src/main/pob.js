@@ -7,27 +7,30 @@
 const fs = require('fs');
 const path = require('path');
 
-function pobDirs(env = process.env) {
+// PoE2 has its own Path of Building (PathOfBuilding-PoE2): the same program, in folders named "… (PoE2)"
+const suffix = (game) => (game === 'poe2' ? ' (PoE2)' : '');
+function pobDirs(env = process.env, game) {
+  const name = `Path of Building Community${suffix(game)}`;
   const list = [];
-  if (env.APPDATA) list.push(path.join(env.APPDATA, 'Path of Building Community'));
-  if (env.ProgramData) list.push(path.join(env.ProgramData, 'Path of Building Community'));
-  for (const pf of [env.ProgramFiles, env['ProgramFiles(x86)']]) if (pf) list.push(path.join(pf, 'Path of Building Community'));
-  if (env.LOCALAPPDATA) list.push(path.join(env.LOCALAPPDATA, 'Programs', 'Path of Building Community'));
+  if (env.APPDATA) list.push(path.join(env.APPDATA, name));
+  if (env.ProgramData) list.push(path.join(env.ProgramData, name));
+  for (const pf of [env.ProgramFiles, env['ProgramFiles(x86)']]) if (pf) list.push(path.join(pf, name));
+  if (env.LOCALAPPDATA) list.push(path.join(env.LOCALAPPDATA, 'Programs', name));
   return list;
 }
 /** A PoB folder has its LuaJIT and its Launch.lua. */
 function isPobDir(dir) {
   try { return !!dir && fs.existsSync(path.join(dir, 'lua51.dll')) && fs.existsSync(path.join(dir, 'Launch.lua')); } catch { return false; }
 }
-function findPobDir(preferred, env) {
+function findPobDir(preferred, env, game) {
   if (isPobDir(preferred)) return preferred;
-  return pobDirs(env).find(isPobDir) || null;
+  return pobDirs(env, game).find(isPobDir) || null;
 }
 
 /** Where PoB keeps builds: its own setting (Settings.xml buildPath), else Documents\Path of Building\Builds. */
-function buildsDirs(documents) {
+function buildsDirs(documents, game) {
   const out = [];
-  const userDir = path.join(documents, 'Path of Building');
+  const userDir = path.join(documents, `Path of Building${suffix(game)}`);
   try {
     const xml = fs.readFileSync(path.join(userDir, 'Settings.xml'), 'utf8');
     const m = /buildPath="([^"]+)"/.exec(xml);

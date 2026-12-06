@@ -382,14 +382,14 @@ async function runPriceCheck(text, { compare = false } = {}) {
   try {
     const poe2 = services.gameNow() === 'poe2';
     const result = poe2 ? await services.poe2.priceText(text) : await services.priceText(text);
-    showOverlayAtCursor({ ...result, text, league: poe2 ? await services.poe2.getLeague() : await services.getLeague(), pob: wantPob && !poe2 ? { loading: true } : null });
+    showOverlayAtCursor({ ...result, text, league: poe2 ? await services.poe2.getLeague() : await services.getLeague(), pob: wantPob ? { loading: true } : null });
     mainWin?.webContents.send('history:updated');
   } catch (e) {
     log('price check failed', e.message);
     showOverlayAtCursor({ error: e.message });
     return;
   }
-  if (wantPob && services.gameNow() !== 'poe2') {
+  if (wantPob) {
     const r = await pobCompareFor(text);
     if (r.error) log('price check compare', r.error);
     overlay?.webContents.send('overlay:pob', r);
@@ -400,8 +400,8 @@ async function runPriceCheck(text, { compare = false } = {}) {
 async function pobCompareFor(text) {
   text = require('../core/item-parser').plainItemText(text); // Path of Building reads the plain copy
   const st = services.settings.get('pob') || {};
-  const file = [st.current, st.last?.file].find((f) => f && fs.existsSync(f));
-  if (!file) return { error: 'Pick a build on the Path of Building page first, or save a snapshot.' };
+  const file = [pobState().current, st.last?.file].find((f) => f && fs.existsSync(f));
+  if (!file) return { error: services.gameNow() === 'poe2' ? 'Import your character in Path of Building PoE2 and save it, or pick a build on the Path of Building page.' : 'Pick a build on the Path of Building page first, or save a snapshot.' };
   try {
     // the price is already shown; PoB's part gives up after 30 s (PoB busy with a long job, or stuck)
     let timer;
@@ -488,12 +488,12 @@ function registerHotkeys({ quiet = false } = {}) {
   // one price check hotkey; with "Compare items with my build" on it also shows what the item does to your build
   // copied with Ctrl+Alt+C (mod tiers, prefix/suffix, roll ranges), as Awakened PoE Trade does: the defaults use them
   tryReg('hotkeyPrice', (acc) => priceCheck({ advanced: true, accelerator: acc, compare: services.settings.get('pobCompareOn') !== false }));
-  // the Labyrinth and Path of Building are PoE1's: their keys stay free in PoE2 mode
+  // the Labyrinth and character snapshots are PoE1's: their keys stay free in PoE2 mode
   if (s.get('game') !== 'poe2') {
     tryReg('hotkeyLab', () => toggleLab());
     tryReg('hotkeySnapshot', () => pobSnapshotNotify('hotkey'));
-    tryReg('hotkeyPobTest', (acc) => pobTestHotkey(acc));
   }
+  tryReg('hotkeyPobTest', (acc) => pobTestHotkey(acc));
   // one click per press, only while the game is in front (anywhere else the key does nothing)
   const clickKey = (alt) => (acc) => {
     const fg = require('./foreground');
@@ -652,7 +652,7 @@ function rebuildTrayMenu() {
     { label: 'Price check clipboard', click: () => runPriceCheck(clipboard.readText()) },
     { label: 'Take net worth snapshot', click: () => snapshotNow('tray') },
     { label: 'Stream window (for Discord)', click: () => openStreamWin() },
-    ...(pobDirNow() ? [{ label: 'Save Path of Building snapshot', click: () => pobSnapshotNotify('tray') }] : []),
+    ...(pobDirNow() && services.gameNow() !== 'poe2' ? [{ label: 'Save Path of Building snapshot', click: () => pobSnapshotNotify('tray') }] : []),
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } },
   ]);
@@ -1169,7 +1169,7 @@ function registerIpc() {
   const setPobKey = (k, file) => {
     const v = file && typeof file === 'string' && fs.existsSync(file) && /\.xml$/i.test(file) ? file : null;
     const cur = services.settings.get('pob') || {};
-    services.settings.set('pob', { ...cur, [k]: v });
+    services.settings.set('pob', { ...cur, [k]: v, ...(k === 'current' ? { currentAt: Date.now() } : {}) });
     return v;
   };
   handle('pob:setCurrent', (file) => setPobKey('current', file));
@@ -1761,19 +1761,28 @@ let pob = null;
 let pobIdle = null;
 function pobDirNow() {
   if (!services) return null;
-  return require('./pob').findPobDir((services.settings.get('pob') || {}).dir);
+  return require('./pob').findPobDir((services.settings.get('pob') || {}).dir, undefined, services.gameNow());
 }
 function pobState() {
   const P = require('./pob');
   const st = services.settings.get('pob') || {};
-  const dir = P.findPobDir(st.dir);
-  const dirs = P.buildsDirs(app.getPath('documents'));
+  const dir = P.findPobDir(st.dir, undefined, services.gameNow());
+  const dirs = P.buildsDirs(app.getPath('documents'), services.gameNow());
   const buildsDir = st.buildsDir && fs.existsSync(st.buildsDir) ? st.buildsDir : dirs.find((d) => fs.existsSync(d)) || dirs[dirs.length - 1];
   return {
     dir, dirFound: !!dir, buildsDir, character: st.character || null, charView: st.charView || {}, watchClipboard: st.watchClipboard !== false, find: st.find || null, last: st.last || null,
-    current: st.current && fs.existsSync(st.current) ? st.current : null, levelling: st.levelling && fs.existsSync(st.levelling) ? st.levelling : null,
+    current: pobCurrent(st, buildsDir), levelling: st.levelling && fs.existsSync(st.levelling) ? st.levelling : null,
     state: pob?.state || 'off', error: pob?.error || null, platform: process.platform,
   };
+}
+// PoE2 has no snapshot (GGG gives PoE2 characters only to apps it signs off): you import in PoB2 and save,
+// and a build saved there after you last picked one becomes the build you work with
+function pobCurrent(st, buildsDir) {
+  if (services.gameNow() === 'poe2') {
+    const newest = require('./pob').listBuilds(buildsDir)[0];
+    if (newest && newest.mtime > (st.currentAt || 0)) return newest.file;
+  }
+  return st.current && fs.existsSync(st.current) ? st.current : null;
 }
 async function pobReady(dir) {
   if (!pob) pob = new (require('./pob').PobEngine)({ utilityProcess, hostFile: path.join(__dirname, '..', 'pob', 'host.lua'), workerFile: path.join(__dirname, 'pob-worker.js'), cacheDir: path.join(app.getPath('userData'), 'pob-cache'), log });
@@ -2035,7 +2044,7 @@ const DEFAULT_GUIDES = [
 function importDefaultGuides() {
   const done = new Set(services.settings.get('defaultGuidesDone') || []);
   const todo = DEFAULT_GUIDES.filter((g) => !done.has(g.url));
-  if (!todo.length || !pobState().buildsDir) return;
+  if (!todo.length || services.gameNow() === 'poe2' || !pobState().buildsDir) return; // PoE1 guides: never in PoB2's folder
   setTimeout(async () => {
     for (const g of todo) {
       try {

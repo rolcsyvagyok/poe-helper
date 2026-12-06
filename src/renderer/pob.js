@@ -80,6 +80,8 @@
     const snaps = PB.builds.filter((b) => b.snapshot);
     const has = (f) => f && PB.builds.some((b) => b.file === f);
     // the build you work with stays picked (until you pick another or save a new snapshot)
+    // PoE2: a build just saved in PoB2 takes over
+    if (S.settings.game === 'poe2' && has(st.current) && st.current !== PB.seenCurrent) { PB.seenCurrent = st.current; if (PB.file !== st.current) { PB.file = st.current; PB.results = {}; } }
     if (!has(PB.file)) PB.file = (has(st.current) ? st.current : null) || (has(st.last?.file) ? st.last.file : null) || snaps[0]?.file || PB.builds[0]?.file || null;
     const LV = PB.lv || (PB.lv = {});
     if (LV.file === undefined) { LV.file = st.levelling || null; LV.fresh = LV.file; }
@@ -531,7 +533,7 @@
       }
     }
     const optPanel = ro ? null : optimiserPanel(r, file);
-    const tlPanel = ro ? null : timelessPanel(r, file);
+    const tlPanel = ro || S.settings.game === 'poe2' ? null : timelessPanel(r, file); // PoB2 has no timeless jewel tables
     // the socket the timeless jewel search is about, with the jewel's radius
     const TL = PB.tl?.file === file ? PB.tl : null;
     const sock = TL && (TL.sockets || []).find((x) => x.id === TL.socket);
@@ -1642,7 +1644,7 @@
     const out = h('div', { class: 'stack' });
     const find = h('div', { class: 'stack' });
     const mods = h('div', { class: 'stack' });
-    findBox(find);
+    if (S.settings.game !== 'poe2') findBox(find); // the weighted trade search is PoE1's trade site
     const picker = skillPicker(PB.file, () => render());
     const asSkill = () => { const st = PB.results[`stats|${PB.file}`]; return picker.get(st?.level); };
     const startMods = () => withResult('upgrades', mods, () => call('pob:upgrades', { file: PB.file, asSkill: asSkill() }), (r) => mount(mods, asSkillNote(r), upgradesView(r)));
@@ -1832,7 +1834,9 @@
     // the build list is read again each time (a guide or snapshot made in the background shows up)
     const st = await loadBuilds(true);
     PB.st = st;
-    const tabs = h('div', { class: 'fb-tabs', role: 'tablist' }, TABS.map(([id, label]) =>
+    // the levelling guide is PoE1's acts and quests
+    if (S.settings.game === 'poe2' && PB.tab === 'levelling') PB.tab = 'snapshot';
+    const tabs = h('div', { class: 'fb-tabs', role: 'tablist' }, TABS.filter(([id]) => S.settings.game !== 'poe2' || id !== 'levelling').map(([id, label]) =>
       h('button', { role: 'tab', 'aria-selected': PB.tab === id ? 'true' : 'false', class: PB.tab === id ? 'active' : '', onclick: () => { PB.tab = id; render(); } }, label)));
     const body = h('div', { class: 'pob-body' });
     const intro = !st.dirFound ? h('div', { class: 'panel small warn' }, 'Path of Building (Community) wasn\'t found. Install it, or choose its folder on the Snapshot tab.') : null;

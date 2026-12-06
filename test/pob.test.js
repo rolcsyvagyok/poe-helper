@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { listBuilds, snapshotFile, pickCharacter, findPobDir, withLastBuild, pobSettingsFiles } = require('../src/main/pob');
+const { listBuilds, snapshotFile, pickCharacter, findPobDir, buildsDirs, withLastBuild, pobSettingsFiles } = require('../src/main/pob');
 
 test('PoB builds: every .xml in the folder, newest first; a folder without PoB is not taken', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pobb-'));
@@ -15,6 +15,16 @@ test('PoB builds: every .xml in the folder, newest first; a folder without PoB i
   const list = listBuilds(dir);
   assert.deepStrictEqual(list.map((b) => b.name), ['League / New', 'Old']);
   assert.strictEqual(findPobDir(dir, {}), null);
+});
+
+test('PoE2 finds Path of Building PoE2 and its own builds folder, PoE1 never does', () => {
+  const app = fs.mkdtempSync(path.join(os.tmpdir(), 'pobd-'));
+  const two = path.join(app, 'Path of Building Community (PoE2)');
+  fs.mkdirSync(two);
+  for (const f of ['lua51.dll', 'Launch.lua']) fs.writeFileSync(path.join(two, f), '');
+  assert.strictEqual(findPobDir(null, { APPDATA: app }, 'poe2'), two);
+  assert.strictEqual(findPobDir(null, { APPDATA: app }, 'poe1'), null);
+  assert.deepStrictEqual(buildsDirs('D', 'poe2'), [path.join('D', 'Path of Building (PoE2)', 'Builds')]);
 });
 
 test('PoB snapshot: named after the character and the time, in its own folder; the last played character by default', () => {
