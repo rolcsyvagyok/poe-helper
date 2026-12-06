@@ -1516,7 +1516,6 @@ function registerIpc() {
   handle('collection:list', () => services.collectionList());
   handle('collection:set', (a) => services.setCollected(a || {}));
   handle('collection:fromStash', () => services.collectionFromStash());
-  handle('collection:get', () => services.refreshCollected(false).then((r) => ({ ...r, have: services.settings.get('uniqueCollection') || {} })));
   handle('maps:hide', (a) => services.setMapHide(a || {}));
   handle('currency:showAll', (on) => services.setShowAllCurrency(on));
   handle('filter:strictness', (level) => services.setStrictness(level));
@@ -1591,11 +1590,6 @@ function registerIpc() {
     s.set('customAppIcon', false);
     applyAppIcon();
     return smallIcon();
-  });
-  handle('appIcon:reset', () => {
-    s.set('customAppIcon', false);
-    applyAppIcon();
-    return appIconImage().resize({ width: 64, height: 64, quality: 'best' }).toDataURL();
   });
   handle('icons:import', (a) => services.importIcon(a || {}));
   handle('icons:delete', (id) => services.deleteIcon(id));

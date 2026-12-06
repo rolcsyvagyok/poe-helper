@@ -65,6 +65,7 @@ the release steps, CHANGELOG.md what each version changed (written for players),
 ## Rules from the owner
 
 - **Privacy:** the POESESSID is stored encrypted (safeStorage) and only ever sent to pathofexile.com. Never log it, and never put it, settings.json, or anyone's loot filter in the repo or in a zip.
+  - One exception: the player's own bug report (`app:report`, `reportFiles` in services.js) zips their settings.json and loot filter onto their Desktop, for them to send on. It leaves out the login, contact and account name (`REPORT_DROP`); keep it that way.
 - **No GGG or Path of Building assets in the repo.** No game art, sounds or PoB images.
   - The tree art is read at runtime from the user's PoB `TreeData` folder.
   - Game sounds are extracted on the user's PC.

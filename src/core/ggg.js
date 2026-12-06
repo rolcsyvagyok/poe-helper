@@ -44,7 +44,7 @@ class GggClient {
   }
 
   _today() {
-    return new Date().toISOString().slice(0, 10);
+    return new Date().toLocaleDateString('sv'); // your own day (YYYY-MM-DD), not UTC's
   }
 
   usageToday() {
