@@ -75,9 +75,10 @@ the release steps, CHANGELOG.md what each version changed (written for players),
 
 ## Releasing
 
-- The owner releases from his Windows PC (see RELEASING.md).
+- Release from GitHub: merge to main, then `gh workflow run release.yml -R rolcsyvagyok/poe-helper` (or Actions → release → Run workflow). It tests, builds on Windows and publishes; no PC or token needed. The owner and collaborators (mgrobian) may release this way.
+- The owner can still release from his PC with Release.cmd (see RELEASING.md); it merges GitHub's changes in first.
 - Each release needs a `package.json` version bump and a `## X.Y.Z - YYYY-MM-DD` section at the top of CHANGELOG.md. That section becomes the GitHub release text and the in-app patch notes.
 - In that section, `* [Place] short line` bullets are the in-app "What's new" list (only what a player needs to know, no renames or small look changes; `[Place]` is a NOTE_PLACES name in app.js and adds a button). `- ` bullets are the full notes.
 - `npm run release` builds the NSIS installer and publishes it to github.com/rolcsyvagyok/poe-helper. Installed copies auto-update from there.
-- It needs `GH_TOKEN` with Contents read/write on the repo. Don't release from another machine unless the owner agrees.
+- From the PC it needs `GH_TOKEN` with Contents read/write on the repo; the GitHub workflow uses its own token.
 - Run `npm test` before every release.

@@ -1,0 +1,2 @@
+# Test fixtures are pasted item text with LF line endings; the tests expect LF on every machine
+test/fixtures/*.txt text eol=lf

@@ -1,0 +1,39 @@
+name: release
+
+# Builds the Windows installer and publishes it as a GitHub release, the same steps as Release.cmd.
+# Start it from the Actions tab (release -> Run workflow) or with: gh workflow run release.yml -R rolcsyvagyok/poe-helper
+# Raise "version" in package.json and add its CHANGELOG.md section on main first.
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-fund --no-audit
+      - run: npm test
+      - name: Stop if this version is already released
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          gh release view "v$v" *> $null
+          if ($LASTEXITCODE -eq 0) { throw "v$v is already released. Raise the version in package.json first." }
+          "VER=$v" >> $env:GITHUB_ENV
+          $global:LASTEXITCODE = 0
+      - run: node scripts/release-notes.js
+      # fails if v<version> already points at another commit
+      - run: git push origin "HEAD:refs/tags/v$env:VER"
+      - run: ./scripts/gh-release.ps1 -Mode create
+      - run: npm run release
+      - run: ./scripts/gh-release.ps1 -Mode fix

@@ -21,13 +21,15 @@ for /f "delims=" %%v in ('node -p "require('./package.json').version"') do set "
 git commit -m "PoE Helper %VER%" >> "%LOG%" 2>&1
 git push origin HEAD:main >> "%LOG%" 2>&1
 if not errorlevel 1 goto pushed
-rem GitHub has a commit this folder doesn't: take its history in, keep this folder's files, push again
-echo push refused, merging GitHub's history and keeping these files >> "%LOG%"
-git fetch origin >> "%LOG%" 2>&1
-git merge -s ours --allow-unrelated-histories --no-edit -m "Keep this folder's code, with GitHub's history" origin/main >> "%LOG%" 2>&1
+rem GitHub has commits this folder doesn't (merged pull requests): merge them in, keeping both sides' changes
+echo push refused, merging GitHub's changes into this folder >> "%LOG%"
+git pull --no-rebase --no-edit origin main >> "%LOG%" 2>&1
+if errorlevel 1 goto conflict
 git push origin HEAD:main >> "%LOG%" 2>&1
 :pushed
 echo git push exit %ERRORLEVEL% >> "%LOG%"
+rem the merge may have changed the version
+for /f "delims=" %%v in ('node -p "require('./package.json').version"') do set "VER=%%v"
 rem GitHub only publishes a release for an existing tag, so make v<version> first
 git rev-parse -q --verify "refs/tags/v%VER%" >nul 2>&1 || git tag "v%VER%" >> "%LOG%" 2>&1
 git push origin "v%VER%" >> "%LOG%" 2>&1
@@ -44,6 +46,11 @@ echo npm run release exit %ERRORLEVEL% >> "%LOG%"
 echo Checking that the release has every file the updater needs...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\gh-release.ps1" -Mode fix >> "%LOG%" 2>&1
 echo release check exit %ERRORLEVEL% >> "%LOG%"
+goto end
+:conflict
+git merge --abort >> "%LOG%" 2>&1
+echo merge conflict with GitHub, nothing released >> "%LOG%"
+echo This folder and GitHub changed the same lines. Nothing was released. Ask Claude to merge them.
 goto end
 :notoken
 echo GH_TOKEN is not set >> "%LOG%"

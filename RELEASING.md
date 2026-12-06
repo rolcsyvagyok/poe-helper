@@ -93,6 +93,21 @@ Updates has **Check now**. If they ignore it, it installs the next time they qui
 You should install it this way yourself too; the copy started with `Start PoE Helper.cmd` is
 for building releases and doesn't update itself.
 
+## Release from GitHub (no PC needed)
+
+Anyone with write access to the repo (you, collaborators, Claude) can release without this PC or a token:
+
+1. On `main`, raise `"version"` in `package.json` and add its CHANGELOG.md section (steps 5.1 and 5.2).
+2. Open https://github.com/rolcsyvagyok/poe-helper/actions/workflows/release.yml → **Run workflow**,
+   or run `gh workflow run release.yml -R rolcsyvagyok/poe-helper`.
+
+It runs the tests, builds the installer on a Windows machine at GitHub and publishes the release, the same
+as `npm run release`. It stops if the tests fail, the CHANGELOG section is missing, or that version is already out.
+
+If a release was made on GitHub, run `git pull` in this folder before you change anything here. Release.cmd and
+Sync-GitHub.cmd also merge GitHub's changes in by themselves, and stop if both sides changed the same lines.
+
+
 ## If something goes wrong
 
 - **"No release found on GitHub yet"** in Settings → Updates: nothing is published, or the release
