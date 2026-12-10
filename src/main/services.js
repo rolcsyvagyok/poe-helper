@@ -1813,6 +1813,12 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       const orig = tiers.extractTiers(require('../core/filter/parser').parse(filters.readBase())).find((t) => t.type === type);
       for (const tier of orig?.tiers || []) for (const b of tier.bases) names.add(b);
     } catch { /* no base filter */ }
+    if (gameNow() === 'poe2') {
+      // PoE2's own poe.ninja lists for this category, never PoE1's
+      const d = await poe2.tierPriceData(type).catch(() => null);
+      for (const p of tierPricing.priceIndex(type, d?.data || {}).values()) names.add(p.name);
+      return [...names].filter(Boolean).sort((a, b) => a.localeCompare(b));
+    }
     const cats = tierPricing.categoriesForType(type);
     if (cats.length) {
       const league = await getLeague();
@@ -2972,15 +2978,17 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const view = tierViewNow();
     if (!view) return [];
     // only true currency / fragments: a name from another list (an Astrolabe, a Djinn coin) has its own class and rules
-    if (type === 'uniques') return unlistedUniqueBases(view);
+    // PoE2 asks only PoE2's poe.ninja and trade lists: PoE1's names would all look missing from a PoE2 filter
+    const p2 = gameNow() === 'poe2';
+    if (type === 'uniques') return p2 ? [] : unlistedUniqueBases(view);
     const SRC = { currency: { ninja: ['Currency'], static: ['Currency'], cls: 'Stackable Currency' }, fragments: { ninja: ['Fragment'], static: ['Fragments'], cls: 'Map Fragments' } }[type];
     if (!SRC) return [];
     const known = new Set(view.types.flatMap((t) => t.tiers.flatMap((x) => x.bases.map((b) => b.toLowerCase()))));
     for (const n of settings.get('forcedNames') || []) known.add(String(n).toLowerCase());
-    const league = await getLeague();
     const out = new Map();
     const data = {};
-    for (const c of SRC.ninja) { try { data[c] = await ninja.category(league, c); } catch { /* no prices */ } }
+    if (p2) Object.assign(data, (await poe2.tierPriceData(type).catch(() => null))?.data || {});
+    else { const league = await getLeague(); for (const c of SRC.ninja) { try { data[c] = await ninja.category(league, c); } catch { /* no prices */ } } }
     for (const p of tierPricing.priceIndex(type, data).values()) {
       const name = p.name;
       if (!name || known.has(name.toLowerCase()) || /[()]/.test(name)) continue;
@@ -2988,7 +2996,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     }
     // the trade site's item list has new currency the day it comes out (no extra request: it's cached)
     try {
-      for (const g of (await ggg.tradeStatic())?.result || []) {
+      for (const g of (await (p2 ? ggg2 : ggg).tradeStatic())?.result || []) {
         if (!SRC.static.includes(g.id)) continue;
         for (const e of g.entries || []) {
           const n = e.text;

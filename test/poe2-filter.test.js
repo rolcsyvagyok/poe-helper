@@ -162,3 +162,20 @@ test('What to farm in PoE2: league mechanics from poe.ninja\'s PoE2 lists, in ex
   const g = await svc.farmGroup(ritual.id);
   assert.equal(g.items.length, 2);
 });
+
+test('PoE2: the "not in your filter" list and the add-item names come from PoE2 sources only', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-p2u-'));
+  const fdir = path.join(dir, 'poe2');
+  fs.mkdirSync(fdir);
+  fs.writeFileSync(path.join(fdir, 'Mine.filter'), P2);
+  const urls = [];
+  const fetchImpl = async (url) => { urls.push(String(url)); return { ok: true, status: 200, headers: new Map(), json: async () => ({ lines: [], items: [], result: [] }) }; };
+  const svc = createServices({ dataDir: path.join(dir, 'data'), secrets: { encrypt: (x) => x, decrypt: () => null }, fetchImpl, log: () => {} });
+  svc.switchGameFilter('poe1', 'poe2'); svc.settings.set('game', 'poe2');
+  svc.settings.patch({ filterDir: fdir, baseFilter: 'Mine.filter' });
+  await svc.unlistedItems('currency');
+  const names = await svc.tierSuggest('currency');
+  assert.ok(names.includes('Divine Orb'), 'the filter\'s own names');
+  const poe1 = urls.filter((u) => (/poe\.ninja/.test(u) && !/\/poe2\//.test(u)) || /\/api\/trade\//.test(u));
+  assert.deepEqual(poe1, [], 'no PoE1 poe.ninja or trade lists in PoE2');
+});
