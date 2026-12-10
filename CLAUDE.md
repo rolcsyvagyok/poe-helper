@@ -30,6 +30,14 @@ the release steps, CHANGELOG.md what each version changed (written for players),
 - `test/` — `node --test`, run with `npm test`. Keep it green.
 - `scripts/` — data builders (gems, item mods, map mods) and `release-notes.js` (CHANGELOG → GitHub release text).
 
+## Working cheaply (tokens)
+
+- Never read these whole (tokens for one full read): `src/renderer/filters.js` (74k), `src/main/services.js` (68k), `src/renderer/pob.js` (42k), `src/renderer/app.js` (41k), `src/main/main.js` (36k), `src/pob/host.lua` (28k), `src/core/filter/manager.js` (25k).
+  - Grep for the function or IPC channel name first (`handle('area:name'` in main.js, the function in services.js), then Read about 60 lines around the hit.
+  - services.js is cut into sections headed `// ---------- <topic> ----------` (trade searches, filter tiers, loot filter chat, cluster jewels, regex page, unique collection, tier designer…). Grep `// ---------- ` to see the list with line numbers.
+  - PoE2 categories for the Loot filter page: `CATEGORIES2` in filters.js. PoE1's: `CATEGORIES`.
+- Tests: `npm test 2>&1 | grep -E "^ℹ (pass|fail)|^not ok"` (the full output is long). One test: `node --test --test-name-pattern="<name>" test/<file>.test.js`.
+
 ## Path of Building, headless
 
 - The app never ships PoB. It runs the user's installed copy (the folder is picked in Settings).

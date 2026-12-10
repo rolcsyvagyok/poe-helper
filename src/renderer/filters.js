@@ -2061,7 +2061,10 @@ async function renderMyBases(body, view) {
 // The price buttons (Check prices, Set category prices) only where items have a market price of their own:
 // the Currency, Fragments and League mechanics groups, not gear bases.
 const PRICED_GROUPS = new Set(['Currency', 'Fragments', 'League mechanics']);
+// PoE2 groups like FilterBlade (gems, uniques and gold sit with currency), so it goes by the filter's own types
+const PRICED2 = /^(currency|fragments|sockets|xenotiering|legacytemp|verisium|relics)(->|#|@|$)/;
 function pricedGroup(type) {
+  if (isP2()) return PRICED2.test(type);
   const cat = categoryOf(type);
   const group = baseCats().find(([, cats]) => cats.some((c) => c.id === cat?.id))?.[0];
   // divination cards have a market price of their own too (gems don't: their tiers go by level and quality)
@@ -2146,54 +2149,29 @@ const CATEGORIES = [
   ]],
 ];
 
-// Path of Exile 2: NeverSink's PoE2 filter has its own categories (pictures from PoE2's poe.ninja lists)
+// Path of Exile 2: grouped like FilterBlade's PoE2 Customize menu (pictures from PoE2's poe.ninja lists)
 const CATEGORIES2 = [
-  ['Currency', [
+  ['Currency & Rewards', [
     { id: 'currency', name: 'Currency', match: ['currency'], art: 'Divine Orb', icon: 'coin' },
-    { id: 'splinters', name: 'Splinters', match: ['currency->splinter'], icon: 'shard' },
-    { id: 'fragments', name: 'Fragments & tablets', match: ['fragments'], icon: 'shard' },
-    { id: 'sockets', name: 'Runes, soul cores & idols', match: ['sockets'], icon: 'gem' },
-    { id: 'xeno', name: 'Alloys, fluxes & wombgifts', match: ['xenotiering', 'legacytemp'], icon: 'star' },
-    { id: 'verisium', name: 'Verisium', match: ['verisium'], icon: 'rock' },
-  ]],
-  ['League mechanics', [
-    { id: 'delirium', name: 'Distilled emotions', match: ['currency->emotions'], icon: 'orb' },
-    { id: 'breach', name: 'Catalysts', match: ['currency->catalysts'], icon: 'bolt' },
-    { id: 'essence', name: 'Essences', match: ['currency->essence'], icon: 'flame' },
-    { id: 'ritual', name: 'Omens', match: ['currency->omen'], icon: 'eye' },
-    { id: 'relics', name: 'Relics', match: ['relics'], icon: 'key' },
-  ]],
-  ['Gems', [
-    { id: 'gems', name: 'Gems', match: ['gems'], order: ['gems->uncut', 'gems->lineage', 'gems'], icon: 'gem' },
-  ]],
-  ['Waystones', [
-    { id: 'waystones', name: 'Waystones', match: ['waystones', 'waystone'], icon: 'map' },
-    { id: 'mapitems', name: 'Keys & other map items', match: ['miscmapitemsextra', 'maplike'], icon: 'key' },
-  ]],
-  ['Rare items', [
-    { id: 'raretiers', name: 'Rares by base', match: ['rr', 'ut->rare'], icon: 'sword' },
-    { id: 'magic', name: 'Magic by base', match: ['ut->magic'], icon: 'sparkle' },
-    { id: 'crafting', name: 'Crafting bases', match: ['endgame->normalcraft', 'endgame->jewellery', 'endgame->salvagable', 'rare->salvagable'], icon: 'hammer' },
-    { id: 'special', name: 'Special bases', match: ['exoticbases', 'exotic', 'exoticmods', 'chancing'], icon: 'bolt' },
-    { id: 'highlight', name: 'Highlight rares', match: ['decorators'], icon: 'sparkle' },
-    { id: 'hiders', name: 'Hiding rules', match: ['hidelayer', 'conditionalhide', 'lowstrictnessshowlayer', 'endgame->conditionalhiders', 'waystone->hiders'], icon: 'eye' },
-  ]],
-  ['Jewels, flasks & charms', [
-    { id: 'jewels', name: 'Jewels', match: ['jewels'], icon: 'hex' },
-    { id: 'flasks', name: 'Flasks', match: ['endgame->flasks'], icon: 'flask' },
-    { id: 'charms', name: 'Charms', match: ['endgame->charms'], icon: 'flask' },
-  ]],
-  ['Uniques & more', [
-    { id: 'uniques', name: 'Unique items', match: ['uniques'], icon: 'crown' },
+    { id: 'exoticcurrency', name: 'Campaign & Exotic Currencies', match: ['currency->leveling', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence'], order: ['currency->leveling', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence'], icon: 'orb' },
+    { id: 'sockets', name: 'Socketables', match: ['sockets'], icon: 'gem' },
+    { id: 'gems', name: 'Gems', match: ['gems'], order: ['gems->lineage', 'gems->uncut', 'gems'], icon: 'gem' },
+    { id: 'uniques', name: 'Uniques', match: ['uniques'], icon: 'crown' },
+    { id: 'league', name: 'Current league', match: ['xenotiering', 'legacytemp', 'verisium'], icon: 'star' },
     { id: 'gold', name: 'Gold', match: ['gold'], icon: 'coins' },
   ]],
-  ['Campaign', [
-    { id: 'leveling', name: 'Campaign & Leveling', match: ['leveling'], icon: 'leaf' },
-    { id: 'levelingcurrency', name: 'Levelling currency', match: ['currency->leveling'], icon: 'leaf' },
+  ['Endgame (level 65+)', [
+    { id: 'waystones', name: 'Waystones, Tablets & Content Keys', match: ['waystones', 'waystone', 'fragments', 'currency->splinter', 'maplike', 'miscmapitemsextra'], order: ['waystones', 'waystone->hiders', 'fragments->generic', 'currency->splinter', 'maplike->special', 'miscmapitemsextra'], icon: 'map' },
+    { id: 'chancing', name: 'Chancing & Salvaging', match: ['chancing', 'endgame->salvagable', 'rare->salvagable', 'leveling->salvagable'], order: ['chancing', 'endgame->salvagable', 'rare->salvagable', 'leveling->salvagable'], icon: 'hammer' },
+    { id: 'rares', name: 'Endgame Rares & Crafting', match: ['hidelayer', 'conditionalhide', 'lowstrictnessshowlayer', 'endgame->conditionalhiders', 'decorators', 'endgame->normalcraft', 'endgame->jewellery', 'rr', 'ut', 'exotic', 'exoticmods', 'special'], icon: 'sword' },
+    { id: 'jewels', name: 'Flasks, Charms, Jewels', match: ['jewels', 'endgame->flasks', 'endgame->charms'], order: ['jewels->generic', 'endgame->flasks', 'endgame->charms'], icon: 'hex' },
+    { id: 'highlight', name: 'Highlight specific bases', match: ['exoticbases', 'artifact'], icon: 'sparkle' },
+  ]],
+  ['Campaign (level 1-64)', [
+    { id: 'leveling', name: 'Campaign Gear', match: ['leveling', 'decorators->leveling'], icon: 'leaf' },
   ]],
   ['Miscellaneous', [
-    { id: 'quest', name: 'Quest items', match: ['questlikeexception', 'questlike'], icon: 'book' },
-    { id: 'misc', name: 'Miscellaneous', match: [], icon: 'box' },
+    { id: 'misc', name: 'Misc.', match: ['questlikeexception', 'questlike', 'relics', 'anyremaining'], icon: 'box' },
   ]],
 ];
 const isP2 = () => S.settings?.game === 'poe2';

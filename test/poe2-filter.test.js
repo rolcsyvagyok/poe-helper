@@ -83,7 +83,9 @@ test('switching the game parks one game\'s filter setup and brings back the othe
   svc.settings.set('baseFilter', 'Mine.filter');
   svc.settings.set('tierPatch', { moves: { 'currency\tChaos Orb': '__hide__' } });
   svc.settings.set('designer', { look: 1 });
+  svc.settings.set('priceReviewLog', [{ at: 1, auto: true, moves: [{ type: 'cluster', base: 'Large Cluster Jewel' }] }]);
   svc.switchGameFilter('poe1', 'poe2'); svc.settings.set('game', 'poe2');
+  assert.deepEqual(svc.settings.get('priceReviewLog'), []); // PoE1's price updates aren't shown in PoE2
   // PoE2 starts clean: its own folder (found by itself), no filter, no PoE1 moves, bases or Giga tiers
   assert.equal(svc.settings.get('filterDir'), '');
   assert.equal(svc.settings.get('baseFilter'), '');
@@ -99,6 +101,7 @@ test('switching the game parks one game\'s filter setup and brings back the othe
   assert.deepEqual(svc.settings.get('tierPatch'), { moves: { 'currency\tChaos Orb': '__hide__' } });
   assert.deepEqual(svc.settings.get('designer'), { look: 1 });
   assert.equal(svc.settings.get('chatMacros')[0].text, '/exit');
+  assert.equal(svc.settings.get('priceReviewLog')[0].moves[0].type, 'cluster');
   svc.switchGameFilter('poe1', 'poe2');
   assert.equal(svc.settings.get('baseFilter'), 'PoE2.filter');
   assert.equal(svc.settings.get('chatMacros')[0].text, '/hideout');

@@ -225,6 +225,17 @@ test('price review: plans moves from poe.ninja prices, applies them, logs and un
   assert.equal(sm['Divine Orb'], 't2', 'with a 5000c floor for tier 1, Divine Orb drops a tier');
 });
 
+test('undoing a price update puts cluster jewels back too', () => {
+  const { svc, filterDir } = setup();
+  svc.settings.patch({ filterDir, baseFilter: 'NeverSink.filter' });
+  const key = 'Large|Spell Damage|12|84';
+  svc.setCluster({ keys: [key], value: 'basic' });
+  svc.applyReviewMoves([{ type: 'cluster', key, base: 'Large Cluster Jewel: 12 passives, Spell Damage', from: 'basic', to: 'top', chaos: 300 }], { auto: true });
+  svc.settings.set('clusterGrid', { [key]: 'top' }); // what the price rule had set
+  svc.undoLastReview();
+  assert.equal(svc.settings.get('clusterGrid')[key], 'basic');
+});
+
 test('the Giga tier follows the top currency look when a design is applied, until you edit it', () => {
   const { svc, filterDir } = setup({ giga: true });
   svc.settings.patch({ filterDir, baseFilter: 'NeverSink.filter' });
