@@ -2153,25 +2153,25 @@ const CATEGORIES = [
 const CATEGORIES2 = [
   ['Currency & Rewards', [
     { id: 'currency', name: 'Currency', match: ['currency'], art: 'Divine Orb', icon: 'coin' },
-    { id: 'exoticcurrency', name: 'Campaign & Exotic Currencies', match: ['currency->leveling', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence'], order: ['currency->leveling', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence'], icon: 'orb' },
-    { id: 'sockets', name: 'Socketables', match: ['sockets'], icon: 'gem' },
-    { id: 'gems', name: 'Gems', match: ['gems'], order: ['gems->lineage', 'gems->uncut', 'gems'], icon: 'gem' },
-    { id: 'uniques', name: 'Uniques', match: ['uniques'], icon: 'crown' },
-    { id: 'league', name: 'Current league', match: ['xenotiering', 'legacytemp', 'verisium'], icon: 'star' },
-    { id: 'gold', name: 'Gold', match: ['gold'], icon: 'coins' },
+    { id: 'exoticcurrency', name: 'Campaign & Exotic Currencies', match: ['currency->leveling', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence'], order: ['currency->leveling', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence'], art: "Omen of Light", icon: 'orb' },
+    { id: 'sockets', name: 'Socketables', match: ['sockets'], art: "Glacial Rune", icon: 'gem' },
+    { id: 'gems', name: 'Gems', match: ['gems'], order: ['gems->lineage', 'gems->uncut', 'gems'], art: "Gemcutter's Prism", icon: 'gem' },
+    { id: 'uniques', name: 'Uniques', match: ['uniques'], art: "Orb of Chance", icon: 'crown' },
+    { id: 'league', name: 'Current league', match: ['xenotiering', 'legacytemp', 'verisium'], art: "Verisium", icon: 'star' },
+    { id: 'gold', name: 'Gold', match: ['gold'], art: "Greater Exalted Orb", icon: 'coins' },
   ]],
   ['Endgame (level 65+)', [
-    { id: 'waystones', name: 'Waystones, Tablets & Content Keys', match: ['waystones', 'waystone', 'fragments', 'currency->splinter', 'maplike', 'miscmapitemsextra'], order: ['waystones', 'waystone->hiders', 'fragments->generic', 'currency->splinter', 'maplike->special', 'miscmapitemsextra'], icon: 'map' },
-    { id: 'chancing', name: 'Chancing & Salvaging', match: ['chancing', 'endgame->salvagable', 'rare->salvagable', 'leveling->salvagable'], order: ['chancing', 'endgame->salvagable', 'rare->salvagable', 'leveling->salvagable'], icon: 'hammer' },
-    { id: 'rares', name: 'Endgame Rares & Crafting', match: ['hidelayer', 'conditionalhide', 'lowstrictnessshowlayer', 'endgame->conditionalhiders', 'decorators', 'endgame->normalcraft', 'endgame->jewellery', 'rr', 'ut', 'exotic', 'exoticmods', 'special'], icon: 'sword' },
-    { id: 'jewels', name: 'Flasks, Charms, Jewels', match: ['jewels', 'endgame->flasks', 'endgame->charms'], order: ['jewels->generic', 'endgame->flasks', 'endgame->charms'], icon: 'hex' },
-    { id: 'highlight', name: 'Highlight specific bases', match: ['exoticbases', 'artifact'], icon: 'sparkle' },
+    { id: 'waystones', name: 'Waystones, Tablets & Content Keys', match: ['waystones', 'waystone', 'fragments', 'currency->splinter', 'maplike', 'miscmapitemsextra'], order: ['waystones', 'waystone->hiders', 'fragments->generic', 'currency->splinter', 'maplike->special', 'miscmapitemsextra'], art: "Breachstone", icon: 'map' },
+    { id: 'chancing', name: 'Chancing & Salvaging', match: ['chancing', 'endgame->salvagable', 'rare->salvagable', 'leveling->salvagable'], order: ['chancing', 'endgame->salvagable', 'rare->salvagable', 'leveling->salvagable'], art: "Chance Shard", icon: 'hammer' },
+    { id: 'rares', name: 'Endgame Rares & Crafting', match: ['hidelayer', 'conditionalhide', 'lowstrictnessshowlayer', 'endgame->conditionalhiders', 'decorators', 'endgame->normalcraft', 'endgame->jewellery', 'rr', 'ut', 'exotic', 'exoticmods', 'special'], art: "Regal Orb", icon: 'sword' },
+    { id: 'jewels', name: 'Flasks, Charms, Jewels', match: ['jewels', 'endgame->flasks', 'endgame->charms'], order: ['jewels->generic', 'endgame->flasks', 'endgame->charms'], art: "Glassblower's Bauble", icon: 'hex' },
+    { id: 'highlight', name: 'Highlight specific bases', match: ['exoticbases', 'artifact'], art: "Armourer's Scrap", icon: 'sparkle' },
   ]],
   ['Campaign (level 1-64)', [
-    { id: 'leveling', name: 'Campaign Gear', match: ['leveling', 'decorators->leveling'], icon: 'leaf' },
+    { id: 'leveling', name: 'Campaign Gear', match: ['leveling', 'decorators->leveling'], art: "Orb of Transmutation", icon: 'leaf' },
   ]],
   ['Miscellaneous', [
-    { id: 'misc', name: 'Misc.', match: ['questlikeexception', 'questlike', 'relics', 'anyremaining'], icon: 'box' },
+    { id: 'misc', name: 'Misc.', match: ['questlikeexception', 'questlike', 'relics', 'anyremaining'], art: "Expedition Logbook", icon: 'box' },
   ]],
 ];
 const isP2 = () => S.settings?.game === 'poe2';

@@ -913,10 +913,12 @@ function showMissingUniques(text, bases = []) {
 }
 
 /** Unique collection: bases where you own every unique and none is worth much are hidden (not Foulborn or Replica ones). */
-function collectedRules(bases = []) {
+function collectedRules(bases = [], { poe2 = false } = {}) {
   if (!bases.length) return [];
+  // Foulborn and Replica are PoE1 words: a PoE2 filter with them doesn't load
+  const p1 = poe2 ? [] : [{ keyword: 'Foulborn', values: ['False'] }, { keyword: 'Replica', values: ['False'] }];
   return [{ id: 'uniques-collected', enabled: true, action: 'Hide', group: 'uniques', label: 'Uniques: every one collected, all cheap',
-    conditions: [{ keyword: 'Rarity', values: ['Unique'] }, { keyword: 'Foulborn', values: ['False'] }, { keyword: 'Replica', values: ['False'] }, { keyword: 'BaseType', op: '==', values: [...bases].sort() }],
+    conditions: [{ keyword: 'Rarity', values: ['Unique'] }, ...p1, { keyword: 'BaseType', op: '==', values: [...bases].sort() }],
     style: { disableDropSound: true } }];
 }
 
@@ -1338,12 +1340,14 @@ class FilterManager {
     if (text.startsWith('#Online Item Filter')) text = text.replace(/^(#(Online Item Filter|[a-zA-Z]+:[^\n]*)\r?\n)+/, '');
     const myBases = (this.store.get('myBases') || []).filter((e) => e.enabled !== false && e.base).map((e) => myBaseRule(e, this.store.get('myBasesStyle') || MY_BASES_STYLE));
     const hidden = hiddenBaseRules(baseText, patch, {});
-    const overrides = [...myBases, ...this.overrides(), ...hidden].map((r) => cleanRule(r, fix)).filter(Boolean);
+    const collected = collectedRules(this.store.get('collectedHideBases') || [], { poe2: true });
+    const overrides = [...myBases, ...this.overrides(), ...collected, ...hidden].map((r) => cleanRule(r, fix)).filter(Boolean);
     this.lastDropped = [...check.dropped].filter((v) => !forced.has(v));
     const droppedKey = this.lastDropped.join('\u0001');
     if (this.lastDropped.length && droppedKey !== this.lastDroppedLogged) this.log('left out unknown item names', this.lastDropped.join(', '));
     this.lastDroppedLogged = droppedKey;
     let out = finalCheck(buildHelperFilter({ baseText: text, overrides, economy: [], header: { baseName: onlineFilterName(base) || path.basename(base) } }), fix, this.log);
+    out = showMissingUniques(out, this.store.get('collectMissingBases') || []);
     const sizes = this.store.get('sizeAdjust');
     if (sizes && Object.values(sizes).some((v) => Number(v))) out = adjustSizes(out, sizes);
     const target = helperPathFor(base);

@@ -12,7 +12,9 @@ let currentPage = 'dashboard';
 // Each entry has an in-game item picture that fits what it does (Loot filter: Chaos Orb, WealthyExile:
 // Divine Orb, ...). The pictures load from GGG's image server through poe.ninja's data; until then, or
 // offline, the line icon shows.
-const navIcon = (b) => window.UI.icon(b.dataset.art ? `art:${b.dataset.art}` : b.dataset.icon, { size: 22, fallback: b.dataset.icon });
+// data-art2: the PoE2 picture where PoE1's item isn't in PoE2
+const navArt = (b) => (S.settings?.game === 'poe2' && b.dataset.art2) || b.dataset.art;
+const navIcon = (b) => window.UI.icon(navArt(b) ? `art:${navArt(b)}` : b.dataset.icon, { size: 22, fallback: b.dataset.icon });
 document.querySelectorAll('#nav button[data-icon]').forEach((b) => {
   const label = b.textContent;
   b.textContent = '';
@@ -20,13 +22,17 @@ document.querySelectorAll('#nav button[data-icon]').forEach((b) => {
 });
 // the menu's item pictures (again after a game switch: PoE2 has its own)
 function loadNavArt() {
-  window.poe.call('art:icons', [...document.querySelectorAll('#nav button[data-art]')].map((b) => b.dataset.art)).then((map) => {
+  const all = [...document.querySelectorAll('#nav button[data-icon]')];
+  const btns = all.filter(navArt);
+  // a PoE2-only picture goes back to the line icon in PoE1
+  all.filter((b) => b.dataset.art2 && !navArt(b)).forEach((b) => b.querySelector('.nav-ic')?.replaceChildren(navIcon(b)));
+  window.poe.call('art:icons', btns.map(navArt)).then((map) => {
     if (!map || !Object.keys(map).length) return;
     window.UI.setArt(map);
-    document.querySelectorAll('#nav button[data-art]').forEach((b) => b.querySelector('.nav-ic')?.replaceChildren(navIcon(b)));
+    btns.forEach((b) => b.querySelector('.nav-ic')?.replaceChildren(navIcon(b)));
+    pobNavIcon(); // Path of Building's own icon stays on top
   }).catch(() => {});
 }
-loadNavArt();
 // Path of Building's own icon, from the Path of Building.exe on this PC (nothing of PoB's ships with the app)
 function pobNavIcon() {
   window.poe.call('pob:icon').then((url) => {
@@ -73,10 +79,12 @@ function drawGame() {
   if ($('brandName')) $('brandName').textContent = name;
   document.title = name;
   document.body.dataset.game = g;
+  // the menu's pictures, once per game (PoE2 has its own)
+  if (S.navArtGame !== g) { S.navArtGame = g; loadNavArt(); }
   // prices: chaos in PoE1, exalted in PoE2
   window.UI.setUnits(g === 'poe2' ? { small: 'ex', big: 'div' } : null);
   // PoE2: the pages that work for it
-  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'poe2', 'farm', 'filters', 'designer', 'macros', 'pob', 'settings'].includes(b.dataset.page) : b.dataset.page === 'poe2'; });
+  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'poe2', 'farm', 'filters', 'designer', 'collection', 'macros', 'pob', 'settings'].includes(b.dataset.page) : b.dataset.page === 'poe2'; });
   document.querySelectorAll('#nav .nav-group').forEach((x) => { x.hidden = g === 'poe2'; });
   const sw = $('gameSwitch');
   if (sw) mount(sw, [['poe1', 'PoE1'], ['poe2', 'PoE2']].map(([id, label]) => h('button', { class: 'sm' + (g === id ? ' on' : ''), 'aria-pressed': g === id ? 'true' : 'false', title: id === 'poe2' ? 'Path of Exile 2: the price check, loot filter and tier designer' : 'Path of Exile 1: every page', onclick: () => setGame(id) }, label)));
@@ -89,7 +97,6 @@ async function setGame(g) {
   window.UI.clearArt?.();
   await refreshState();
   S.settings.game = g;
-  loadNavArt();
   drawGame();
   go('dashboard');
 }

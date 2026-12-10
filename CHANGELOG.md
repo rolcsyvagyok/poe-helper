@@ -5,6 +5,12 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.191 - 2026-12-10
+
+* [My collection] PoE2: My collection now works for Path of Exile 2. The game doesn't let apps read your PoE2 stash, so tick a unique by hovering it in game and pressing your price check key (Alt+E), or click it on the page. When you have every unique on a base and none is worth much, your PoE2 loot filter hides that base.
+- PoE2: every category on the Loot filter page and every page in the menu has an item picture.
+- Fixed: the Path of Building icon in the menu could turn into a plain icon after switching games.
+
 ## 1.0.190 - 2026-12-10
 
 * [Loot filter] Fixed: in PoE2, the Loot filter page listed PoE1 items (Mirror Shard, Awakener's Orb, Eldritch currency…) as missing from your filter, and suggested PoE1 names when adding an item. It now only uses PoE2 items.

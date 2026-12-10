@@ -230,7 +230,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
 
   // Path of Exile 2: its own trade client (the same limiter and daily count) and price check
   const ggg2 = new GggClient({ cache, fetchImpl, userAgent: userAgent(), usage, dailyBudget: settings.get('dailyGggBudget'), limiter, log, getSessionId: () => secrets.decrypt(settings.get('sessionEnc')), getAccountName: () => settings.get('accountName'), game: 'poe2' });
-  const poe2 = require('./poe2').createPoe2({ ggg2, settings, cache, fetchImpl, userAgent: userAgent(), log, filterInfo: (item) => filterInfoFor(item) });
+  const poe2 = require('./poe2').createPoe2({ ggg2, settings, cache, fetchImpl, userAgent: userAgent(), log, filterInfo: (item) => filterInfoFor(item), collectionFor: (base) => collectionFor(base) });
   const gameNow = () => (settings.get('game') === 'poe2' ? 'poe2' : 'poe1');
 
   // 1.0.3 retired the "Price tiers" tab: its highlights sat on top of your tiers. Switch them off once.
@@ -2306,12 +2306,33 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // ---------- unique collection: "I have it" per unique; bases fully collected and cheap are hidden ----------
   const UNIQUE_CATS = ['UniqueWeapon', 'UniqueArmour', 'UniqueAccessory', 'UniqueFlask', 'UniqueJewel', 'UniqueRelic', 'UniqueTincture'];
   /** base -> [{ name, chaos }] for the uniques that drop normally (no Foulborn, Replica or linked variants), most valuable price per name */
+  // PoE2: every unique from GGG's PoE2 item list (there between leagues too), priced in exalted from PoE2's poe.ninja lists; never PoE1's
+  const UNIQUE_CATS2 = ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueFlasks', 'UniqueCharms', 'UniqueJewels', 'UniqueSanctumRelics', 'UniqueTablets'];
+  const UNIQUE_TABS2 = { weapon: 'Weapons', armour: 'Armour', accessory: 'Accessories', flask: 'Flasks & Charms', jewel: 'Jewels', map: 'Tablets', sanctum: 'Relics' };
+  async function uniqueLines2() {
+    const league = await poe2.getLeague();
+    const priced = new Map();
+    for (const c of UNIQUE_CATS2) {
+      try { for (const r of await poe2.ninja2.rows(league, c)) if (r.name && (priced.get(r.name)?.chaos ?? -1) < r.chaos) priced.set(r.name, r); } catch { /* list not there */ }
+    }
+    const lines = [];
+    for (const g of (await ggg2.tradeItems().catch(() => null))?.result || []) {
+      for (const e of g.entries || []) {
+        if (!e.flags?.unique || !e.name || !e.type) continue;
+        // no price (not on poe.ninja, or between leagues) counts as cheap
+        lines.push({ name: e.name, baseType: e.type, group: UNIQUE_TABS2[g.id] || g.label || 'Other', chaos: priced.get(e.name)?.chaos ?? 0, icon: priced.get(e.name)?.icon || null });
+      }
+    }
+    return { league, lines };
+  }
   async function uniquesByBase() {
-    const league = await getLeague();
+    const p2 = gameNow() === 'poe2';
+    const league = p2 ? null : await getLeague();
+    const lines2 = p2 ? (await uniqueLines2()).lines : null;
     const out = new Map();
-    for (const c of UNIQUE_CATS) {
-      let lines = [];
-      try { lines = await ninja.category(league, c); } catch { lines = []; }
+    for (const c of p2 ? [null] : UNIQUE_CATS) {
+      let lines = lines2 || [];
+      if (!p2) { try { lines = await ninja.category(league, c); } catch { lines = []; } }
       for (const l of lines || []) {
         if (!l.baseType || !l.name || l.links || /^(Foulborn|Replica) /.test(l.name)) continue;
         const list = out.get(l.baseType) || [];
@@ -2324,9 +2345,21 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   }
   /** Every unique that drops (no Foulborn, Replica or linked versions), for the Collection page. */
   async function collectionList() {
-    const league = await getLeague();
     const have = settings.get('uniqueCollection') || {};
     const hiddenBases = new Set(settings.get('collectedHideBases') || []);
+    const on = settings.get('collectHide') !== false;
+    const max = Number(settings.get('collectHideBelow') ?? 5);
+    if (gameNow() === 'poe2') {
+      const { league, lines } = await uniqueLines2();
+      const byName = new Map();
+      for (const l of lines) {
+        const e = byName.get(l.name);
+        if (e) { e.chaos = Math.max(e.chaos, l.chaos); continue; }
+        byName.set(l.name, { name: l.name, base: l.baseType, group: l.group, tab: l.group, chaos: l.chaos, icon: l.icon || null, have: !!have[l.name], hiddenBase: hiddenBases.has(l.baseType) });
+      }
+      return { league, game: 'poe2', tabs: Object.values(UNIQUE_TABS2), on, max, hiddenBases: [...hiddenBases], uniques: [...byName.values()] };
+    }
+    const league = await getLeague();
     const LABEL = { UniqueWeapon: 'Weapons', UniqueArmour: 'Armour', UniqueAccessory: 'Jewellery', UniqueFlask: 'Flasks', UniqueJewel: 'Jewels', UniqueRelic: 'Relics', UniqueTincture: 'Tinctures' };
     const byName = new Map();
     // the categories of the game's Unique stash tab, in its order
@@ -2346,10 +2379,9 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
         byName.set(l.name, { name: l.name, base: l.baseType, group: LABEL[c] || (c === 'UniqueMap' ? 'Maps' : c), tab: tabOf(l.baseType, c), chaos: l.chaos, icon: l.icon || null, have: !!have[l.name], hiddenBase: hiddenBases.has(l.baseType) });
       }
     }
-    return { league, tabs: [...TAB.map(([n]) => n), 'Other'], on: settings.get('collectHide') !== false, max: Number(settings.get('collectHideBelow') ?? 5), hiddenBases: [...hiddenBases], uniques: [...byName.values()] };
+    return { league, tabs: [...TAB.map(([n]) => n), 'Other'], on, max, hiddenBases: [...hiddenBases], uniques: [...byName.values()] };
   }
   async function refreshCollected(write = true) {
-    if (gameNow() === 'poe2') return { hidden: [] };
     const have = settings.get('uniqueCollection') || {};
     const max = Number(settings.get('collectHideBelow') ?? 5);
     const idx = await uniquesByBase();

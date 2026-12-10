@@ -6,7 +6,10 @@
   const { h, mount, toast, call } = window.UI;
   const C = { show: 'all', q: '', sort: 'group', data: null, open: {}, tab: null };
 
-  const fmt = (c) => (c >= 100 ? `${Math.round(c)}c` : c >= 10 ? `${Math.round(c)}c` : `${Math.round(c * 10) / 10}c`);
+  // prices: chaos in PoE1, exalted in PoE2
+  const unit = () => (C.data?.game === 'poe2' ? 'ex' : 'c');
+  // no price: not on poe.ninja (or between leagues)
+  const fmt = (c) => (!c ? '–' : `${c >= 10 ? Math.round(c) : Math.round(c * 10) / 10}${unit()}`);
 
   async function render() {
     const el = document.getElementById('page-collection');
@@ -82,8 +85,11 @@
       h('span', { class: 'col-base' }, u.base, u.hiddenBase ? h('span', { class: 'col-hid', title: 'Hidden in your filter' }, ' · hidden') : null),
       h('span', { class: 'col-price' }, fmt(u.chaos)));
 
+    const p2 = d.game === 'poe2';
+    const hk = S.settings?.hotkeyPrice || 'Alt+E';
     mount(el,
-      window.pageHead ? window.pageHead('My collection', 'Every unique that drops. Click the ones you have. When you have every unique on a base and none is worth much, your filter hides that base (Foulborn and Replica ones still show; Replicas don\'t count towards hiding a base).') : h('h1', {}, 'My collection'),
+      window.pageHead && p2 ? window.pageHead('My collection (PoE2)', `Every PoE2 unique on poe.ninja. The game doesn't let apps read your PoE2 stash, so you tick them yourself: hover a unique in game, press ${hk} and tick it in the price check. Or click it here. When you have every unique on a base and none is worth much, your loot filter hides that base.`)
+        : window.pageHead ? window.pageHead('My collection', 'Every unique that drops. Click the ones you have. When you have every unique on a base and none is worth much, your filter hides that base (Foulborn and Replica ones still show; Replicas don\'t count towards hiding a base).') : h('h1', {}, 'My collection'),
       h('div', { class: 'panel col-top' },
         tiles,
         C.ladderHelp ? h('div', { class: 'small', style: { padding: '8px 10px', border: '1px dashed var(--line, #ffffff33)', borderRadius: '6px' } },
@@ -95,9 +101,9 @@
           seg('show', [['all', 'All'], ['missing', 'Missing'], ['have', 'Have']]),
           h('span', { class: 'muted' }, 'Sort'), seg('sort', [['group', 'Name'], ['base', 'Base'], ['price', 'Price']]),
           search,
-          h('button', { class: 'sm', title: 'Reads your Unique stash tab through PoE Ladder (poeladder.com) and ticks every unique in it. It never unticks one. GGG only shows that tab to approved sites, so you join PoE Ladder once with your Path of Exile account.', onclick: fromStash }, 'Tick from my Unique stash tab'),
+          p2 ? null : h('button', { class: 'sm', title: 'Reads your Unique stash tab through PoE Ladder (poeladder.com) and ticks every unique in it. It never unticks one. GGG only shows that tab to approved sites, so you join PoE Ladder once with your Path of Exile account.', onclick: fromStash }, 'Tick from my Unique stash tab'),
           // checked again by itself every few hours
-          h('label', { class: 'row small', style: { gap: '6px' }, title: 'Ticks new uniques from your Unique stash tab by itself (through PoE Ladder, not GGG). It never unticks one.' },
+          p2 ? null : h('label', { class: 'row small', style: { gap: '6px' }, title: 'Ticks new uniques from your Unique stash tab by itself (through PoE Ladder, not GGG). It never unticks one.' },
             h('span', { class: 'muted' }, 'Check'),
             h('select', { 'aria-label': 'Check the Unique stash tab', onchange: async (e) => { await call('settings:set', { collectAutoHours: Number(e.target.value) }); S.settings.collectAutoHours = Number(e.target.value); toast(Number(e.target.value) ? `Your Unique tab is checked every ${e.target.value} hour${e.target.value === '1' ? '' : 's'}` : 'Your Unique tab is only checked when you press the button'); } },
               [[0, 'Only when I press it'], [1, 'Every hour'], [3, 'Every 3 hours'], [6, 'Every 6 hours'], [12, 'Every 12 hours'], [24, 'Once a day']].map(([v, l]) => h('option', { value: v, selected: Number(S.settings?.collectAutoHours ?? 3) === v }, l)))),
@@ -105,7 +111,7 @@
           h('label', { class: 'check', title: 'A base where you have every unique and none is worth more than the limit is hidden in your filter' },
             h('input', { type: 'checkbox', checked: d.on, onchange: async (e) => { const r = await call('collection:set', { on: e.target.checked }); d.on = r.on; const hid = new Set(r.hidden); for (const x of all) x.hiddenBase = hid.has(x.base); d.hiddenBases = r.hidden; toast(r.on ? `Collected cheap bases are removed from your filter (${r.hidden.length})` : 'Collected bases show again'); draw(); } }),
             h('b', {}, 'Remove not valuable from loot filter')),
-          d.on ? [h('span', {}, 'when every unique on the base is worth at most'), max, h('span', {}, 'c')] : null,
+          d.on ? [h('span', {}, 'when every unique on the base is worth at most'), max, h('span', {}, unit())] : null,
           !d.on ? null : h('span', { class: 'faint', title: d.hiddenBases.join('\n') }, d.hiddenBases.length ? `${d.hiddenBases.length} base${d.hiddenBases.length === 1 ? '' : 's'} hidden` : 'none hidden yet'))),
       list.length ? [...groups].map(([g, us]) => {
         const got = all.filter((u) => (u.tab || u.group) === g && u.have).length;

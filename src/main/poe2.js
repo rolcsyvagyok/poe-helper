@@ -6,7 +6,7 @@
 const T2 = require('../core/poe2/trade2');
 const { createNinja2 } = require('../core/poe2/ninja2');
 
-function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {}, filterInfo = null }) {
+function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {}, filterInfo = null, collectionFor = null }) {
   const ninja2 = createNinja2({ fetchImpl, cache, userAgent, log });
 
   // ---------- league ----------
@@ -53,7 +53,9 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
       game: 'poe2', units: { small: 'ex', big: 'div', smallName: 'exalted' },
       item, price, kind, tradeable, bulk: stackable, autoBulk: stackable && !p,
       weapon: weapon ? { phys: weapon.pdps, ele: weapon.edps, chaos: weapon.cdps, total: weapon.dps, aps: weapon.aps } : null,
-      ...(filterInfo ? filterInfo(item) : { filterHit: null, filterWhere: null }), tierInfo: null, baseRank: null, collection: null,
+      ...(filterInfo ? filterInfo(item) : { filterHit: null, filterWhere: null }), tierInfo: null, baseRank: null,
+      // My collection: tick the uniques on this base you have (Alt+E is the only way in PoE2: no stash reading)
+      collection: item.rarity === 'Unique' && item.baseType && collectionFor ? await collectionFor(item.baseType).then((c) => c && { ...c, own: item.name && item.name !== item.typeLine ? item.name : null }).catch(() => null) : null,
     };
   }
 

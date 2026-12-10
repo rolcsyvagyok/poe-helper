@@ -179,3 +179,30 @@ test('PoE2: the "not in your filter" list and the add-item names come from PoE2 
   const poe1 = urls.filter((u) => (/poe\.ninja/.test(u) && !/\/poe2\//.test(u)) || /\/api\/trade\//.test(u));
   assert.deepEqual(poe1, [], 'no PoE1 poe.ninja or trade lists in PoE2');
 });
+
+test('PoE2 collection: a unique ticked with the price check takes its base out of the PoE2 filter, with PoE2 words only', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-p2c-'));
+  const fdir = path.join(dir, 'poe2');
+  fs.mkdirSync(fdir);
+  fs.writeFileSync(path.join(fdir, 'Mine.filter'), `${P2}\nShow # $type->uniques $tier->t3\n  Rarity Unique\n  BaseType == "Fine Coat"\n`);
+  const urls = [];
+  const fetchImpl = async (url) => {
+    urls.push(String(url));
+    const lines = /type=UniqueArmours/.test(url) ? [{ name: 'Coat of Tests', baseType: 'Fine Coat', exaltedValue: 1, icon: '/i.png' }] : [];
+    // GGG's PoE2 item list: the uniques that exist (names and bases)
+    const result = String(url).includes('trade2/data/items') ? [{ id: 'armour', label: 'Armour', entries: [{ type: 'Fine Coat', name: 'Coat of Tests', flags: { unique: true } }, { type: 'Fine Coat' }] }] : [];
+    return { ok: true, status: 200, headers: new Map(), json: async () => ({ lines, items: [], result }) };
+  };
+  const svc = createServices({ dataDir: path.join(dir, 'data'), secrets: { encrypt: (x) => x, decrypt: () => null }, fetchImpl, log: () => {} });
+  svc.switchGameFilter('poe1', 'poe2'); svc.settings.set('game', 'poe2');
+  svc.settings.patch({ filterDir: fdir, baseFilter: 'Mine.filter', league2: 'Test' });
+  const list = await svc.collectionList();
+  assert.deepEqual(list.uniques.map((u) => [u.name, u.base, u.chaos]), [['Coat of Tests', 'Fine Coat', 1]]);
+  const r = await svc.setCollected({ name: 'Coat of Tests', have: true, base: 'Fine Coat' });
+  assert.deepEqual(r.hidden, ['Fine Coat']);
+  assert.equal(r.base.uniques[0].have, true, 'the price check shows it ticked');
+  const out = fs.readFileSync(svc.filters.write(), 'utf8');
+  assert.match(out, /^Hide\b[^\n]*\n(\s+\S[^\n]*\n)*?\s+BaseType == "Fine Coat"/m, 'the base is hidden');
+  assert.doesNotMatch(out, /Foulborn|Replica/, 'no PoE1-only conditions');
+  assert.deepEqual(urls.filter((u) => /poe\.ninja/.test(u) && !/\/poe2\//.test(u)), [], 'no PoE1 lists');
+});

@@ -136,7 +136,7 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
   async function rows(league, type) {
     if (UNIQUE_TYPES.includes(type)) {
       const list = await items(league, type);
-      return (list?.lines || []).map((l) => ({ name: l.name, baseType: l.baseType || null, chaos: l.exaltedValue != null ? Number(l.exaltedValue) : Number(l.primaryValue), listingCount: l.listingCount ?? null }))
+      return (list?.lines || []).map((l) => ({ name: l.name, baseType: l.baseType || null, chaos: l.exaltedValue != null ? Number(l.exaltedValue) : Number(l.primaryValue), listingCount: l.listingCount ?? null, icon: !l.icon ? null : String(l.icon).startsWith('/') ? `https://web.poecdn.com${l.icon}` : String(l.icon) }))
         .filter((r) => r.name && Number.isFinite(r.chaos));
     }
     const list = await exchange(league, type);

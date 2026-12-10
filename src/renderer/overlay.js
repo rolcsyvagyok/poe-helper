@@ -107,6 +107,8 @@ function rankBadge(item, br) {
 
 function collectionBlock(c) {
   const box = h('div', { class: 'ov-block ov-collect' });
+  const p2 = document.body.dataset.game === 'poe2';
+  const cur = p2 ? 'ex' : 'c';
   const draw = (col) => {
     const all = col.uniques.every((u) => u.have);
     const cheap = col.uniques.every((u) => u.chaos <= col.max);
@@ -115,9 +117,9 @@ function collectionBlock(c) {
         h('input', { type: 'checkbox', checked: u.have, onchange: async (e) => { const r = await call('collection:set', { name: u.name, have: e.target.checked, base: col.base }); if (r.base) draw({ ...r.base, own: col.own }); } }),
         h('span', { style: { fontWeight: u.name === col.own ? 700 : 400 } }, u.name, u.name === col.own ? h('span', { class: 'faint' }, ' (this one)') : null),
         h('span', { class: 'spacer' }), h('span', { class: u.chaos > col.max ? '' : 'muted' }, chaosDiv(u.chaos, null))))),
-      h('div', { class: 'small ' + (col.hidden ? '' : 'faint') }, col.hidden ? `✓ You have every unique on ${col.base} and none is worth more than ${col.max}c, so your filter hides it (Foulborn and Replica ones still show).`
-        : all && !cheap ? `You have them all, but one is worth more than ${col.max}c, so it still shows.`
-          : `When you have every unique on ${col.base} and none is worth more than ${col.max}c, your filter hides it.`));
+      h('div', { class: 'small ' + (col.hidden ? '' : 'faint') }, col.hidden ? `✓ You have every unique on ${col.base} and none is worth more than ${col.max}${cur}, so your filter hides it${p2 ? '' : ' (Foulborn and Replica ones still show)'}.`
+        : all && !cheap ? `You have them all, but one is worth more than ${col.max}${cur}, so it still shows.`
+          : `When you have every unique on ${col.base} and none is worth more than ${col.max}${cur}, your filter hides it.`));
   };
   draw(c);
   return box;
