@@ -5,6 +5,12 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.189 - 2026-12-10
+
+* [Loot filter] PoE2: the Loot filter page is grouped like FilterBlade's PoE2 menu: Currency & Rewards, Endgame, Campaign and Miscellaneous.
+- PoE2: price updates from PoE1 (cluster jewels, divination cards) no longer show on the PoE2 Loot filter page. Each game keeps its own list of price updates. The old list starts empty once.
+- Fixed: undoing a price update didn't put cluster jewels back.
+
 ## 1.0.188 - 2026-12-06
 
 * [Path of Building] Path of Building works in PoE2, with your Path of Building PoE2. Import your character there and save: the price check then shows what an item does to your build.
