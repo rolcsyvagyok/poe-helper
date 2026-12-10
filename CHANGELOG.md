@@ -5,6 +5,10 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.190 - 2026-12-10
+
+* [Loot filter] Fixed: in PoE2, the Loot filter page listed PoE1 items (Mirror Shard, Awakener's Orb, Eldritch currency…) as missing from your filter, and suggested PoE1 names when adding an item. It now only uses PoE2 items.
+
 ## 1.0.189 - 2026-12-10
 
 * [Loot filter] PoE2: the Loot filter page is grouped like FilterBlade's PoE2 menu: Currency & Rewards, Endgame, Campaign and Miscellaneous.
