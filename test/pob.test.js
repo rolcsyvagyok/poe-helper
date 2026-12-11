@@ -79,4 +79,11 @@ test('Open in PoB: the build PoB opens at start is set, the rest of its settings
   assert.match(withLastBuild('<PathOfBuilding>\n</PathOfBuilding>', 'f.xml', 'f'), /<PathOfBuilding>\n\t<Mode mode="BUILD">/);
   assert.match(withLastBuild('', 'f.xml', 'f'), /^<\?xml[\s\S]*<Mode mode="BUILD">/);
   assert.strictEqual(pobSettingsFiles(path.join('D', 'Path of Building', 'Builds'), 'D', 'P')[0], path.join('D', 'Path of Building', 'Settings.xml'));
+  // PoE2's Path of Building: its own root element is kept, and a new file gets it
+  const p2 = withLastBuild('<?xml version="1.0"?>\n<PathOfBuilding2>\n\t<Mode mode="BUILD">\n\t\t<Arg boolean="false"/>\n\t</Mode>\n\t<Misc a="1"/>\n</PathOfBuilding2>', 'f.xml', 'f', 'poe2');
+  assert.match(p2, /<PathOfBuilding2>[\s\S]*<Arg string="f.xml"\/>[\s\S]*<Misc a="1"\/>[\s\S]*<\/PathOfBuilding2>/);
+  assert.match(withLastBuild('<PathOfBuilding2>\n</PathOfBuilding2>', 'f.xml', 'f', 'poe2'), /^<PathOfBuilding2>\n\t<Mode mode="BUILD">/);
+  assert.match(withLastBuild('', 'f.xml', 'f', 'poe2'), /<PathOfBuilding2>[\s\S]*<\/PathOfBuilding2>/);
+  assert.throws(() => withLastBuild('<Other/>', 'f.xml', 'f'), /left alone/);
+  assert.strictEqual(pobSettingsFiles(null, 'D', null, 'poe2')[0], path.join('D', 'Path of Building (PoE2)', 'Settings.xml'));
 });

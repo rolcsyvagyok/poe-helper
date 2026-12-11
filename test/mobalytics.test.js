@@ -83,3 +83,12 @@ test('mobalytics: gem names become their page slugs', () => {
   assert.strictEqual(M.gemSlug('  Herald of Ice '), 'herald-of-ice');
   assert.doesNotThrow(() => new Function('return ' + M.gemsJs(['a', "b'c"])), 'the gem page script is valid JavaScript');
 });
+
+test('mobalytics: PoB2 builds carry its build format, or PoB2 reads only the level', () => {
+  const b = M.fromDoc(doc, 'https://mobalytics.gg/poe-2/builds/test-guide');
+  assert.match(M.toPobXml(b, { classIndex: 4, ascId: 'Shadow2' }), /<Build targetVersion="0_1" level=/);
+  assert.match(M.toPobXml(b, { classIndex: 4, ascId: 'Shadow2', targetVersion: '0_2' }), /<Build targetVersion="0_2"/);
+  const lua = 'legacyTargetVersion = "0_0"\nliveTargetVersion = "0_1"\ntreeVersionList = { "0_1", "0_5", "1_0", }\n';
+  assert.deepStrictEqual(M.pobVersionsFrom(lua), { treeVersion: '1_0', targetVersion: '0_1' });
+  assert.deepStrictEqual(M.pobVersionsFrom(''), { treeVersion: null });
+});

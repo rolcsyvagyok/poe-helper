@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.195 - 2026-12-11
+
+* [Path of Building] PoE2: the passive tree on the Path of Building page shows the passive icons, frames and your class painting again, from Path of Building PoE2's 1.0 tree.
+- Fixed: Send to Path of Building broke Path of Building PoE2's settings, so it showed "Settings.xml root element missing" on start.
+- Fixed: builds sent to Path of Building PoE2 opened as an empty Ranger. Send them again to get the class, ascendancy, passives and gems.
+- Path of Building PoE2 doesn't have the new Shadow skills (Ruzhan's Trap, Freezing Trap, Shroud…) yet, so those gems stay empty there until it is updated.
+
 ## 1.0.194 - 2026-12-11
 
 * [Loot filter] PoE2: updated for 1.0. Strictness now follows NeverSink's 1.0 filter, and the Loot filter page is laid out like FilterBlade's: uncut gems split into skill, spirit, support and campaign, the new Special gems, and Wombgifts under Misc.

@@ -333,20 +333,23 @@ function lastSnapshotOf(dir, charName) {
  * Path of Building opens the build it had open last (the Mode element of its Settings.xml). Pointing that at a
  * build and starting PoB opens it there. Everything else in the settings is left as it is.
  */
-function withLastBuild(settingsXml, file, name) {
+function withLastBuild(settingsXml, file, name, game) {
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const mode = `<Mode mode="BUILD">\n\t\t<Arg string="${esc(file)}"/>\n\t\t<Arg string="${esc(name)}"/>\n\t</Mode>`;
   let xml = String(settingsXml || '');
-  if (!/<PathOfBuilding\b/.test(xml)) return `<?xml version="1.0" encoding="UTF-8"?>\n<PathOfBuilding>\n\t${mode}\n</PathOfBuilding>\n`;
+  // PoE2's Path of Building has its own root element; a file that has neither is never replaced
+  const root = game === 'poe2' ? 'PathOfBuilding2' : 'PathOfBuilding';
+  if (!xml.trim()) return `<?xml version="1.0" encoding="UTF-8"?>\n<${root}>\n\t${mode}\n</${root}>\n`;
+  if (!/<PathOfBuilding2?[\s>]/.test(xml)) throw new Error('Path of Building\'s Settings.xml isn\'t in a form the app knows, so it was left alone. Open the build from Path of Building\'s own list.');
   if (/<Mode\b[^>]*\/>/.test(xml)) return xml.replace(/<Mode\b[^>]*\/>/, mode);
   if (/<Mode\b[\s\S]*?<\/Mode>/.test(xml)) return xml.replace(/<Mode\b[\s\S]*?<\/Mode>/, mode);
-  return xml.replace(/<PathOfBuilding\b[^>]*>/, (m) => `${m}\n\t${mode}`);
+  return xml.replace(/<PathOfBuilding2?(?:\s[^>]*)?>/, (m) => `${m}\n\t${mode}`);
 }
 /** Where PoB keeps its Settings.xml: next to the Builds folder, in Documents, or in PoB's own folder (portable). */
-function pobSettingsFiles(buildsDir, documents, pobDir) {
+function pobSettingsFiles(buildsDir, documents, pobDir, game) {
   const out = [];
   if (buildsDir) out.push(path.join(path.dirname(buildsDir), 'Settings.xml'));
-  if (documents) out.push(path.join(documents, 'Path of Building', 'Settings.xml'));
+  if (documents) out.push(path.join(documents, `Path of Building${suffix(game)}`, 'Settings.xml'));
   if (pobDir) out.push(path.join(pobDir, 'Settings.xml'));
   return [...new Set(out)];
 }

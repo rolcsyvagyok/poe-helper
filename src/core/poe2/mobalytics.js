@@ -114,7 +114,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
  * A build -> a Path of Building PoE2 file: one passive tree and one gem set per level band (named after it),
  * the last band open. tree: { classIndex, ascId } from the tree data; treeVersion: the user's PoB tree version.
  */
-function toPobXml(build, { classIndex, ascId, treeVersion }) {
+function toPobXml(build, { classIndex, ascId, treeVersion, targetVersion = '0_1' }) {
   const bands = build.bands;
   const last = bands.length;
   const specs = bands.map((b) => `\t\t<Spec title="${esc(b.name)}"${treeVersion ? ` treeVersion="${esc(treeVersion)}"` : ''} classId="${classIndex}" ascendClassId="0" classInternalId="${classIndex}" ascendancyInternalId="${esc(ascId || '')}" secondaryAscendClassId="0" nodes="${[...b.tree, ...b.asc].join(',')}" masteryEffects="">\n`
@@ -126,7 +126,8 @@ function toPobXml(build, { classIndex, ascId, treeVersion }) {
       + '\t\t\t</Skill>\n').join('')
     + '\t\t</SkillSet>\n').join('');
   return '<?xml version="1.0" encoding="UTF-8"?>\n<PathOfBuilding2>\n'
-    + `\t<Build level="${Math.min(100, bands[last - 1]?.from || 1)}" className="${esc(build.className)}" ascendClassName="${esc(build.ascendancyName || 'None')}" mainSocketGroup="1" viewMode="TREE"/>\n`
+    // targetVersion: without it PoB2 takes the file for an old build to convert and reads nothing past the level
+    + `\t<Build targetVersion="${esc(targetVersion)}" level="${Math.min(100, bands[last - 1]?.from || 1)}" className="${esc(build.className)}" ascendClassName="${esc(build.ascendancyName || 'None')}" mainSocketGroup="1" viewMode="TREE"/>\n`
     + `\t<Tree activeSpec="${last}">\n${specs}\t</Tree>\n`
     + `\t<Skills activeSkillSet="${last}">\n${sets}\t</Skills>\n`
     + `\t<Notes>${esc(`${build.name} by ${build.author}${build.source ? `\n${build.source}` : ''}\nOne tree and one gem set per level band.`)}</Notes>\n`
@@ -177,4 +178,11 @@ function gemsJs(slugs) {
 })()`;
 }
 
-module.exports = { gemSlug, gemsJs, buildUrl, EXTRACT_JS, richText, levels, fromDoc, toPobXml };
+/** Path of Building PoE2's GameVersions.lua -> { treeVersion: its newest tree, targetVersion: its build format }. */
+function pobVersionsFrom(lua) {
+  const list = /treeVersionList\s*=\s*\{([^}]*)\}/.exec(lua)?.[1].match(/"([^"]+)"/g);
+  const target = /liveTargetVersion\s*=\s*"([^"]+)"/.exec(lua)?.[1];
+  return { treeVersion: list ? list[list.length - 1].replace(/"/g, '') : null, ...(target ? { targetVersion: target } : {}) };
+}
+
+module.exports = { pobVersionsFrom, gemSlug, gemsJs, buildUrl, EXTRACT_JS, richText, levels, fromDoc, toPobXml };

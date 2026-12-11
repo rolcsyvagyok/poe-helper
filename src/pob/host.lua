@@ -780,7 +780,20 @@ local function masteryOpts(spec, node)
 end
 -- the art of a node, from PoB's own sprite sheets (the files of the passive tree GGG publishes, in PoB's
 -- TreeData folder): which sheet, and where on it
+-- PoB2 1.0 and later: the sheets GGG publishes (skills.webp, frame.webp, background-<class>.webp), listed by
+-- picture name in tree.spriteCoords. s = tree units per sheet pixel (GGG draws its sheets at half size).
+local newSpriteCache
+local function newSprites(tree)
+	if newSpriteCache and newSpriteCache.tree == tree then return newSpriteCache.map end
+	local map = { }
+	for file, info in pairs(tree.spriteCoords or { }) do
+		for name, c in pairs(info) do map[name] = { f = file, x = c.x, y = c.y, w = c.w, h = c.h, s = 2 } end
+	end
+	newSpriteCache = { tree = tree, map = map }
+	return map
+end
 local function spriteOf(tree, spriteType, name)
+	if name and not tree.skillSprites and tree.spriteCoords then return newSprites(tree)[name] end
 	local data = name and tree.skillSprites and tree.skillSprites[spriteType]
 	if not data then return nil end
 	local z = data[0.3835] or data[1] or data[#data] or data
@@ -790,6 +803,7 @@ local function spriteOf(tree, spriteType, name)
 	return { f = (z.filename:gsub("%?%x+$", ""):gsub(".*/", "")), x = v(c.x), y = v(c.y), w = v(c.w), h = v(c.h) }
 end
 local function frameSprite(tree, name)
+	if name and not tree.skillSprites and tree.spriteCoords then return newSprites(tree)[name] end
 	if not name or not tree.skillSprites then return nil end
 	for t in pairs(tree.skillSprites) do
 		local sp = spriteOf(tree, t, name)
@@ -881,9 +895,16 @@ local function tree()
 	end
 	local used, ascUsed = spec:CountAllocNodes()
 	local maxPoints, act = pointsForLevel(used)
+	-- PoB2 1.0+: the class painting (its ascendancy's, else the class's own) for the middle of the tree
+	local background
+	local cls = spec.tree.classes and spec.tree.classes[spec.curClassId]
+	if cls and cls.name and spec.tree.spriteCoords then
+		local m = newSprites(spec.tree)
+		background = m["class" .. cls.name .. ":Class" .. (spec.curAscendClassId or 0)] or m["class" .. cls.name .. ":Class0"]
+	end
 	return { nodes = nodes, edges = edges, start = startId, class = spec.curClassName, ascendancy = spec.curAscendClassName, used = used, ascUsed = ascUsed, maxPoints = maxPoints, act = act,
 		ascMax = math.max(ascUsed or 0, (build.characterLevel or 1) >= 75 and 8 or (build.characterLevel or 1) >= 68 and 6 or (build.characterLevel or 1) >= 55 and 4 or (build.characterLevel or 1) >= 33 and 2 or 0),
-		level = build.characterLevel, treeVersion = spec.treeVersion, sprites = sprites }
+		level = build.characterLevel, treeVersion = spec.treeVersion, sprites = sprites, background = background }
 end
 
 -- what a node does: PoB's "Allocating this node will give you" (and the path to it), or the reverse for an allocated one

@@ -938,15 +938,12 @@ async function importMobalytics(text, category) {
   return build;
 }
 
-// the newest passive tree version the user's Path of Building PoE2 knows (from its GameVersions.lua)
-function pobTreeVersion() {
-  if (services.gameNow() !== 'poe2') return null; // the PoE1 folder's versions mean nothing to PoB2
-  const dir = pobState().dir;
+// the newest passive tree and build format the user's Path of Building PoE2 knows (from its GameVersions.lua)
+function pobVersions() {
+  if (services.gameNow() !== 'poe2') return {}; // the PoE1 folder's versions mean nothing to PoB2
   try {
-    const t = fs.readFileSync(path.join(dir, 'GameVersions.lua'), 'utf8');
-    const list = /treeVersionList\s*=\s*\{([^}]*)\}/.exec(t)?.[1].match(/"([^"]+)"/g);
-    return list ? list[list.length - 1].replace(/"/g, '') : null;
-  } catch { return null; }
+    return Moba.pobVersionsFrom(fs.readFileSync(path.join(pobState().dir, 'GameVersions.lua'), 'utf8'));
+  } catch { return {}; }
 }
 
 /** A build (one shipped with the app, or imported) -> its Path of Building code; send: also save it in PoB's builds folder. */
@@ -956,7 +953,7 @@ async function buildToPob({ id, send } = {}) {
   if (!build) throw new Error('That build isn\'t there any more.');
   const C = require('../core/pob-code');
   // the author's own PoB code when Mobalytics has one, else one made from the guide
-  const code = build.pobCode || C.encode(Moba.toPobXml(build, { ...(await services.tree2Ids(build.className, build.ascendancyName)), treeVersion: pobTreeVersion() }));
+  const code = build.pobCode || C.encode(Moba.toPobXml(build, { ...(await services.tree2Ids(build.className, build.ascendancyName)), ...pobVersions() }));
   const out = { code, fromAuthor: !!build.pobCode };
   if (send) {
     if (services.settings.get('game') !== 'poe2') throw new Error('Switch to Path of Exile 2 in Settings first: the build goes to Path of Building PoE2.');
@@ -1443,10 +1440,10 @@ function registerIpc() {
     const real = path.resolve(String(file || ''));
     if (!real.toLowerCase().endsWith('.xml') || !fs.existsSync(real) || !path.relative(path.resolve(st.buildsDir), real) || path.relative(path.resolve(st.buildsDir), real).startsWith('..')) throw new Error('That build isn\'t in your Path of Building builds folder.');
     const P = require('./pob');
-    const settings = P.pobSettingsFiles(st.buildsDir, app.getPath('documents'), st.dir).find((f) => fs.existsSync(f)) || P.pobSettingsFiles(st.buildsDir, app.getPath('documents'), st.dir)[0];
+    const settings = P.pobSettingsFiles(st.buildsDir, app.getPath('documents'), st.dir, services.gameNow()).find((f) => fs.existsSync(f)) || P.pobSettingsFiles(st.buildsDir, app.getPath('documents'), st.dir, services.gameNow())[0];
     const before = fs.existsSync(settings) ? fs.readFileSync(settings, 'utf8') : '';
     if (before) fs.writeFileSync(`${settings}.poehelper-backup`, before, 'utf8');
-    fs.writeFileSync(settings, P.withLastBuild(before, real, path.basename(real, '.xml')), 'utf8');
+    fs.writeFileSync(settings, P.withLastBuild(before, real, path.basename(real, '.xml'), services.gameNow()), 'utf8');
     const child = require('child_process').spawn(exe, [], { cwd: st.dir, detached: true, stdio: 'ignore' });
     child.unref();
     return { ok: true };

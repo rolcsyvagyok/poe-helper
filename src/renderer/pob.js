@@ -550,26 +550,35 @@
       const sheetId = {};
       Object.entries(art).forEach(([f, url], k) => { const im = svg('image', { id: `pobsheet-${k}`, href: url }); defs.append(im); sheetId[f] = `pobsheet-${k}`; });
       const gArt = svg('g', { class: 'tart', 'pointer-events': 'none' });
-      const put = (n, idx) => {
+      // PoB2 1.0+ sheets (sp.s set) have one icon for taken and not taken: not taken is dimmed
+      const put = (n, idx, dim) => {
         const sp = idx && r.sprites[idx - 1];
         if (!sp || !sheetId[sp.f]) return;
-        const size = sp.w * 2.66;
-        const hh = sp.h * 2.66;
-        const box = svg('svg', { x: n.x - size / 2, y: n.y - hh / 2, width: size, height: hh, viewBox: `${sp.x} ${sp.y} ${sp.w} ${sp.h}`, preserveAspectRatio: 'none', overflow: 'hidden' });
+        const size = sp.w * (sp.s || 2.66);
+        const hh = sp.h * (sp.s || 2.66);
+        const box = svg('svg', { x: n.x - size / 2, y: n.y - hh / 2, width: size, height: hh, viewBox: `${sp.x} ${sp.y} ${sp.w} ${sp.h}`, preserveAspectRatio: 'none', overflow: 'hidden', opacity: dim && sp.s ? 0.55 : null });
         box.append(svg('use', { href: `#${sheetId[sp.f]}` }));
         gArt.append(box);
       };
       for (const n of r.nodes) {
         if (n.t === 5 && !n.n) continue;
-        put(n, n.a ? n.ia : n.iu);
+        put(n, n.a ? n.ia : n.iu, !n.a);
         put(n, n.a ? n.fa : n.fu);
       }
       root.insertBefore(defs, root.firstChild);
+      const bg = r.background;
+      if (bg && sheetId[bg.f]) {
+        // the class painting, centred on the tree like the game draws it
+        const w = bg.w * (bg.s || 1), hh = bg.h * (bg.s || 1);
+        const pic = svg('svg', { x: -w / 2, y: -hh / 2, width: w, height: hh, viewBox: `${bg.x} ${bg.y} ${bg.w} ${bg.h}`, preserveAspectRatio: 'none', overflow: 'hidden', opacity: 0.5, 'pointer-events': 'none' });
+        pic.append(svg('use', { href: `#${sheetId[bg.f]}` }));
+        root.insertBefore(pic, defs.nextSibling);
+      }
       root.insertBefore(gArt, gNodes);
       root.classList.add('art');
     };
     if (r.sprites?.length && r.treeVersion) {
-      const files = [...new Set(r.sprites.map((x) => x.f))];
+      const files = [...new Set([...r.sprites.map((x) => x.f), r.background?.f].filter(Boolean))];
       const ak = `${r.treeVersion}|${files.join(',')}`;
       const cached = (PB.treeArt || (PB.treeArt = {}))[ak];
       if (cached) drawArt(cached);
