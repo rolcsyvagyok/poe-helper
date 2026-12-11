@@ -92,6 +92,9 @@ function fromDoc(doc, url) {
       notes: [...desc(widget(v, 'Poe2DocumentUgWidgetSkillGemsV1')), ...desc(widget(v, 'Poe2DocumentUgWidgetPassiveTreeV1'))],
     };
   });
+  // parts Mobalytics left empty (no passives, gems or ascendancy) are skipped, unless every part is
+  const filled = bands.filter((b) => b.tree.length || b.gems.length || b.asc.length || b.sets[0].length || b.sets[1].length);
+  if (filled.length && filled.length < bands.length) bands.splice(0, bands.length, ...filled);
   const levelled = bands.some((b) => b.from != null);
   // no level in the titles: one band after the other
   bands.forEach((b, i) => { if (b.from == null) { b.from = i ? (bands[i - 1].to ?? i) + 1 : 1; b.to = i === bands.length - 1 ? 100 : b.from; } });

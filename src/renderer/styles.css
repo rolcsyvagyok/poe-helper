@@ -776,7 +776,10 @@ td > .cj-cell { width: 100%; }
 .lv-import { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
 .lv-import-in { flex: 1 1 320px; max-width: 520px; }
 .lv-build { display: inline-flex; align-items: center; gap: 2px; }
-.lv-builds { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.lv-builds { display: flex; flex-wrap: wrap; gap: 6px; }
+.lv-classes { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; align-items: center; margin: 4px 0 12px; }
+.lv-classrow { display: contents; }
+.lv-classname { font-weight: 600; text-align: right; }
 .lv-builds button.on { border-color: var(--accent); color: var(--text); background: var(--raised); }
 .lv-step { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
 .lv-step input[type=range] { flex: 0 1 320px; }

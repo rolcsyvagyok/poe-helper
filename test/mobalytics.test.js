@@ -92,3 +92,11 @@ test('mobalytics: PoB2 builds carry its build format, or PoB2 reads only the lev
   assert.deepStrictEqual(M.pobVersionsFrom(lua), { treeVersion: '1_0', targetVersion: '0_1' });
   assert.deepStrictEqual(M.pobVersionsFrom(''), { treeVersion: null });
 });
+
+test('mobalytics: a part Mobalytics left empty is skipped', () => {
+  const empty = { id: 'e', skillGems: { gems: [] }, passiveTree: { mainTree: { selectedSlugs: [] }, set1Tree: { selectedSlugs: [] }, set2Tree: { selectedSlugs: [] }, ascendancyTree: { selectedSlugs: [] } } };
+  const d = { ...doc, variants: [{ id: 'e', title: 'Default', widgets: [] }, ...doc.variants], builds: [empty, ...doc.builds] };
+  assert.deepStrictEqual(M.fromDoc(d, '').bands.map((b) => b.name), ['Lvl 1-5', 'Lvl 6+']);
+  // all empty: kept, so there is something to show
+  assert.strictEqual(M.fromDoc({ ...doc, variants: [{ id: 'e', title: 'Default', widgets: [] }], builds: [empty] }, '').bands.length, 1);
+});

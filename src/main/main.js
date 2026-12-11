@@ -1217,6 +1217,24 @@ function registerIpc() {
   handle('atlas:tree', () => services.atlasView());
   handle('builds:list', () => savedBuilds());
   handle('builds:import', (a) => (typeof a === 'string' ? importMobalytics(a) : importMobalytics(a?.text, a?.category)));
+  // an imported build's parts: rename one, or remove one (a part Mobalytics left empty)
+  handle('builds:edit', ({ id, band, op, name } = {}) => {
+    const all = savedBuilds();
+    const b = all.find((x) => x.id === id);
+    if (!b) throw new Error('Only builds you imported can be changed.');
+    const j = Number(band);
+    if (!Number.isInteger(j) || !b.bands[j]) throw new Error('That part of the build isn\'t there any more.');
+    if (op === 'rename') {
+      const n = String(name || '').trim().slice(0, 60);
+      if (!n) throw new Error('Give the part a name.');
+      b.bands[j].name = n;
+    } else if (op === 'remove') {
+      if (b.bands.length < 2) throw new Error('A build needs at least one part. Remove the whole build instead.');
+      b.bands.splice(j, 1);
+    } else throw new Error('Unknown change.');
+    services.settings.set('builds2', all);
+    return all;
+  });
   handle('builds:remove', (id) => { services.settings.set('builds2', savedBuilds().filter((b) => b.id !== id)); return savedBuilds(); });
   handle('builds:pob', (o) => buildToPob(o || {}));
   handle('gems2:info', (names) => gemInfo2(names));

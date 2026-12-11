@@ -326,10 +326,10 @@
   const gone = (name) => gemTag(name, `− ${name}`, 'gone', '− Dropped in this band');
 
   // a build's Path of Building code: copied, or saved in Path of Building PoE2's builds folder
-  async function toPob(B, send) {
+  async function toPob(B, send, open) {
     try {
       const r = await call('builds:pob', { id: B.id, send });
-      if (send) toast(`Saved in Path of Building as "${r.file.split(/[\\/]/).pop()}": open it from PoB's builds list.`);
+      if (open) { await call('pob:openInPob', r.file); toast('Opening it in Path of Building…'); } else if (send) toast(`Saved in Path of Building as "${r.file.split(/[\\/]/).pop()}": open it from PoB's builds list.`);
       else { await call('clipboard:write', r.code); toast(`Path of Building code copied${r.fromAuthor ? ' (the author\'s own)' : ''}: paste it in PoB → Import/Export Build.`); }
     } catch (e) { toast(e.message, true); }
   }
@@ -341,16 +341,27 @@
     const tree = trees[treeKey(B)];
     const part = levelling ? 'band' : 'part';
     return [
-      h('div', { class: 'section-head' }, h('h2', {}, B.name), h('span', { class: 'small muted' }, `by ${B.author}`), h('span', { class: 'spacer' }),
+      h('div', { class: 'section-head' }, h('h2', {}, B.name), h('span', { class: 'small muted' }, [classOf(B), B.ascendancyName, `by ${B.author}`].filter(Boolean).join(' · ')), h('span', { class: 'spacer' }),
         B.regex ? h('button', { class: 'sm quiet', onclick: async () => { await call('clipboard:write', B.regex); toast('Vendor regex copied: paste it in the vendor search'); } }, 'Copy vendor regex') : null,
         h('button', { class: 'sm quiet', title: B.pobCode ? 'The author\'s own Path of Building code' : 'One tree and one gem set for each part of the guide', onclick: () => toPob(B, false) }, 'Copy PoB code'),
         h('button', { class: 'sm', title: 'Save it in Path of Building PoE2\'s builds folder', onclick: () => toPob(B, true) }, 'Send to Path of Building'),
+        h('button', { class: 'sm', title: 'Save it in Path of Building PoE2\'s builds folder and start Path of Building with it open', onclick: () => toPob(B, true, true) }, 'Open in Path of Building'),
         B.source ? h('a', { href: B.source, target: '_blank', rel: 'noopener', class: 'small' }, 'Full guide') : null,
         B.endgame ? h('a', { href: B.endgame, target: '_blank', rel: 'noopener', class: 'small' }, 'Endgame guide') : null),
       h('div', { class: 'lv-bands', role: 'tablist' }, B.bands.map((x, j) => h('button', {
         class: 'sm' + (j === i ? ' on' : ''), role: 'tab', 'aria-selected': String(j === i),
         onclick: () => { pick[B.id] = j; redraw(); },
-      }, x.name))),
+      }, x.name)),
+        // your imported builds: rename or remove the part you are on (Mobalytics guides can have empty ones)
+        B.imported ? h('button', { class: 'sm quiet', title: `Rename "${b.name}"`, 'aria-label': `Rename ${b.name}`, onclick: async () => {
+          const n = prompt('Name of this part', b.name);
+          if (!n || !n.trim() || n.trim() === b.name) return;
+          try { saved = await call('builds:edit', { id: B.id, band: i, op: 'rename', name: n }); redraw(); } catch (e) { toast(e.message, true); }
+        } }, '✎') : null,
+        B.imported && B.bands.length > 1 ? h('button', { class: 'sm quiet', title: `Remove "${b.name}"`, 'aria-label': `Remove ${b.name}`, onclick: async () => {
+          if (!confirm(`Remove the part "${b.name}" from this build? Import the build again to get it back.`)) return;
+          try { saved = await call('builds:edit', { id: B.id, band: i, op: 'remove' }); pick[B.id] = Math.max(0, i - 1); redraw(); } catch (e) { toast(e.message, true); }
+        } }, '✕') : null),
       levelling && zoneLvl ? h('p', { class: 'small faint' }, `Your campaign zone is level ${zoneLvl}.${pick[B.id] == null ? ' This band follows it.' : ''}`) : null,
       i ? h('p', { class: 'small faint' }, `+ new in this ${part} · − dropped`) : null,
       h('section', { class: 'panel' },
@@ -375,9 +386,12 @@
 
   let saved = []; // builds you imported (kept by the app)
   // the categories with your imported builds in them (one imported before the Endgame tab without level bands goes there)
+  const classOf = (b) => b.className || 'Other';
   function allCats() {
     const where = (b) => (b.category === 'other' ? 'endgame' : b.category || 'levelling');
-    return CATEGORIES.map((c) => ({ ...c, builds: [...c.builds, ...saved.filter((b) => where(b) === c.id)] }));
+    // sorted by class, then name, so the list can be shown class by class
+    const order = (a, b) => classOf(a).localeCompare(classOf(b)) || a.name.localeCompare(b.name);
+    return CATEGORIES.map((c) => ({ ...c, builds: [...c.builds, ...saved.filter((b) => where(b) === c.id)].sort(order) }));
   }
 
   async function importBuild(input, btn, page, zoneLvl, category) {
@@ -412,16 +426,19 @@
       h('div', { class: 'lv-bands', role: 'tablist', 'aria-label': 'Kind of build' }, cats.map((x) => h('button', {
         class: 'sm' + (x.id === C.id ? ' on' : ''), role: 'tab', 'aria-selected': String(x.id === C.id), onclick: () => { cat = x.id; redraw(); load((x.builds.find((y) => y.id === sel[x.id]) || x.builds[0]), page, zoneLvl); },
       }, x.name))),
-      h('div', { class: 'lv-builds' }, C.builds.map((x) => h('span', { class: 'lv-build' },
+      // the builds class by class (Witch: its builds, Shadow: …)
+      h('div', { class: 'lv-classes' }, [...new Set(C.builds.map(classOf))].map((cls) => h('div', { class: 'lv-classrow' },
+        h('span', { class: 'lv-classname small muted' }, cls),
+        h('div', { class: 'lv-builds' }, C.builds.filter((x) => classOf(x) === cls).map((x) => h('span', { class: 'lv-build' },
         h('button', {
-          class: 'sm' + (x.id === B.id ? ' on' : ''), 'aria-pressed': String(x.id === B.id),
+          class: 'sm' + (x.id === B.id ? ' on' : ''), 'aria-pressed': String(x.id === B.id), title: [x.className, x.ascendancyName].filter(Boolean).join(' · ') || null,
           onclick: () => { sel[C.id] = x.id; redraw(); load(x, page, zoneLvl); },
         }, x.name, h('span', { class: 'small faint' }, ` · ${x.author}`)),
         x.imported ? h('button', { class: 'sm quiet', title: `Remove ${x.name}`, 'aria-label': `Remove ${x.name}`, onclick: async () => {
           if (!confirm(`Remove "${x.name}" from your builds? You can import it again.`)) return;
           saved = await call('builds:remove', x.id);
           redraw();
-        } }, '✕') : null))),
+        } }, '✕') : null)))))),
       B ? buildView(B, i, zoneLvl, redraw, C.id === 'levelling')
         : h('section', { class: 'panel' }, h('p', { class: 'muted' }, `No ${C.name.toLowerCase()} builds yet. Paste a Mobalytics build link above to add one here.`)));
   }

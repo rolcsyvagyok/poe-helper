@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.196 - 2026-12-11
+
+* [Builds] PoE2: builds are listed by class, and each one shows its class and ascendancy. A new Open in Path of Building button starts Path of Building with the build open.
+- PoE2: rename or remove a part of a build you imported (✎ and ✕ next to its tabs). New imports skip parts the guide left empty.
+
 ## 1.0.195 - 2026-12-11
 
 * [Path of Building] PoE2: the passive tree on the Path of Building page shows the passive icons, frames and your class painting again, from Path of Building PoE2's 1.0 tree.
