@@ -5,7 +5,7 @@ const S = { settings: {}, league: '', divine: null, usage: null, history: [], so
 const $ = (id) => document.getElementById(id);
 
 // ---------------- navigation ----------------
-const pages = { poe2: renderPoe2, dashboard: renderOverview, networth: renderNetworth, farm: () => window.Farm.renderFarm(), atlas: () => window.AtlasView.render(), lab: () => window.LabView.renderLabPage(), campaign: () => window.CampaignView.renderCampaignPage(), macros: renderMacros, trade: renderTrade, collection: () => window.CollectionView.render(), regex: () => window.RegexView.renderRegexPage(), craft: () => window.CraftView.render(), pob: () => window.PobView.render(), filters: renderFilters, designer: renderDesigner, settings: renderSettings };
+const pages = { poe2: renderPoe2, dashboard: renderOverview, networth: renderNetworth, farm: () => window.Farm.renderFarm(), atlas: () => window.AtlasView.render(), lab: () => window.LabView.renderLabPage(), campaign: () => window.CampaignView.renderCampaignPage(), levelling: () => window.LevellingView.render(), macros: renderMacros, trade: renderTrade, collection: () => window.CollectionView.render(), regex: () => window.RegexView.renderRegexPage(), craft: () => window.CraftView.render(), pob: () => window.PobView.render(), filters: renderFilters, designer: renderDesigner, settings: renderSettings };
 let currentPage = 'dashboard';
 
 // menu icons
@@ -84,7 +84,7 @@ function drawGame() {
   // prices: chaos in PoE1, exalted in PoE2
   window.UI.setUnits(g === 'poe2' ? { small: 'ex', big: 'div' } : null);
   // PoE2: the pages that work for it
-  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'poe2', 'farm', 'filters', 'designer', 'collection', 'macros', 'pob', 'campaign', 'settings'].includes(b.dataset.page) : ['poe2', 'campaign'].includes(b.dataset.page); });
+  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'poe2', 'farm', 'filters', 'designer', 'collection', 'macros', 'pob', 'campaign', 'levelling', 'settings'].includes(b.dataset.page) : ['poe2', 'campaign', 'levelling'].includes(b.dataset.page); });
   document.querySelectorAll('#nav .nav-group').forEach((x) => { x.hidden = g === 'poe2'; });
   const sw = $('gameSwitch');
   if (sw) mount(sw, [['poe1', 'PoE1'], ['poe2', 'PoE2']].map(([id, label]) => h('button', { class: 'sm' + (g === id ? ' on' : ''), 'aria-pressed': g === id ? 'true' : 'false', title: id === 'poe2' ? 'Path of Exile 2: the price check, loot filter and tier designer' : 'Path of Exile 1: every page', onclick: () => setGame(id) }, label)));
@@ -340,6 +340,7 @@ const NOTE_PLACES = [
   [/Chat macros/, 'Chat macros', { page: 'macros' }],
   [/What to farm/, 'What to farm', { page: 'farm' }],
   [/Crafting/, 'Crafting', { page: 'craft' }],
+  [/Levelling/, 'Levelling', { page: 'levelling' }],
   [/Campaign/, 'Campaign', { page: 'campaign' }],
 ];
 function noteGo(t) {

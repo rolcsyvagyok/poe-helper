@@ -4,13 +4,14 @@
  * guide (MIT, https://github.com/domistae/poe2-leveling): its four act pages, in order.
  *   node scripts/build-campaign2.js poe2_act1_guide.html poe2_act2_guide.html poe2_act3_guide.html poe2_act4_guide.html
  * Each page is a list of zone headers, each followed by steps (with reward tags) and notes
- * (tips, warnings, visual cues). Patch-change notes are left out: they describe the site, not the game.
+ * (tips, visual cues). Patch-change notes and boss warnings are left out.
  */
 const fs = require('fs');
 const path = require('path');
 
 const TOWNS = ['Clearfell Encampment', 'The Ardura Caravan', 'Ziggurat Encampment', 'Kingsmarch'];
-const NOTE_KINDS = { tip: 'tip', success: 'tip', warning: 'warn', warn: 'warn', cue: 'cue' };
+// boss warnings are left out: too vague to help mid-fight
+const NOTE_KINDS = { tip: 'tip', success: 'tip', cue: 'cue' };
 
 const decode = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, '\'').replace(/&nbsp;/g, ' ').replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&hellip;/g, '…').replace(/&rarr;/g, '→').replace(/&bull;/g, '•');
 const text = (html) => decode(html.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();

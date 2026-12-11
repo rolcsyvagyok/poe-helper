@@ -29,6 +29,7 @@ test('campaign: route data is complete', () => {
   assert.ok(ZONES.length > 60);
   assert.deepStrictEqual([...new Set(ZONES.map((z) => z.act))], [1, 2, 3, 4]);
   assert.ok(ZONES.every((z) => z.zone && z.steps.every((s) => s.t && !/<\/?[a-z]|&\w+;/.test(s.t))));
+  assert.ok(ZONES.every((z) => z.notes.every((n) => n.kind === 'tip' || n.kind === 'cue')));
   const beira = ZONES.flatMap((z) => z.steps).find((s) => /Beira/.test(s.t));
   assert.deepStrictEqual(beira.rewards, [{ t: '+10% Cold Res', kind: 'stat' }]);
 });

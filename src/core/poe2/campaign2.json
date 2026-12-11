@@ -387,10 +387,6 @@
     {
      "kind": "cue",
      "t": "Blood trails + signpost. Crowbells peck at dead livestock and leave blood trails leading directly to the boss — a \"farm-to-table\" path straight to The Crowbell. A signpost on the road points the way onward to Ogham Farmlands — the Farmlands come first, the Village is the zone after."
-    },
-    {
-     "kind": "warn",
-     "t": "Watch slam attacks — can one-shot. Boss flees at low HP, kite carefully"
     }
    ]
   },
@@ -437,10 +433,6 @@
     {
      "kind": "tip",
      "t": "Aoife spawns in this fight (Druid class only?) and drops a spirit gem"
-    },
-    {
-     "kind": "warn",
-     "t": "Phase 2: dodge totem summons + curses (stand still vs keep moving differ)"
     }
    ]
   },
@@ -585,10 +577,6 @@
     {
      "kind": "tip",
      "t": "Manor descent: take each floor heading the opposite direction from the floor above — retrace how you crossed the walkway"
-    },
-    {
-     "kind": "warn",
-     "t": "Phase 2: dodge roll under his sword. Frost bomb at start of Phase 2 chills him"
     }
    ]
   },
@@ -1209,12 +1197,7 @@
      "t": "TP back to town → speak with Sekhema Asala (×2)"
     }
    ],
-   "notes": [
-    {
-     "kind": "warn",
-     "t": "One of the hardest fights in Act II — cap lightning res, watch defiler attacks"
-    }
-   ]
+   "notes": []
   },
   {
    "act": 2,
@@ -1398,10 +1381,6 @@
     {
      "kind": "cue",
      "t": "Explorer camps. The jungle's explorer camps are no longer just vendors. Talk to the explorers — they point you toward the next area, and the destination is revealed on your minimap. Cuts most of the wandering out of the act."
-    },
-    {
-     "kind": "warn",
-     "t": "Dodge slam SIDEWAYS (not backwards) — wave travels in attack direction"
     }
    ]
   },
@@ -1450,12 +1429,7 @@
      "t": "Head to the Infested Barrens (via the Jungle Ruins for now)"
     }
    ],
-   "notes": [
-    {
-     "kind": "warn",
-     "t": "PERMANENT — cannot change later!• +25% Stun Threshold (popular — logout cures bleeds/freeze)• +30% Elemental Ailment Threshold (good if tree lacks it)• +25% Mana Regeneration (rarely picked)"
-    }
-   ]
+   "notes": []
   },
   {
    "act": 3,
@@ -1771,10 +1745,6 @@
     {
      "kind": "tip",
      "t": "Layout is fixed and mirrors Utzaal — the post-bridge chokepoint here is where Viper later ambushes in Utzaal."
-    },
-    {
-     "kind": "warn",
-     "t": "A Crawler swarm ambushes a chokepoint just after a bridge-with-checkpoint — has loot. Drowning orbs (teal) cut vision and kill if you linger; keep moving."
     }
    ]
   },
@@ -1808,10 +1778,6 @@
     {
      "kind": "tip",
      "t": "Return Hammer of Kamasa to Oswald in town to unlock the bench. Skip on alt characters"
-    },
-    {
-     "kind": "warn",
-     "t": "Mektul has a ~4-minute molten-flood timer — overlevel and bring Fire Res."
     },
     {
      "kind": "tip",
@@ -1859,10 +1825,6 @@
     {
      "kind": "tip",
      "t": "Pass through bottleneck-with-checkpoint, then check the back corners. The Cauldron Keeper is also a secret vendor — caster gear + jewellery."
-    },
-    {
-     "kind": "warn",
-     "t": "Stay close to her — moving away triggers ultimate rolling slam"
     }
    ]
   },
@@ -1896,10 +1858,6 @@
     {
      "kind": "tip",
      "t": "Each floor is a triangle — far corner has 50% chance of being correct. Always check it first"
-    },
-    {
-     "kind": "warn",
-     "t": "Indoors the sunlight stacks a burning debuff — stay in the shade between packs."
     }
    ]
   },
@@ -1949,10 +1907,6 @@
     {
      "kind": "tip",
      "t": "(Opt) A Chaos Statue here grants an Inscribed Ultimatum usable in the Temple of Chaos."
-    },
-    {
-     "kind": "warn",
-     "t": "Highly mobile + evasive — bait first attack cycle from consistent position to predict her"
     }
    ]
   },
@@ -2009,12 +1963,7 @@
      "t": "TP back to town"
     }
    ],
-   "notes": [
-    {
-     "kind": "warn",
-     "t": "Three phases: caster → Doryani's Triumph mech below 50% (rage → fortifying buff before engaging) → airborne phase."
-    }
-   ]
+   "notes": []
   },
   {
    "act": 3,
@@ -2067,10 +2016,6 @@
     {
      "kind": "tip",
      "t": "Rog does nothing this patch — the boat charter is handled by Makoru (step below)."
-    },
-    {
-     "kind": "warn",
-     "t": "The 0.5.5 notes name this quest \"The Runeseeker\" and confirm only the Verisium Anvil unlock; the step list below still uses the 0.5 name \"Runekeeper\". Whether the 13 Ancient Runes still come with it is not stated — verify in game."
     },
     {
      "kind": "tip",
@@ -2478,12 +2423,7 @@
      "t": "Give 4 maps to Makoru → sail → Dannig → Expedition → Deserted Post → summon Farrow"
     }
    ],
-   "notes": [
-    {
-     "kind": "warn",
-     "t": "This is the Runekeeper / Runeseeker quest and the most-skipped leg of the chain. The Plunder's Point expedition opens the Deserted Post → summon Farrow → Runesmithing of Knowledge. This is what unlocks the Verisium Anvil — skip it and you lose access to Runeforging entirely."
-    }
-   ]
+   "notes": []
   },
   {
    "act": 4,

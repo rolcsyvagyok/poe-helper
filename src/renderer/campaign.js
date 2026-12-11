@@ -6,7 +6,11 @@
   const norm = (s) => String(s || '').trim().toLowerCase().replace(/^the\s+/, '');
   // a sign as well as a colour on each reward (colour-blind safe)
   const REWARD_SIGN = { gem: '◆', stat: '▲', perm: '▲', asc: '★', choice: '★' };
-  const NOTE_LABEL = { tip: 'Tip', warn: '⚠ Careful', cue: 'Look for' };
+  const NOTE_LABEL = { tip: 'Tip', cue: 'Look for' };
+  // compact: only what you must do or would miss; travel ("Enter X", "TP to town") is what "Next:" already says
+  const travel = (s) => !s.rewards && !s.t.includes('→') && /^(TP|Enter|Travel|Take waypoint|Walk)\b/i.test(s.t);
+  // optional steps only for a lasting reward (a gem, a stat, an ascendancy point), not for a charm or a chest
+  const needed = (s) => !travel(s) && (!s.opt || (s.rewards || []).some((r) => r.kind !== 'optional'));
 
   const reward = (r) => h('span', { class: `camp-reward k-${r.kind}` }, `${REWARD_SIGN[r.kind] || '•'} ${r.t}`);
   const step = (s) => h('div', { class: 'camp-step' + (s.opt ? ' opt' : '') },
@@ -18,25 +22,29 @@
   const followNote = (st) => (st.following ? null : h('div', { class: 'small faint camp-warn' },
     st.file ? 'Not following your zones: switch Settings → game to Path of Exile 2.' : 'Client.txt not found: set it in Settings → Campaign guide so the guide follows you.'));
 
-  /** The in-game window: this zone's steps, then the next zone. */
+  /** The in-game banner along the top of the screen: where you are | what to do | next zone. */
   function drawOverlay(root, st) {
     const z = st.zones[st.at];
     const next = st.zones[st.at + 1];
     const elsewhere = st.here && norm(st.here) !== norm(z.zone);
+    const steps = st.compact ? z.steps.filter(needed) : z.steps;
+    const btn = (label, title, onclick, extra = {}) => h('button', { class: 'sm quiet', title, 'aria-label': title, onclick, ...extra }, label);
     mount(root,
-      h('div', { class: 'lab-head drag' },
-        h('b', {}, `Act ${z.act} · ${z.zone}`), h('span', { class: 'small muted' }, lvl(z).replace(' · ', '')),
-        h('span', { class: 'spacer' }),
-        h('button', { class: 'sm quiet nodrag', title: 'Back one zone', 'aria-label': 'Back one zone', disabled: st.at <= 0, onclick: () => call('campaign:goto', st.at - 1) }, '‹'),
-        h('button', { class: 'sm quiet nodrag', title: 'On one zone', 'aria-label': 'On one zone', disabled: !next, onclick: () => call('campaign:goto', st.at + 1) }, '›'),
-        h('input', { class: 'nodrag lab-op', type: 'range', min: 30, max: 100, value: Math.round(st.opacity * 100), title: 'See-through', 'aria-label': 'Opacity', oninput: (e) => call('campaign:opacity', e.target.value / 100) }),
-        h('button', { class: 'sm quiet nodrag', title: 'Hide (Esc)', 'aria-label': 'Hide', onclick: () => call('campaign:hide') }, '✕')),
-      h('div', { class: 'camp-body' },
-        elsewhere ? h('div', { class: 'small muted' }, `You're in ${st.here}. When you go back:`) : null,
-        z.steps.map(step),
-        z.notes.map(note),
-        h('div', { class: 'small muted camp-next' }, next ? `Next: ${next.zone}${lvl(next)}` : 'End of the guide'),
-        followNote(st)));
+      h('div', { class: 'cb-bar drag' },
+        h('div', { class: 'cb-where' }, h('b', {}, z.zone), h('span', { class: 'small muted' }, `Act ${z.act}${lvl(z)}`)),
+        h('div', { class: 'cb-steps' },
+          elsewhere ? h('span', { class: 'small muted' }, `In ${st.here} · then:`) : null,
+          steps.length ? steps.map(step) : h('span', { class: 'small muted' }, 'Nothing to do here: go on.')),
+        h('div', { class: 'cb-next small muted' }, next ? `Next: ${next.zone}` : 'End of the guide'),
+        h('div', { class: 'cb-ctrl nodrag' },
+          btn('‹', 'Back one zone', () => call('campaign:goto', st.at - 1), { disabled: st.at <= 0 }),
+          btn('›', 'On one zone', () => call('campaign:goto', st.at + 1), { disabled: !next }),
+          btn(st.compact ? '☰' : '–', st.compact ? 'Show every step, tips and visual cues' : 'Only what you need', () => call('campaign:compact', !st.compact), { 'aria-pressed': String(!st.compact) }),
+          h('input', { class: 'lab-op', type: 'range', min: 30, max: 100, value: Math.round(st.opacity * 100), title: 'See-through', 'aria-label': 'Opacity', oninput: (e) => call('campaign:opacity', e.target.value / 100) }),
+          btn('✕', 'Hide (Esc)', () => call('campaign:hide')))),
+      st.compact || !z.notes.length ? null : h('div', { class: 'cb-notes' }, z.notes.map(note)),
+      followNote(st));
+    requestAnimationFrame(() => call('campaign:fit', Math.ceil(root.scrollHeight)).catch(() => {}));
   }
 
   /** The Campaign page: every act; zones you passed are greyed, click a zone to move there. */

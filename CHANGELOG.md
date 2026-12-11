@@ -5,6 +5,15 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.192 - 2026-12-11
+
+* [Campaign] PoE2: a campaign guide for Acts 1–4. It follows the zones you enter and shows what to do in each one, with the rewards worth getting, in a banner along the top of the game (Alt+G). Click – on the banner to see only what you need.
+* [Levelling] PoE2: a Levelling page with Fubgun's Shadow trapper guide. For each level band you see the skill gems and supports (+ new, − dropped) and the passive tree with your weapon set passives, the Infiltrator ascendancy and what is new since the last band.
+- PoE2: the Levelling page picks the level band from the zone you are in, and has a button to copy the guide's vendor regex.
+- PoE2: the passive tree, its icons and the class painting come from GGG's tree data on GitHub, downloaded the first time you open the page and checked once a week.
+- The campaign guide's route is from domistae's PoE2 leveling guide.
+- Fixed: right after a new release, the app now looks for the update again in 10 minutes instead of 4 hours.
+
 ## 1.0.191 - 2026-12-10
 
 * [My collection] PoE2: My collection now works for Path of Exile 2. The game doesn't let apps read your PoE2 stash, so tick a unique by hovering it in game and pressing your price check key (Alt+E), or click it on the page. When you have every unique on a base and none is worth much, your PoE2 loot filter hides that base.

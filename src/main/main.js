@@ -893,7 +893,7 @@ function campaignLogPath() {
 // where you are: at = your position in the route, here = the zone you are in (a town or side zone may not move you)
 function campaignWhere() {
   const st = services.settings.get('campaign2') || {};
-  return { at: Math.min(st.at ?? 0, campaign2.ZONES.length - 1), here: st.here || '', file: campaignLogPath(), following: !!campTail, opacity: services.settings.get('campaignOpacity') || 1 };
+  return { at: Math.min(st.at ?? 0, campaign2.ZONES.length - 1), here: st.here || '', file: campaignLogPath(), following: !!campTail, opacity: services.settings.get('campaignOpacity') || 1, compact: !!services.settings.get('campaignCompact') };
 }
 function campaignSave(patch) {
   services.settings.set('campaign2', { ...(services.settings.get('campaign2') || {}), ...patch });
@@ -934,10 +934,12 @@ function applyCampaignTail() {
 function createCampaignWin() {
   const b = services.settings.get('campaignOverlayBounds');
   const area = screen.getPrimaryDisplay().workArea;
+  // a banner along the top of the screen; its height follows what it shows (campaign:fit)
+  const w = b?.width || Math.min(960, area.width - 40);
   campWin = new BrowserWindow({
-    width: b?.width || 380, height: b?.height || 320,
-    x: b?.x ?? area.x + area.width - 400, y: b?.y ?? area.y + 120,
-    minWidth: 260, minHeight: 160,
+    width: w, height: b?.height || 48,
+    x: b?.x ?? Math.round(area.x + (area.width - w) / 2), y: b?.y ?? area.y + 6,
+    minWidth: 480, minHeight: 36,
     frame: false, transparent: false, backgroundColor: '#16181d', resizable: true, skipTaskbar: true, alwaysOnTop: true, show: false, hasShadow: true,
     title: 'Campaign guide',
     webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -1128,6 +1130,7 @@ function registerIpc() {
   });
   // Atlas strategies
   handle('atlas:tree', () => services.atlasView());
+  handle('tree2:get', (a) => services.tree2View(String(a?.className || ''), String(a?.ascendancy || '')));
   handle('atlas:list', () => services.atlasList());
   handle('atlas:threads', () => services.atlasThreads());
   handle('atlas:save', (s) => services.atlasSave(s || {}));
@@ -1828,6 +1831,13 @@ function registerIpc() {
   handle('campaign:reset', () => campaignSave({ at: 0, here: '' }));
   handle('campaign:show', () => { toggleCampaign(true); return true; });
   handle('campaign:hide', () => { campWin?.hide(); return true; });
+  handle('campaign:fit', (px) => {
+    if (!campWin || campWin.isDestroyed()) return false;
+    const { x, y, width } = campWin.getBounds();
+    campWin.setBounds({ x, y, width, height: Math.round(Math.min(400, Math.max(36, Number(px) || 48))) });
+    return true;
+  });
+  handle('campaign:compact',(on) => { services.settings.set('campaignCompact', !!on); return campaignSave({}); });
   handle('campaign:opacity', (v) => { const o = Math.min(1, Math.max(0.3, Number(v) || 1)); services.settings.set('campaignOpacity', o); campWin?.setOpacity(o); return o; });
   handle('lab:favorite', (diff) => { const v = services.LAB_DIFFS.some((d) => d.id === diff) ? diff : null; services.settings.set('labFavorite', v); return v; });
   handle('lab:opacity', (v) => { const o = Math.min(1, Math.max(0.3, Number(v) || 1)); services.settings.set('labOpacity', o); labWin?.setOpacity(o); return o; });

@@ -25,7 +25,8 @@
   /**
    * The tree on a canvas: drag to move, wheel to zoom, hover a passive for what it does.
    * opts: { picked: Set, choices: {id: i}, highlight: () => Set|null, onChoose(id, i),
-   *         edit: () => bool (clicks take and remove passives), onChange(nodes), view: {} kept between redraws }
+   *         edit: () => bool (clicks take and remove passives), onChange(nodes), view: {} kept between redraws,
+   *         mark: (id) => short label|null (a dashed ring and the label by the passive), note: (id) => line for its tip|null }
    */
   function treeCanvas(T, opts) {
     const wrap = h('div', { class: 'at-tree' });
@@ -129,6 +130,10 @@
       const c = canvas.getContext('2d');
       c.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * (r.width / 2 - view.x * view.s), dpr * (r.height / 2 - view.y * view.s));
       c.clearRect(view.x - r.width / 2 / view.s, view.y - r.height / 2 / view.s, r.width / view.s, r.height / view.s);
+      // PoE2: the class painting behind the tree
+      const bg = T.background;
+      const bgImg = bg && sheet(bg.url, draw);
+      if (bgImg) { c.globalAlpha = 0.55; c.drawImage(bgImg, bg.sx, bg.sy, bg.sw, bg.sh, bg.x, bg.y, bg.w, bg.h); c.globalAlpha = 1; }
       const P = picked();
       const hl = opts.highlight?.() || null;
       count.textContent = `${points()} / ${T.points || 150} points${editing() ? ' · click passives to take or remove them' : ''}`;
@@ -173,6 +178,11 @@
           }
         }
         if (!drawn) { c.beginPath(); c.arc(n.x, n.y, size * 0.8, 0, Math.PI * 2); c.fillStyle = on ? ON : '#262a33'; c.fill(); }
+        // PoE2's frames round the icon (n.frame = [not taken, taken]); sprites are at half size, as the icons are
+        const fs = !small && n.frame && T.sheets.frame;
+        const fr = fs && fs.coords[n.frame[on ? 1 : 0]];
+        const fimg = fr && sheet(fs.url, draw);
+        if (fimg) c.drawImage(fimg, fr.x, fr.y, fr.w, fr.h, n.x - fr.w, n.y - fr.h, fr.w * 2, fr.h * 2);
         // the ring: taken = gold, the category you point at = blue, dashed for choices not made
         const inHl = hl?.has(n.id);
         if (ADD?.has(n.id) || DEL?.has(n.id)) {
@@ -189,6 +199,14 @@
           c.lineWidth = inHl ? Math.max(14, 3 / view.s) : 8;
           if (on && n.variants?.length && opts.choices()[n.id] == null) c.setLineDash([18, 12]);
           c.stroke(); c.setLineDash([]);
+        }
+        const mk = opts.mark?.(n.id);
+        if (mk) {
+          // dashed ring outside the others, and the label beside it, never smaller than 12 pixels
+          c.beginPath(); c.arc(n.x, n.y, size + Math.max(22, 7 / view.s), 0, Math.PI * 2);
+          c.strokeStyle = '#f2e3c4'; c.lineWidth = Math.max(6, 1.5 / view.s); c.setLineDash([Math.max(14, 4 / view.s), Math.max(10, 3 / view.s)]); c.stroke(); c.setLineDash([]);
+          c.font = `bold ${Math.round(Math.max(40, 12 / view.s))}px system-ui, sans-serif`; c.textAlign = 'left'; c.fillStyle = '#f2e3c4';
+          c.fillText(mk, n.x + size + Math.max(30, 10 / view.s), n.y - size);
         }
         if (n.kind === 'keystone' || (n.kind === 'notable' && on)) {
           if (view.s > 0.11) {
@@ -223,6 +241,7 @@
         n.variants.length ? h('div', { class: 'at-vars' }, h('div', { class: 'small faint' }, P.has(n.id) ? (ch == null ? 'Pick one (click the passive):' : 'Your choice:') : 'One of:'),
           n.variants.map((v, i) => h('div', { class: 'at-var' + (i === ch ? ' on' : '') }, i === ch ? '✔ ' : '· ', v))) : null,
         n.reminder.length ? h('div', { class: 'small faint at-rem' }, n.reminder.join(' ')) : null,
+        opts.note?.(n.id) ? h('div', { class: 'small at-edit-hint' }, opts.note(n.id)) : null,
         preview?.add ? h('div', { class: 'small at-edit-hint' }, `Click to take it: ${preview.add.size} point${preview.add.size === 1 ? '' : 's'}`) : null,
         preview?.remove ? h('div', { class: 'small at-edit-hint bad' }, preview.remove.size > 1 ? `Click to remove it and ${preview.remove.size - 1} passive${preview.remove.size === 2 ? '' : 's'} after it` : 'Click to remove it') : null);
       tip.hidden = false;
@@ -606,5 +625,5 @@
       null);
   }
 
-  window.AtlasView = { render: () => render(false) };
+  window.AtlasView = { render: () => render(false), treeCanvas };
 })();
