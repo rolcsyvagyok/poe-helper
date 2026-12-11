@@ -41,3 +41,14 @@ test('campaign: build script parses a zone', () => {
     + '<div class="note change"><span class="label">0.5.5</span>Site note</div>\n';
   assert.deepStrictEqual(parseAct(html, 1), [{ act: 1, zone: 'The Grelwood', lvl: '3–5', steps: [{ t: 'Kill Gerung', opt: true, rewards: [{ t: 'Skill Gem Lv2', kind: 'gem' }] }], notes: [{ kind: 'cue', t: 'Glowing roots.' }] }]);
 });
+
+test('campaign: area level, character level and experience share', () => {
+  const C = require('../src/core/poe2/campaign');
+  assert.strictEqual(C.areaLevelFromLine('2026/12/12 00:28:34 29427125 2caa05ff [DEBUG Client 35680] Generating level 34 area "G3_3" with seed 600757987'), 34);
+  assert.deepStrictEqual(C.charLevelFromLine('2026/12/12 00:30:21 29534484 3ef23181 [INFO Client 35680] : Rolcsy_Goon (Infiltrator) is now level 30'), { name: 'Rolcsy_Goon', level: 30 });
+  assert.strictEqual(C.charLevelFromLine('[INFO Client 1] @From Someone: I am now level 30'), null);
+  assert.deepStrictEqual(C.xpShare(30, 34), { safe: 4, share: 1 }); // -4: within range, full experience
+  const far = C.xpShare(30, 40).share; // 10 off: 6 past the safe range
+  assert.ok(Math.abs(far - 0.195) < 0.005, String(far)); // (35 / (35 + 6^2.5))^1.3, about 19.5%
+  assert.ok(C.xpShare(30, 60).share >= 0.01);
+});

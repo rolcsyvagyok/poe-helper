@@ -5,6 +5,12 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.198 - 2026-12-12
+
+* [Campaign] PoE2: the campaign guide is now a compact panel, finds your game on any drive, and starts at the zone you are in.
+* [Campaign] PoE2: a level badge shows how far you are from the area's monster level, and a separate warning pops up when the area costs you experience, with how much you lose.
+- The experience penalty uses PoE2's measured formula (from GuyThatDies' campaign experience guide).
+
 ## 1.0.197 - 2026-12-11
 
 * [Builds] PoE2: import builds from Maxroll too. Paste a Maxroll build guide or planner link; each step of the guide becomes a part with its gems and passive tree, and it goes to Path of Building like any other build.

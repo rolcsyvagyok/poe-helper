@@ -968,28 +968,51 @@ async function buildToPob({ id, send } = {}) {
 const campaign2 = require('../core/poe2/campaign');
 let campWin = null;
 let campTail = null;
+let campLogFound = '';
 function campaignLogPath() {
   const own = services.settings.get('clientLogPath2');
   if (own) return own;
-  const pf = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
-  return [path.join(pf, 'Grinding Gear Games', 'Path of Exile 2', 'logs', 'Client.txt'), path.join(pf, 'Steam', 'steamapps', 'common', 'Path of Exile 2', 'logs', 'Client.txt')]
-    .find((f) => fs.existsSync(f)) || '';
+  if (campLogFound && fs.existsSync(campLogFound)) return campLogFound;
+  // the usual install folders on every drive (Steam libraries are often on another drive, e.g. D:\\Steam)
+  const roots = [];
+  for (const d of 'CDEFGHIJ') {
+    if (!fs.existsSync(d + ':\\')) continue;
+    for (const pf of ['Program Files (x86)', 'Program Files', '', 'Games']) {
+      roots.push(path.join(d + ':\\', pf, 'Grinding Gear Games', 'Path of Exile 2'));
+      for (const st of ['Steam', 'SteamLibrary']) roots.push(path.join(d + ':\\', pf, st, 'steamapps', 'common', 'Path of Exile 2'));
+    }
+  }
+  campLogFound = roots.map((r) => path.join(r, 'logs', 'Client.txt')).find((f) => fs.existsSync(f)) || '';
+  return campLogFound;
 }
 // where you are: at = your position in the route, here = the zone you are in (a town or side zone may not move you)
 function campaignWhere() {
   const st = services.settings.get('campaign2') || {};
-  return { at: Math.min(st.at ?? 0, campaign2.ZONES.length - 1), here: st.here || '', file: campaignLogPath(), following: !!campTail, opacity: services.settings.get('campaignOpacity') || 1, compact: !!services.settings.get('campaignCompact') };
+  return { at: Math.min(st.at ?? 0, campaign2.ZONES.length - 1), here: st.here || '', areaLvl: st.areaLvl || null, charLvl: st.charLvl || null, xp: st.charLvl && st.areaLvl ? campaign2.xpShare(st.charLvl, st.areaLvl) : null, file: campaignLogPath(), following: !!campTail, opacity: services.settings.get('campaignOpacity') || 1, compact: !!services.settings.get('campaignCompact') };
 }
 function campaignSave(patch) {
   services.settings.set('campaign2', { ...(services.settings.get('campaign2') || {}), ...patch });
   const s = campaignWhere();
-  for (const w of [campWin, mainWin]) if (w && !w.isDestroyed()) w.webContents.send('campaign:changed', s);
+  for (const w of [campWin, mainWin, xpWin]) if (w && !w.isDestroyed()) w.webContents.send('campaign:changed', s);
+  updateXpWarn(s);
   return s;
 }
-function campaignEntered(name) {
+function campaignEntered(name, more = {}) {
   const st = services.settings.get('campaign2') || {};
-  const i = campaign2.findZone(name, st.at ?? 0);
-  campaignSave(i < 0 ? { here: name } : { at: i, here: name });
+  const i = name ? campaign2.findZone(name, st.at ?? 0) : -1;
+  campaignSave({ ...more, ...(name ? { here: name } : {}), ...(i < 0 ? {} : { at: i }) });
+}
+// Client.txt lines -> the last zone entered, its area level and your character's level (each or null)
+function campaignScan(lines) {
+  let zone = null; const more = {};
+  for (const l of lines) {
+    const a = campaign2.areaLevelFromLine(l);
+    if (a) { more.areaLvl = /_town"|hideout/i.test(l) ? 0 : a; continue; } // towns: no experience to judge
+    const c = campaign2.charLevelFromLine(l);
+    if (c) { more.charLvl = c.level; more.charName = c.name; continue; }
+    zone = campaign2.zoneFromLine(l) || zone;
+  }
+  if (zone || Object.keys(more).length) campaignEntered(zone, more);
 }
 function applyCampaignTail() {
   if (campTail) { fs.unwatchFile(campTail.file, campTail.tick); campTail = null; }
@@ -997,6 +1020,13 @@ function applyCampaignTail() {
   if (!file) return;
   let pos;
   try { pos = fs.statSync(file).size; } catch { return; }
+  try { // where you are now: the last zone in the newest 2 MB
+    const len = Math.min(pos, 2 << 20);
+    const buf = Buffer.alloc(len);
+    const fd = fs.openSync(file, 'r');
+    try { fs.readSync(fd, buf, 0, len, pos - len); } finally { fs.closeSync(fd); }
+    campaignScan(buf.toString('utf8').split(/\r?\n/));
+  } catch (e) { log('campaign: reading Client.txt', e.message); }
   let rest = '';
   const tick = (cur) => {
     if (cur.size < pos) { pos = 0; rest = ''; } // the game started a new file
@@ -1009,22 +1039,20 @@ function applyCampaignTail() {
     pos = cur.size;
     const lines = ((skipped ? '' : rest) + buf.toString('utf8')).split(/\r?\n/);
     rest = lines.pop();
-    let last = null;
-    for (const l of lines) last = campaign2.zoneFromLine(l) || last;
-    if (last) campaignEntered(last);
+    campaignScan(lines);
   };
   fs.watchFile(file, { interval: 1000 }, tick);
   campTail = { file, tick };
 }
 function createCampaignWin() {
-  const b = services.settings.get('campaignOverlayBounds');
+  const b = services.settings.get('campaignPanelBounds');
   const area = screen.getPrimaryDisplay().workArea;
-  // a banner along the top of the screen; its height follows what it shows (campaign:fit)
-  const w = b?.width || Math.min(960, area.width - 40);
+  // a small panel (top left by default); its height follows what it shows (campaign:fit)
+  const w = b?.width || 320;
   campWin = new BrowserWindow({
-    width: w, height: b?.height || 48,
-    x: b?.x ?? Math.round(area.x + (area.width - w) / 2), y: b?.y ?? area.y + 6,
-    minWidth: 480, minHeight: 36,
+    width: w, height: b?.height || 200,
+    x: b?.x ?? area.x + 12, y: b?.y ?? area.y + 120,
+    minWidth: 240, minHeight: 24,
     frame: false, transparent: false, backgroundColor: '#16181d', resizable: true, skipTaskbar: true, alwaysOnTop: true, show: false, hasShadow: true,
     title: 'Campaign guide',
     webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -1034,10 +1062,41 @@ function createCampaignWin() {
   campWin.setOpacity(Math.min(1, Math.max(0.3, Number(services.settings.get('campaignOpacity')) || 1)));
   campWin.loadFile(path.join(__dirname, '..', 'renderer', 'campaign.html'));
   let t = null;
-  const save = () => { clearTimeout(t); t = setTimeout(() => { if (campWin && !campWin.isDestroyed()) services.settings.set('campaignOverlayBounds', campWin.getBounds()); }, 400); };
+  const save = () => { clearTimeout(t); t = setTimeout(() => { if (campWin && !campWin.isDestroyed()) services.settings.set('campaignPanelBounds', campWin.getBounds()); }, 400); };
   campWin.on('move', save);
   campWin.on('resize', save);
   campWin.on('closed', () => { campWin = null; });
+}
+// A separate small warning over the game when the area costs you experience (too low or too high for it).
+// Shown on its own, guide open or not; ✕ hides it until your level or the area changes.
+let xpWin = null;
+let xpDismissed = '';
+function updateXpWarn(s) {
+  const key = s.following && s.xp && s.xp.share < 1 ? [s.here, s.charLvl, s.areaLvl].join('|') : '';
+  if (!key || key === xpDismissed) { if (xpWin && !xpWin.isDestroyed()) xpWin.hide(); return; }
+  if (!xpWin || xpWin.isDestroyed()) {
+    const b = services.settings.get('xpWarnBounds');
+    const area = screen.getPrimaryDisplay().workArea;
+    xpWin = new BrowserWindow({
+      width: b?.width || 380, height: b?.height || 56,
+      x: b?.x ?? Math.round(area.x + (area.width - 380) / 2), y: b?.y ?? area.y + 70,
+      minWidth: 220, minHeight: 24,
+      frame: false, transparent: false, backgroundColor: '#16181d', resizable: true, skipTaskbar: true, alwaysOnTop: true, show: false, hasShadow: true,
+      title: 'Experience warning',
+      webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    });
+    xpWin.setAlwaysOnTop(true, 'screen-saver');
+    xpWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    xpWin.loadFile(path.join(__dirname, '..', 'renderer', 'campaign.html'), { query: { view: 'xp' } });
+    let t = null;
+    const save = () => { clearTimeout(t); t = setTimeout(() => { if (xpWin && !xpWin.isDestroyed()) services.settings.set('xpWarnBounds', xpWin.getBounds()); }, 400); };
+    xpWin.on('move', save);
+    xpWin.on('resize', save);
+    xpWin.on('closed', () => { xpWin = null; });
+    xpWin.webContents.once('did-finish-load', () => { if (xpWin && !xpWin.isDestroyed()) xpWin.showInactive(); });
+    return;
+  }
+  if (!xpWin.isVisible()) xpWin.showInactive();
 }
 /** Hotkey: shown -> hide; hidden -> show, without taking the game's keyboard focus. */
 function toggleCampaign(force = false) {
@@ -1939,10 +1998,17 @@ function registerIpc() {
   handle('campaign:reset', () => campaignSave({ at: 0, here: '' }));
   handle('campaign:show', () => { toggleCampaign(true); return true; });
   handle('campaign:hide', () => { campWin?.hide(); return true; });
+  handle('campaign:xpHide', () => { const s = campaignWhere(); xpDismissed = [s.here, s.charLvl, s.areaLvl].join('|'); xpWin?.hide(); return true; });
+  handle('campaign:xpFit', (px) => {
+    if (!xpWin || xpWin.isDestroyed()) return false;
+    const { x, y, width } = xpWin.getBounds();
+    xpWin.setBounds({ x, y, width, height: Math.round(Math.min(200, Math.max(24, Number(px) || 56))) });
+    return true;
+  });
   handle('campaign:fit', (px) => {
     if (!campWin || campWin.isDestroyed()) return false;
     const { x, y, width } = campWin.getBounds();
-    campWin.setBounds({ x, y, width, height: Math.round(Math.min(400, Math.max(36, Number(px) || 48))) });
+    campWin.setBounds({ x, y, width, height: Math.round(Math.min(700, Math.max(24, Number(px) || 200))) });
     return true;
   });
   handle('campaign:compact',(on) => { services.settings.set('campaignCompact', !!on); return campaignSave({}); });
