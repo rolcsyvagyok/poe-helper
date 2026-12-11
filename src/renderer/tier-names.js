@@ -111,11 +111,22 @@
   const cap = (s) => s.replace(/^\w/, (c) => c.toUpperCase());
   const ELEMENTS = { cold: 'cold', fire: 'fire', light: 'lightning', chaos: 'chaos', phys: 'physical', minion: 'minion' };
 
+  const CUT_GEMS = { upgradedgemstwice: 'Corrupted twice, level and quality over 20', upgradedgemslevel: 'Corrupted twice', any: 'Other cut gems' };
+
   /** Patterns NeverSink uses for families of tiers. */
   function fromPattern(tier, type = '') {
     let m;
     // exceptional gems are a tier list, like FilterBlade shows it
     if (type === 'gems->exceptional' && (m = /^t([1-4])$/.exec(tier))) return `${'SABC'[m[1] - 1]} tier`;
+    // PoE2 gems (1.0), named like FilterBlade's sections
+    if (/^gems->(special|lineage)$/.test(type) && /^[sabcd]$/.test(tier)) return `${tier.toUpperCase()} tier`;
+    if (type === 'gems->uncut') {
+      if ((m = /^(skill|spirit)(19|20)$/.exec(tier))) return `${cap(m[1])} gems, level ${m[2]}${m[2] === '20' ? '+' : ''}`;
+      if ((m = /^(skill|spirit)gemprogression(\d+)$/.exec(tier))) return `${cap(m[1])} gems, level ${m[2]}`;
+      const UNCUT = { otherskilleg: 'Lower level skill gems', otherspiriteg: 'Lower level spirit gems', othersupporteg: 'Support gems in tier 15+ maps', supportearlymaps: 'Support gems in lower maps',
+        skillcampaign: 'Skill gems', spiritcampaign: 'Spirit gems', supportcampaign: 'Support gems' };
+      if (UNCUT[tier]) return UNCUT[tier];
+    }
     if ((m = /^t(\d+)[a-z]*$/i.exec(tier))) return `Tier ${m[1]}`; // "t2divine": Tier 2 (the word is NeverSink's price hint)
     if ((m = /^n(\d+)_i(\d+)_t([12])$/.exec(tier))) return `${m[1]} passives, item level ${BANDS[m[2]] || `${m[2]}+`}: ${m[3] === '1' ? 'top' : 'good'}`;
     if ((m = /^t(\d)_(\d\d)$/.exec(tier))) return `Tier ${m[1]}, item level ${m[2]}+`;
@@ -173,6 +184,7 @@
     const tier = String(t.tier || '');
     if (tier === HIDDEN_TIER) return 'Hidden by you';
     if (/^poehelper-/.test(tier)) return cap(tier.slice(10).replace(/\d+$/, '')) || 'Your tier';
+    if (t.type === 'gems' && CUT_GEMS[tier]) return CUT_GEMS[tier]; // PoE2's cut gems: 'any' there isn't the general Any
     if (TIER_WORDS[tier]) return TIER_WORDS[tier];
     // unidentified item tiers and Memory Strand gear (3.30): "t5r2" = item tier 5+, rank A bases
     if (/^gear->(tiered|memorystrand)$/.test(t.type || '')) {

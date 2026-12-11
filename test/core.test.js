@@ -580,3 +580,13 @@ test('weapon DPS from the game text, and the DPS trade filter', () => {
   assert.ok(DPS_MOD.test('80% increased Physical Damage') && DPS_MOD.test('Adds 5 to 35 Lightning Damage') && DPS_MOD.test('10% increased Attack Speed'));
   assert.ok(!DPS_MOD.test('+30 to Strength'));
 });
+
+test('tier names: PoE2 1.0 gem tiers read like FilterBlade', () => {
+  const { tierName } = require('../src/renderer/tier-names');
+  assert.strictEqual(tierName({ type: 'gems->uncut', tier: 'skillgemprogression18' }), 'Skill gems, level 18');
+  assert.strictEqual(tierName({ type: 'gems->uncut', tier: 'spirit20' }), 'Spirit gems, level 20+');
+  assert.strictEqual(tierName({ type: 'gems->uncut', tier: 'othersupporteg' }), 'Support gems in tier 15+ maps');
+  assert.strictEqual(tierName({ type: 'gems->special', tier: 'b' }), 'B tier');
+  assert.strictEqual(tierName({ type: 'gems->special', tier: '2023' }), 'Level 20, quality 23%'); // PoE1's are unchanged
+  assert.strictEqual(tierName({ type: 'gems', tier: 'any' }), 'Other cut gems');
+});

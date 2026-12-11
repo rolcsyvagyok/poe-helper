@@ -76,3 +76,10 @@ test('mobalytics: a build becomes a Path of Building PoE2 code', () => {
   assert.match(xml, /A &amp; B &lt;guide&gt;/);
   assert.deepStrictEqual(C.infoFromXml(xml), { level: 6, className: 'Shadow', ascendancy: 'Infiltrator', skill: 'Shroud' });
 });
+
+test('mobalytics: gem names become their page slugs', () => {
+  assert.strictEqual(M.gemSlug("Ruzhan's Trap"), 'ruzhans-trap');
+  assert.strictEqual(M.gemSlug('Ice Bite I'), 'ice-bite-i');
+  assert.strictEqual(M.gemSlug('  Herald of Ice '), 'herald-of-ice');
+  assert.doesNotThrow(() => new Function('return ' + M.gemsJs(['a', "b'c"])), 'the gem page script is valid JavaScript');
+});

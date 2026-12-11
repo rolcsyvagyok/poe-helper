@@ -133,4 +133,48 @@ function toPobXml(build, { classIndex, ascId, treeVersion }) {
     + '</PathOfBuilding2>\n';
 }
 
-module.exports = { buildUrl, EXTRACT_JS, richText, levels, fromDoc, toPobXml };
+// a gem's name -> its Mobalytics slug ("Ruzhan's Trap" -> ruzhans-trap, "Ice Bite I" -> ice-bite-i)
+const gemSlug = (name) => String(name || '').toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/**
+ * Runs in a Mobalytics page: reads gem pages (each holds ~50 related gems too) until every slug is found or
+ * 8 pages are read, then the wanted gems' pictures as data URLs. -> JSON { gems: { slug: { name, support, desc, lines, tags, icon } } }
+ */
+function gemsJs(slugs) {
+  return `(async () => {
+  const want = ${JSON.stringify(slugs)};
+  const gems = {};
+  const take = (o) => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) { o.forEach(take); return; }
+    if (o.__typename === 'Poe2Gem' && o.slug && !gems[o.slug]) gems[o.slug] = { name: o.name, support: !!o.isSupport, desc: o.mainDescription || '',
+      lines: (o.bakedDescriptions || []).filter(Boolean), tags: (o.gemsTags || []).map((t) => t.backedName).filter(Boolean), iconUrl: o.icon || null };
+    for (const v of Object.values(o)) take(v);
+  };
+  take(window.__PRELOADED_STATE__);
+  for (let n = 0; n < 8; n++) {
+    const next = want.find((s) => !gems[s] && !gems['?' + s]);
+    if (!next) break;
+    try {
+      const t = await (await fetch('/poe-2/database/gems/' + next)).text();
+      const a = t.indexOf('__PRELOADED_STATE__=') + 20;
+      take(JSON.parse(t.slice(a, t.indexOf(';</script>', a))));
+    } catch {}
+    if (!gems[next]) gems['?' + next] = true;
+  }
+  const out = {};
+  await Promise.all(want.filter((s) => gems[s]).map(async (s) => {
+    const g = gems[s];
+    let icon = null;
+    try {
+      const b = await (await fetch(String(g.iconUrl).replace('/assets/', '/cdn-cgi/image/format=webp,width=64/assets/'))).blob();
+      if (String(b.type).startsWith('image/') && b.size < 200000) icon = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
+    } catch {}
+    const { iconUrl, ...rest } = g;
+    out[s] = { ...rest, icon };
+  }));
+  return JSON.stringify({ gems: out });
+})()`;
+}
+
+module.exports = { gemSlug, gemsJs, buildUrl, EXTRACT_JS, richText, levels, fromDoc, toPobXml };

@@ -753,10 +753,23 @@ td > .cj-cell { width: 100%; }
 .lv-bands button.on { border-color: var(--accent); color: var(--text); background: var(--raised); }
 .lv-gem { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line-soft); }
 .lv-sups { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.lv-tag { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; }
+.lv-tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 9px; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; }
 .lv-tag.skill { font-weight: 600; font-size: 13px; }
 .lv-tag.has-tip { cursor: help; }
 .lv-tag.new { border-color: var(--magic); color: var(--magic); font-weight: 600; }
+.lv-gemic { width: 20px; height: 20px; object-fit: contain; margin-left: -5px; }
+.lv-tag.skill .lv-gemic { width: 26px; height: 26px; }
+.lv-tag.gone .lv-gemic { opacity: .5; }
+.lv-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gem-pop { position: fixed; z-index: 1000; max-width: 340px; padding: 10px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0,0,0,.45); font-size: 13px; pointer-events: none; }
+.gem-pop[hidden] { display: none; }
+.gem-pop-head { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+.gem-pop-name { font-weight: 600; font-size: 14px; }
+.gem-pop p { margin: 6px 0 0; }
+.gem-pop-lines { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.gem-pop-status { font-size: 12px; font-weight: 600; }
+.gem-pop-status.new { color: var(--magic); }
+.gem-pop-status.gone { color: var(--muted); }
 .lv-tag.gone { border-style: dashed; color: var(--muted); text-decoration: line-through; }
 .lv-trees { display: grid; grid-template-columns: 1fr 260px; gap: 8px; margin: 8px 0; }
 .lv-trees .at-tree { height: 520px; }

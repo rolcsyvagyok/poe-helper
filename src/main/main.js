@@ -232,7 +232,7 @@ function lockNavigation(win) {
 function openExternal(url) {
   try {
     const u = new URL(url);
-    const ok = u.protocol === 'https:' && /(^|\.)(pathofexile\.com|poe\.ninja|github\.com|poewiki\.net|filterblade\.xyz|poelab\.com|pobb\.in|pob\.codes|poeatlasplanner\.com|maxroll\.gg|claude\.com)$/.test(u.hostname);
+    const ok = u.protocol === 'https:' && /(^|\.)(pathofexile\.com|poe\.ninja|github\.com|poewiki\.net|filterblade\.xyz|poelab\.com|pobb\.in|pob\.codes|poeatlasplanner\.com|maxroll\.gg|mobalytics\.gg|claude\.com)$/.test(u.hostname);
     if (ok) shell.openExternal(u.toString());
   } catch { /* ignore */ }
 }
@@ -880,30 +880,58 @@ function toggleLab(diff = null) {
 // ---------------- PoE2 builds: imported from Mobalytics, and sent to Path of Building ----------------
 const Moba = require('../core/poe2/mobalytics');
 
-// a Mobalytics build page, read in a hidden window (the page's own data, as a browser gets it); one request per import
-async function mobalyticsDoc(url) {
+// a Mobalytics page, read in a hidden window (the page's own data, as a browser gets it): js runs in it -> its answer
+async function mobalyticsRun(url, js) {
   const win = new BrowserWindow({ show: false, width: 1200, height: 900, webPreferences: { partition: 'mobalytics', contextIsolation: true, nodeIntegration: false, sandbox: true } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.on('will-navigate', (e, to) => { if (!Moba.buildUrl(to)) e.preventDefault(); });
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setAudioMuted(true);
   try {
     let timer;
     const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('Mobalytics took too long to answer. Try again.')), 40000); });
-    try { await Promise.race([win.loadURL(url), timeout]); } finally { clearTimeout(timer); }
-    const json = await win.webContents.executeJavaScript(Moba.EXTRACT_JS);
-    if (!json) throw new Error('No build found on that page. Is it a PoE2 build on Mobalytics?');
-    return JSON.parse(json);
+    try { await Promise.race([win.loadURL(url), timeout]); return await Promise.race([win.webContents.executeJavaScript(js), timeout]); } finally { clearTimeout(timer); }
   } finally {
     if (!win.isDestroyed()) win.destroy();
   }
 }
+async function mobalyticsDoc(url) {
+  const json = await mobalyticsRun(url, Moba.EXTRACT_JS);
+  if (!json) throw new Error('No build found on that page. Is it a PoE2 build on Mobalytics?');
+  return JSON.parse(json);
+}
+
+// PoE2 gems' pictures and what they do, from Mobalytics' gem pages: read once and kept (cache 'poe2_gems');
+// a gem Mobalytics has no page for is asked again after a week. shortcut: kept gems are never refreshed, clear the cache if GGG rewords them.
+let gemsQueue = Promise.resolve();
+async function gemInfo2(names) {
+  const want = [...new Set((Array.isArray(names) ? names : []).map(Moba.gemSlug).filter(Boolean))].slice(0, 150);
+  const kept = () => services.cache.get('poe2_gems')?.data || { gems: {}, missed: {} };
+  const missing = (k) => want.filter((g) => !k.gems[g] && !(k.missed[g] > Date.now() - 7 * 86400000));
+  if (missing(kept()).length) {
+    gemsQueue = gemsQueue.then(async () => {
+      const k = kept();
+      const need = missing(k);
+      if (!need.length) return;
+      try {
+        const r = JSON.parse(await mobalyticsRun(`https://mobalytics.gg/poe-2/database/gems/${need[0]}`, Moba.gemsJs(need)) || '{}');
+        for (const g of need) if (r.gems?.[g]) k.gems[g] = r.gems[g]; else k.missed[g] = Date.now();
+        services.cache.set('poe2_gems', k);
+        log('builds: gem info', need.length, 'asked,', Object.keys(r.gems || {}).length, 'found');
+      } catch (e) { log('builds: gem info', e.message); }
+    });
+    await gemsQueue;
+  }
+  const k = kept();
+  return Object.fromEntries((names || []).map((n) => [n, k.gems[Moba.gemSlug(n)]]).filter(([, g]) => g));
+}
 
 const savedBuilds = () => services.settings.get('builds2') || [];
-async function importMobalytics(text) {
+async function importMobalytics(text, category) {
   const url = Moba.buildUrl(text);
   if (!url) throw new Error('Paste a Mobalytics PoE2 build link, like https://mobalytics.gg/poe-2/builds/…');
   const build = Moba.fromDoc(await mobalyticsDoc(url), url);
   await services.tree2Ids(build.className, build.ascendancyName); // a class the tree knows, or a clear error
+  if (['levelling', 'endgame'].includes(category)) build.category = category; // the tab you imported it on
   build.importedAt = Date.now();
   services.settings.set('builds2', [...savedBuilds().filter((b) => b.id !== build.id), build]);
   log('builds: imported', url, build.bands.length, 'bands');
@@ -1191,9 +1219,10 @@ function registerIpc() {
   // Atlas strategies
   handle('atlas:tree', () => services.atlasView());
   handle('builds:list', () => savedBuilds());
-  handle('builds:import', (text) => importMobalytics(text));
+  handle('builds:import', (a) => (typeof a === 'string' ? importMobalytics(a) : importMobalytics(a?.text, a?.category)));
   handle('builds:remove', (id) => { services.settings.set('builds2', savedBuilds().filter((b) => b.id !== id)); return savedBuilds(); });
   handle('builds:pob', (o) => buildToPob(o || {}));
+  handle('gems2:info', (names) => gemInfo2(names));
   handle('tree2:get', (a) => services.tree2View(String(a?.className || ''), String(a?.ascendancy || '')));
   handle('atlas:list', () => services.atlasList());
   handle('atlas:threads', () => services.atlasThreads());

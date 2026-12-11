@@ -915,8 +915,13 @@ function renderTiers(body, view) {
     'gems->special': [['Top gems, high level and quality', /^(2023|2120|2123any|21xx|xx23|2020z|xx20z|vaal20)$/], ['Transfigured and special cases', /./]],
     'gems->exceptional': [['Exceptional gems tier list', /^t[1-4]$/], ['Transfigured and special cases', /./]],
   };
+  // PoE2 (1.0): FilterBlade's Gems sections
+  const GEM_SECTIONS2 = {
+    'gems->uncut': [['Endgame: skill gems', /^(skill(19|20)|skillgemprogression\d+|otherskilleg)$/], ['Endgame: spirit gems', /^(spirit(19|20)|spiritgemprogression\d+|otherspiriteg)$/],
+      ['Endgame: support gems', /^(othersupporteg|supportearlymaps)$/], ['Campaign', /campaign$/], ['Other', /./]],
+  };
   function sectionGroups(cards) {
-    const secs = GEM_SECTIONS[type.type];
+    const secs = (isP2() ? GEM_SECTIONS2 : GEM_SECTIONS)[type.type];
     if (!secs) return null;
     const groups = secs.map(([title]) => ({ title, list: [] }));
     type.tiers.forEach((t, i) => {
@@ -2155,9 +2160,9 @@ const CATEGORIES2 = [
     { id: 'currency', name: 'Currency', match: ['currency'], art: 'Divine Orb', icon: 'coin' },
     { id: 'exoticcurrency', name: 'Campaign & Exotic Currencies', match: ['currency->leveling', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence'], order: ['currency->leveling', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence'], art: "Omen of Light", icon: 'orb' },
     { id: 'sockets', name: 'Socketables', match: ['sockets'], art: "Glacial Rune", icon: 'gem' },
-    { id: 'gems', name: 'Gems', match: ['gems'], order: ['gems->lineage', 'gems->uncut', 'gems'], art: "Gemcutter's Prism", icon: 'gem' },
+    { id: 'gems', name: 'Gems', match: ['gems'], order: ['gems->lineage', 'gems->uncut', 'gems->special', 'gems'], art: "Gemcutter's Prism", icon: 'gem' },
     { id: 'uniques', name: 'Uniques', match: ['uniques'], art: "Orb of Chance", icon: 'crown' },
-    { id: 'league', name: 'Current league', match: ['xenotiering', 'legacytemp', 'verisium'], art: "Verisium", icon: 'star' },
+    { id: 'league', name: 'Current League: Conquerors of Wraeclast', match: ['xenotiering', 'legacytemp', 'verisium'], art: "Verisium", icon: 'star' },
     { id: 'gold', name: 'Gold', match: ['gold'], art: "Greater Exalted Orb", icon: 'coins' },
   ]],
   ['Endgame (level 65+)', [
@@ -2171,7 +2176,7 @@ const CATEGORIES2 = [
     { id: 'leveling', name: 'Campaign Gear', match: ['leveling', 'decorators->leveling'], art: "Orb of Transmutation", icon: 'leaf' },
   ]],
   ['Miscellaneous', [
-    { id: 'misc', name: 'Misc.', match: ['questlikeexception', 'questlike', 'relics', 'anyremaining'], art: "Expedition Logbook", icon: 'box' },
+    { id: 'misc', name: 'Misc.', match: ['questlikeexception', 'questlike', 'relics', 'specialcurrency', 'anyremaining'], art: "Expedition Logbook", icon: 'box' },
   ]],
 ];
 const isP2 = () => S.settings?.game === 'poe2';
@@ -2233,8 +2238,11 @@ const SUB_LABELS = {
   'jewels->generic': 'Normal', 'jewels->special': 'Special (one-mod, corrupted)', 'jewels->leveling': 'Levelling',
   'jewels->clustereco': 'By enchantment (economy)', 'jewels->cluster': 'By size',
 };
+// PoE2's gem pages, named like FilterBlade's
+const SUB_LABELS2 = { 'gems->lineage': 'Lineage gems', 'gems->uncut': 'Uncut gems', 'gems->special': 'Special gems', gems: 'Cut gems', 'specialcurrency->wombgifts': 'Wombgifts' };
 function subLabel(t, cat) {
   if (t.subLabel) return t.subLabel;
+  if (isP2() && SUB_LABELS2[t.key || t.type]) return SUB_LABELS2[t.key || t.type];
   if (SUB_LABELS[t.key || t.type]) return SUB_LABELS[t.key || t.type];
   const m = cat.match.filter((x) => t.type === x || t.type.startsWith(x + '->')).sort((a, b) => b.length - a.length)[0];
   const segs = t.label.includes(': ') ? t.label.split(': ').slice(1).join(': ').split(', ') : [];

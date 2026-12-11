@@ -162,7 +162,7 @@
   };
 
   // the Builds page's categories; a new build is one more entry in its category's list
-  const CATEGORIES = [{ id: 'levelling', name: 'Levelling', builds: [SHADOW_TRAPPER] }];
+  const CATEGORIES = [{ id: 'levelling', name: 'Levelling', builds: [SHADOW_TRAPPER] }, { id: 'endgame', name: 'Endgame', builds: [] }];
 
   const bandFor = (lvl, build) => Math.max(0, build.bands.findIndex((b) => lvl >= b.from && lvl <= b.to));
 
@@ -284,10 +284,46 @@
       h('div', { class: 'lv-trees' }, mainTree, h('div', {}, h('div', { class: 'small muted' }, 'Notables in the order to take them'), list)));
   }
 
+  // gems' pictures and game text from Mobalytics (name -> { icon, support, desc, lines, tags }), asked once per build
+  const gemData = {};
+  const gemsAsked = new Set();
+  const plainText = (t) => String(t || '').replace(/\[(?:[^\]|]*\|)?([^\]]*)\]/g, '$1');
+
+  // one hover card for every gem on the page: picture, kind, what it does
+  let pop = null;
+  function showGem(el, name, status) {
+    const g = gemData[name];
+    if (!pop) { pop = h('div', { class: 'gem-pop', id: 'gem-pop', role: 'tooltip' }); document.body.append(pop); }
+    mount(pop,
+      h('div', { class: 'gem-pop-head' },
+        g?.icon ? h('img', { src: g.icon, alt: '', width: 44, height: 44 }) : null,
+        h('div', {}, h('div', { class: 'gem-pop-name' }, name),
+          h('div', { class: 'small muted' }, g ? (g.support ? 'Support gem' : 'Skill gem') : 'Gem', g?.tags?.length ? ` · ${g.tags.filter((t) => t !== 'Support').join(', ')}` : ''))),
+      status ? h('div', { class: 'gem-pop-status ' + (status[0] === '+' ? 'new' : 'gone') }, status) : null,
+      GEM_INFO[name] ? h('p', {}, GEM_INFO[name]) : g?.desc ? h('p', {}, plainText(g.desc)) : null,
+      g?.lines?.length ? h('ul', { class: 'gem-pop-lines' }, g.lines.flatMap((l) => plainText(l).split('\n')).filter(Boolean).map((l) => h('li', {}, l))) : null,
+      !g && !GEM_INFO[name] ? h('p', { class: 'small faint' }, 'No details for this gem yet.') : null);
+    pop.hidden = false;
+    const r = el.getBoundingClientRect();
+    const w = pop.offsetWidth, ht = pop.offsetHeight;
+    const below = r.bottom + 6 + ht < innerHeight;
+    pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+    pop.style.top = (below ? r.bottom + 6 : Math.max(8, r.top - ht - 6)) + 'px';
+    el.setAttribute('aria-describedby', 'gem-pop');
+  }
+  const hideGem = () => { if (pop) pop.hidden = true; };
+
   // + / − signs as well as colour (colour-blind safe)
-  const tip = (name, extra) => [GEM_INFO[name], extra].filter(Boolean).join('\n') || null;
-  const tag = (name, isNew, cls = '') => h('span', { class: `lv-tag ${cls}${isNew ? ' new' : ''}${GEM_INFO[name] ? ' has-tip' : ''}`, title: tip(name, isNew && 'New in this band') }, isNew ? `+ ${name}` : name);
-  const gone = (name) => h('span', { class: 'lv-tag gone', title: tip(name, 'Dropped in this band') }, `− ${name}`);
+  function gemTag(name, label, cls, status) {
+    const g = gemData[name];
+    return h('span', {
+      class: `lv-tag has-tip ${cls}`, tabindex: '0',
+      onmouseenter: (e) => showGem(e.currentTarget, name, status), onmouseleave: hideGem,
+      onfocus: (e) => showGem(e.currentTarget, name, status), onblur: hideGem,
+    }, g?.icon ? h('img', { class: 'lv-gemic', src: g.icon, alt: '' }) : null, label);
+  }
+  const tag = (name, isNew, cls = '') => gemTag(name, isNew ? `+ ${name}` : name, `${cls}${isNew ? ' new' : ''}`, isNew && '+ New in this band');
+  const gone = (name) => gemTag(name, `− ${name}`, 'gone', '− Dropped in this band');
 
   // a build's Path of Building code: copied, or saved in Path of Building PoE2's builds folder
   async function toPob(B, send) {
@@ -338,20 +374,19 @@
   }
 
   let saved = []; // builds you imported (kept by the app)
-  // the categories with your imported builds in them; builds without level bands go to "Other builds"
+  // the categories with your imported builds in them (one imported before the Endgame tab without level bands goes there)
   function allCats() {
-    const mine = (id) => saved.filter((b) => (b.category || 'levelling') === id);
-    return [...CATEGORIES.map((c) => ({ ...c, builds: [...c.builds, ...mine(c.id)] })),
-      ...(mine('other').length ? [{ id: 'other', name: 'Other builds', builds: mine('other') }] : [])];
+    const where = (b) => (b.category === 'other' ? 'endgame' : b.category || 'levelling');
+    return CATEGORIES.map((c) => ({ ...c, builds: [...c.builds, ...saved.filter((b) => where(b) === c.id)] }));
   }
 
-  async function importBuild(input, btn, page, zoneLvl) {
+  async function importBuild(input, btn, page, zoneLvl, category) {
     const text = input.value.trim();
     if (!text) return toast('Paste a Mobalytics build link first.', true);
     btn.disabled = true;
     toast('Reading the build from Mobalytics…');
     try {
-      const b = await call('builds:import', text);
+      const b = await call('builds:import', { text, category });
       saved = await call('builds:list');
       cat = b.category || 'levelling';
       sel[cat] = b.id;
@@ -363,16 +398,17 @@
   }
 
   function draw(page, zoneLvl) {
+    hideGem(); // its gem is about to be redrawn
     const cats = allCats();
     const C = cats.find((x) => x.id === cat) || cats[0];
     const B = C.builds.find((x) => x.id === sel[C.id]) || C.builds[0];
     const redraw = () => window.UI.keepScroll(() => draw(page, zoneLvl));
-    const i = Math.min(pick[B.id] ?? bandFor(zoneLvl || 1, B), B.bands.length - 1);
-    const input = h('input', { type: 'text', class: 'lv-import-in', placeholder: 'https://mobalytics.gg/poe-2/builds/…', 'aria-label': 'Mobalytics build link', onkeydown: (e) => { if (e.key === 'Enter') importBuild(input, btn, page, zoneLvl); } });
-    const btn = h('button', { class: 'sm primary', onclick: () => importBuild(input, btn, page, zoneLvl) }, 'Import');
+    const i = B ? Math.min(pick[B.id] ?? bandFor(zoneLvl || 1, B), B.bands.length - 1) : 0;
+    const input = h('input', { type: 'text', class: 'lv-import-in', placeholder: 'https://mobalytics.gg/poe-2/builds/…', 'aria-label': 'Mobalytics build link', onkeydown: (e) => { if (e.key === 'Enter') importBuild(input, btn, page, zoneLvl, C.id); } });
+    const btn = h('button', { class: 'sm primary', onclick: () => importBuild(input, btn, page, zoneLvl, C.id) }, 'Import');
     mount(page,
       window.pageHead('Builds', 'Builds to follow, by what they are for. Levelling builds show the gems, supports and passives for each level band of the campaign. Import more from Mobalytics, and send any of them to Path of Building.'),
-      h('div', { class: 'lv-import' }, h('span', { class: 'small muted' }, 'Import a build from Mobalytics:'), input, btn),
+      h('div', { class: 'lv-import' }, h('span', { class: 'small muted' }, `Import ${C.id === 'endgame' ? 'an endgame' : 'a levelling'} build from Mobalytics:`), input, btn),
       h('div', { class: 'lv-bands', role: 'tablist', 'aria-label': 'Kind of build' }, cats.map((x) => h('button', {
         class: 'sm' + (x.id === C.id ? ' on' : ''), role: 'tab', 'aria-selected': String(x.id === C.id), onclick: () => { cat = x.id; redraw(); load((x.builds.find((y) => y.id === sel[x.id]) || x.builds[0]), page, zoneLvl); },
       }, x.name))),
@@ -386,15 +422,25 @@
           saved = await call('builds:remove', x.id);
           redraw();
         } }, '✕') : null))),
-      buildView(B, i, zoneLvl, redraw, C.id === 'levelling'));
+      B ? buildView(B, i, zoneLvl, redraw, C.id === 'levelling')
+        : h('section', { class: 'panel' }, h('p', { class: 'muted' }, `No ${C.name.toLowerCase()} builds yet. Paste a Mobalytics build link above to add one here.`)));
   }
 
   // GGG's tree for a build's class, once per class and ascendancy; the page is drawn again when it comes
   async function load(B, page, zoneLvl) {
+    if (!B) return;
     const k = treeKey(B);
-    if (k in trees) return;
+    if (k in trees) { loadGems(B, page, zoneLvl); return; }
     trees[k] = null;
     trees[k] = await call('tree2:get', { className: B.className, ascendancy: B.ascendancyName }).catch((e) => ({ error: e.message }));
+    if (page.classList.contains('active')) window.UI.keepScroll(() => draw(page, zoneLvl));
+    loadGems(B, page, zoneLvl);
+  }
+  async function loadGems(B, page, zoneLvl) {
+    if (gemsAsked.has(B.id)) return;
+    gemsAsked.add(B.id);
+    const names = [...new Set(B.bands.flatMap((b) => b.gems.flat(2)))];
+    Object.assign(gemData, await call('gems2:info', names).catch(() => ({})));
     if (page.classList.contains('active')) window.UI.keepScroll(() => draw(page, zoneLvl));
   }
 

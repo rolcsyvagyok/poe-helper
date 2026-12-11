@@ -5,6 +5,14 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.194 - 2026-12-11
+
+* [Loot filter] PoE2: updated for 1.0. Strictness now follows NeverSink's 1.0 filter, and the Loot filter page is laid out like FilterBlade's: uncut gems split into skill, spirit, support and campaign, the new Special gems, and Wombgifts under Misc.
+* [Builds] PoE2: gems on the Builds page show their picture, and pointing at one opens a card with what it does. There is a new Endgame tab: import a Mobalytics build into whichever tab is open.
+- PoE2: gem tiers on the Loot filter page have readable names, like "Skill gems, level 18".
+- PoE2: the league section is now called Current League: Conquerors of Wraeclast, as on FilterBlade.
+- Fixed: the Full guide and Endgame guide links on the Builds page didn't open.
+
 ## 1.0.193 - 2026-12-11
 
 * [Builds] PoE2: the Levelling page is now Builds. Import any PoE2 build from Mobalytics by pasting its link, and send any build to Path of Building (or copy its code). Each level band becomes its own tree and gem set there.
