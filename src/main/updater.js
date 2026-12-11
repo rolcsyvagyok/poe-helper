@@ -39,19 +39,27 @@ function createUpdater({ app, log = () => {}, onStatus = () => {} }) {
     updater.on('update-not-available', (i) => set({ state: 'none', latest: i?.version || app.getVersion() }));
     updater.on('download-progress', (p) => set({ state: 'downloading', percent: Math.round(p?.percent || 0) }));
     updater.on('update-downloaded', (i) => set({ state: 'ready', latest: i?.version, notes: typeof i?.releaseNotes === 'string' ? i.releaseNotes.replace(/<[^>]+>/g, '').slice(0, 600) : null }));
-    updater.on('error', (e) => set({ state: 'error', message: friendly(e) }));
+    updater.on('error', (e) => failed(e));
   }
 
   function friendly(e) {
     const m = String(e?.message || e || '');
-    if (/404|Not Found/i.test(m)) return 'No release found on GitHub yet.';
+    // right after a release GitHub lists it a minute or two before its update files can be read
+    if (/404|Not Found/i.test(m)) return 'A new version is still being uploaded to GitHub. Checking again in 10 minutes.';
     if (/ENOTFOUND|ETIMEDOUT|ECONNRESET|net::/i.test(m)) return 'Could not reach GitHub. Updates are checked again later.';
     return m.split('\n')[0].slice(0, 200);
   }
 
+  let retry = null;
+  function failed(e) {
+    set({ state: 'error', message: friendly(e) });
+    // a release still uploading: look again soon, not in 4 hours
+    if (/404|Not Found/i.test(String(e?.message || e || '')) && !retry) retry = setTimeout(() => { retry = null; check(); }, 10 * 60 * 1000);
+  }
+
   async function check() {
     if (!updater) return status;
-    try { await updater.checkForUpdates(); } catch (e) { set({ state: 'error', message: friendly(e) }); }
+    try { await updater.checkForUpdates(); } catch (e) { failed(e); }
     return status;
   }
 
@@ -70,7 +78,7 @@ function createUpdater({ app, log = () => {}, onStatus = () => {} }) {
     return true;
   }
 
-  function stop() { clearInterval(timer); }
+  function stop() { clearInterval(timer); clearTimeout(retry); }
 
   return { start, check, install, stop, status: () => status };
 }
