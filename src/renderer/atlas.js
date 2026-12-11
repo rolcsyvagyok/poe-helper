@@ -26,6 +26,7 @@
    * The tree on a canvas: drag to move, wheel to zoom, hover a passive for what it does.
    * opts: { picked: Set, choices: {id: i}, highlight: () => Set|null, onChoose(id, i),
    *         edit: () => bool (clicks take and remove passives), onChange(nodes), view: {} kept between redraws,
+   *         labels: false (names only in the tip), points: () => count shown (default: the taken passives),
    *         mark: (id) => short label|null (a dashed ring and the label by the passive), note: (id) => line for its tip|null }
    */
   function treeCanvas(T, opts) {
@@ -45,7 +46,7 @@
     let preview = null; // { add: Set } or { remove: Set } for the passive under the mouse while editing
     const picked = () => opts.picked();
     const editing = () => !!opts.edit?.();
-    const points = () => [...picked()].filter((id) => byId.get(id)?.kind !== 'mastery').length;
+    const points = opts.points || (() => [...picked()].filter((id) => byId.get(id)?.kind !== 'mastery').length);
 
     // the links between passives, gateways included, for paths
     const adj = new Map();
@@ -208,7 +209,7 @@
           c.font = `bold ${Math.round(Math.max(40, 12 / view.s))}px system-ui, sans-serif`; c.textAlign = 'left'; c.fillStyle = '#f2e3c4';
           c.fillText(mk, n.x + size + Math.max(30, 10 / view.s), n.y - size);
         }
-        if (n.kind === 'keystone' || (n.kind === 'notable' && on)) {
+        if (opts.labels !== false && (n.kind === 'keystone' || (n.kind === 'notable' && on))) {
           if (view.s > 0.11) {
             c.font = `${Math.round(13 / view.s)}px system-ui, sans-serif`; c.textAlign = 'center';
             c.fillStyle = on ? '#f2e3c4' : '#9aa0ab'; c.fillText(n.name, n.x, n.y + size + 18 / view.s);

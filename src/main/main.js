@@ -877,6 +877,66 @@ function toggleLab(diff = null) {
   labWin.focus();
 }
 
+// ---------------- PoE2 builds: imported from Mobalytics, and sent to Path of Building ----------------
+const Moba = require('../core/poe2/mobalytics');
+
+// a Mobalytics build page, read in a hidden window (the page's own data, as a browser gets it); one request per import
+async function mobalyticsDoc(url) {
+  const win = new BrowserWindow({ show: false, width: 1200, height: 900, webPreferences: { partition: 'mobalytics', contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e, to) => { if (!Moba.buildUrl(to)) e.preventDefault(); });
+  win.webContents.setAudioMuted(true);
+  try {
+    let timer;
+    const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('Mobalytics took too long to answer. Try again.')), 40000); });
+    try { await Promise.race([win.loadURL(url), timeout]); } finally { clearTimeout(timer); }
+    const json = await win.webContents.executeJavaScript(Moba.EXTRACT_JS);
+    if (!json) throw new Error('No build found on that page. Is it a PoE2 build on Mobalytics?');
+    return JSON.parse(json);
+  } finally {
+    if (!win.isDestroyed()) win.destroy();
+  }
+}
+
+const savedBuilds = () => services.settings.get('builds2') || [];
+async function importMobalytics(text) {
+  const url = Moba.buildUrl(text);
+  if (!url) throw new Error('Paste a Mobalytics PoE2 build link, like https://mobalytics.gg/poe-2/builds/…');
+  const build = Moba.fromDoc(await mobalyticsDoc(url), url);
+  await services.tree2Ids(build.className, build.ascendancyName); // a class the tree knows, or a clear error
+  build.importedAt = Date.now();
+  services.settings.set('builds2', [...savedBuilds().filter((b) => b.id !== build.id), build]);
+  log('builds: imported', url, build.bands.length, 'bands');
+  return build;
+}
+
+// the newest passive tree version the user's Path of Building PoE2 knows (from its GameVersions.lua)
+function pobTreeVersion() {
+  if (services.gameNow() !== 'poe2') return null; // the PoE1 folder's versions mean nothing to PoB2
+  const dir = pobState().dir;
+  try {
+    const t = fs.readFileSync(path.join(dir, 'GameVersions.lua'), 'utf8');
+    const list = /treeVersionList\s*=\s*\{([^}]*)\}/.exec(t)?.[1].match(/"([^"]+)"/g);
+    return list ? list[list.length - 1].replace(/"/g, '') : null;
+  } catch { return null; }
+}
+
+/** A build (one shipped with the app, or imported) -> its Path of Building code; send: also save it in PoB's builds folder. */
+async function buildToPob({ id, send } = {}) {
+  const all = [...require('../renderer/builds2').CATEGORIES.flatMap((c) => c.builds), ...savedBuilds()];
+  const build = all.find((b) => b.id === id);
+  if (!build) throw new Error('That build isn\'t there any more.');
+  const C = require('../core/pob-code');
+  // the author's own PoB code when Mobalytics has one, else one made from the guide
+  const code = build.pobCode || C.encode(Moba.toPobXml(build, { ...(await services.tree2Ids(build.className, build.ascendancyName)), treeVersion: pobTreeVersion() }));
+  const out = { code, fromAuthor: !!build.pobCode };
+  if (send) {
+    if (services.settings.get('game') !== 'poe2') throw new Error('Switch to Path of Exile 2 in Settings first: the build goes to Path of Building PoE2.');
+    out.file = (await importBuildCode({ text: code, name: build.name })).file;
+  }
+  return out;
+}
+
 // ---------------- PoE2 campaign guide ----------------
 // Follows the zones you enter in PoE2's Client.txt (read as it grows, once a second) and shows that
 // zone's steps in a small always-on-top window (hotkey) and on the Campaign page. Nothing to tick.
@@ -1130,6 +1190,10 @@ function registerIpc() {
   });
   // Atlas strategies
   handle('atlas:tree', () => services.atlasView());
+  handle('builds:list', () => savedBuilds());
+  handle('builds:import', (text) => importMobalytics(text));
+  handle('builds:remove', (id) => { services.settings.set('builds2', savedBuilds().filter((b) => b.id !== id)); return savedBuilds(); });
+  handle('builds:pob', (o) => buildToPob(o || {}));
   handle('tree2:get', (a) => services.tree2View(String(a?.className || ''), String(a?.ascendancy || '')));
   handle('atlas:list', () => services.atlasList());
   handle('atlas:threads', () => services.atlasThreads());

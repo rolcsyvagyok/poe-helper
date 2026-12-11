@@ -15,7 +15,7 @@ function decode(code) {
   try { xml = zlib.inflateSync(b).toString('utf8'); } catch {
     try { xml = zlib.inflateRawSync(b).toString('utf8'); } catch { throw new Error('That isn\'t a Path of Building code.'); }
   }
-  if (!/<PathOfBuilding\b/.test(xml)) throw new Error('That code doesn\'t hold a Path of Building build.');
+  if (!/<PathOfBuilding2?\b/.test(xml)) throw new Error('That code doesn\'t hold a Path of Building build.');
   return xml;
 }
 

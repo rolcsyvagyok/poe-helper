@@ -5,6 +5,15 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.193 - 2026-12-11
+
+* [Builds] PoE2: the Levelling page is now Builds. Import any PoE2 build from Mobalytics by pasting its link, and send any build to Path of Building (or copy its code). Each level band becomes its own tree and gem set there.
+* [Builds] PoE2: the passive tree shows a slider and a list with the order to take the notables. Point at a gem to see what it does.
+- PoE2: passive names now show only when you point at them, and the ascendancy sits in the middle of the tree.
+- PoE2: the menu has its sections back (Loot, Wealth, Guides, Tools), and Campaign and Builds have their own pictures.
+- Path of Building PoE2 must be up to date for patch 1.0 to open these builds.
+- Fixed: a passive's tooltip could stay on screen after moving the mouse away (also on the Atlas page).
+
 ## 1.0.192 - 2026-12-11
 
 * [Campaign] PoE2: a campaign guide for Acts 1–4. It follows the zones you enter and shows what to do in each one, with the rewards worth getting, in a banner along the top of the game (Alt+G). Click – on the banner to see only what you need.

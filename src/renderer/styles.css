@@ -755,11 +755,22 @@ td > .cj-cell { width: 100%; }
 .lv-sups { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .lv-tag { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; }
 .lv-tag.skill { font-weight: 600; font-size: 13px; }
+.lv-tag.has-tip { cursor: help; }
 .lv-tag.new { border-color: var(--magic); color: var(--magic); font-weight: 600; }
 .lv-tag.gone { border-style: dashed; color: var(--muted); text-decoration: line-through; }
 .lv-trees { display: grid; grid-template-columns: 1fr 260px; gap: 8px; margin: 8px 0; }
 .lv-trees .at-tree { height: 520px; }
-.lv-asc .at-tree { height: 260px; }
+.lv-import { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.lv-import-in { flex: 1 1 320px; max-width: 520px; }
+.lv-build { display: inline-flex; align-items: center; gap: 2px; }
+.lv-builds { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.lv-builds button.on { border-color: var(--accent); color: var(--text); background: var(--raised); }
+.lv-step { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.lv-step input[type=range] { flex: 0 1 320px; }
+.lv-order { margin: 4px 0 0; padding-left: 26px; display: flex; flex-direction: column; gap: 1px; max-height: 500px; overflow: auto; }
+.lv-order button { text-align: left; justify-content: flex-start; padding: 2px 4px; }
+.lv-order li.todo { opacity: 0.6; }
+.lv-order li.now button { font-weight: 700; color: var(--text); outline: 1px solid var(--accent); }
 .lv-setbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 6px; }
 .lv-set { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .lv-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
@@ -1324,7 +1335,7 @@ html[data-ui-theme] .ov-card b { font: 400 15px var(--item); letter-spacing: .02
 .pob-side .pob-itembox, .pob-side .pob-cmpbox { min-width: 0; max-width: none; width: 100%; box-sizing: border-box; }
 
 /* menu groups: Loot, Wealth, Tools */
-.rail .nav-group { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 14px 14px 4px; }
+.rail .nav-group { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 10px 2px 4px; margin: 6px 12px 0; border-top: 1px solid var(--line-soft); }
 html[data-ui-theme] .rail .nav-group { font: 400 12.5px var(--item); text-transform: none; letter-spacing: .06em; color: var(--muted); }
 
 /* price check: Path of Building's comparison */
@@ -2172,6 +2183,7 @@ td.cj-here .cj-cell { box-shadow: 0 0 0 2px #4a90d9; }
 .at-tree { --at-on: #e8b04a; --at-off: #343945; position: relative; height: 560px; border-radius: var(--r-panel); overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #1d2130, #0e1016 75%); border: 1px solid var(--line-soft); }
 .at-tree canvas { width: 100%; height: 100%; display: block; cursor: grab; }
 .at-tree canvas:active { cursor: grabbing; }
+.at-tip[hidden], .at-menu[hidden] { display: none; } /* their display: grid / flex would beat [hidden] */
 .at-zoom { position: absolute; right: 8px; top: 8px; display: flex; gap: 4px; }
 .at-tip { position: absolute; z-index: 3; width: 320px; pointer-events: none; padding: 10px 12px; border-radius: 8px; background: rgba(14, 16, 22, 0.96); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); display: grid; gap: 4px; font-size: 13px; }
 .at-tip-h { display: flex; gap: 4px; align-items: baseline; flex-wrap: wrap; }

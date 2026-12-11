@@ -19,17 +19,23 @@ const data = {
   },
 };
 
-test('tree2: class renames, arcs, ascendancy apart', () => {
-  const { main, asc } = drawData(data, 'Shadow', 'Infiltrator');
+test('tree2: class renames, arcs, ascendancy in the middle', () => {
+  const { main } = drawData(data, 'Shadow', 'Infiltrator');
   assert.strictEqual(main.start, 1);
-  assert.deepStrictEqual(main.nodes.map((n) => n.id), [1, 2, 3]);
+  assert.deepStrictEqual(main.nodes.map((n) => n.id).sort((x, y) => x - y), [1, 2, 3, 10, 11]);
   const n2 = main.nodes.find((n) => n.id === 2);
   assert.strictEqual(n2.name, 'Nimble Hands');
   assert.deepStrictEqual(n2.stats, ['8% increased Skill Speed']);
   assert.ok(main.edges.find((e) => e.a === 2 && e.b === 3).arc, 'same circle: an arc');
   assert.ok(!main.edges.some((e) => e.b === 10), 'no line from the start into the ascendancy');
-  assert.deepStrictEqual(asc.nodes.map((n) => n.id), [10, 11]);
-  assert.strictEqual(asc.start, 10);
+  assert.ok(main.edges.some((e) => e.a === 10 && e.b === 11), 'the ascendancy keeps its own links');
+  assert.strictEqual(main.ascStart, 10);
+  // moved to the middle: its box (900..900, 900..1000) centred on 0,0 and shrunk
+  const a10 = main.nodes.find((n) => n.id === 10);
+  const a11 = main.nodes.find((n) => n.id === 11);
+  assert.ok(a10.asc && a11.asc);
+  assert.strictEqual(a10.x, 0);
+  assert.ok(Math.abs(a10.y + a11.y) < 1e-9 && a11.y > 0 && a11.y < 50);
   assert.throws(() => drawData(data, 'Nobody', ''));
   assert.strictEqual(plain('[Attack] and [A|B]'), 'Attack and B');
 });
