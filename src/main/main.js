@@ -493,6 +493,8 @@ function registerHotkeys({ quiet = false } = {}) {
     tryReg('hotkeyLab', () => toggleLab());
     tryReg('hotkeySnapshot', () => pobSnapshotNotify('hotkey'));
   }
+  // the campaign guide is PoE2's
+  if (s.get('game') === 'poe2') tryReg('hotkeyCampaign', () => toggleCampaign());
   tryReg('hotkeyPobTest', (acc) => pobTestHotkey(acc));
   // one click per press, only while the game is in front (anywhere else the key does nothing)
   const clickKey = (alt) => (acc) => {
@@ -875,6 +877,88 @@ function toggleLab(diff = null) {
   labWin.focus();
 }
 
+// ---------------- PoE2 campaign guide ----------------
+// Follows the zones you enter in PoE2's Client.txt (read as it grows, once a second) and shows that
+// zone's steps in a small always-on-top window (hotkey) and on the Campaign page. Nothing to tick.
+const campaign2 = require('../core/poe2/campaign');
+let campWin = null;
+let campTail = null;
+function campaignLogPath() {
+  const own = services.settings.get('clientLogPath2');
+  if (own) return own;
+  const pf = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+  return [path.join(pf, 'Grinding Gear Games', 'Path of Exile 2', 'logs', 'Client.txt'), path.join(pf, 'Steam', 'steamapps', 'common', 'Path of Exile 2', 'logs', 'Client.txt')]
+    .find((f) => fs.existsSync(f)) || '';
+}
+// where you are: at = your position in the route, here = the zone you are in (a town or side zone may not move you)
+function campaignWhere() {
+  const st = services.settings.get('campaign2') || {};
+  return { at: Math.min(st.at ?? 0, campaign2.ZONES.length - 1), here: st.here || '', file: campaignLogPath(), following: !!campTail, opacity: services.settings.get('campaignOpacity') || 1 };
+}
+function campaignSave(patch) {
+  services.settings.set('campaign2', { ...(services.settings.get('campaign2') || {}), ...patch });
+  const s = campaignWhere();
+  for (const w of [campWin, mainWin]) if (w && !w.isDestroyed()) w.webContents.send('campaign:changed', s);
+  return s;
+}
+function campaignEntered(name) {
+  const st = services.settings.get('campaign2') || {};
+  const i = campaign2.findZone(name, st.at ?? 0);
+  campaignSave(i < 0 ? { here: name } : { at: i, here: name });
+}
+function applyCampaignTail() {
+  if (campTail) { fs.unwatchFile(campTail.file, campTail.tick); campTail = null; }
+  const file = services.settings.get('game') === 'poe2' ? campaignLogPath() : '';
+  if (!file) return;
+  let pos;
+  try { pos = fs.statSync(file).size; } catch { return; }
+  let rest = '';
+  const tick = (cur) => {
+    if (cur.size < pos) { pos = 0; rest = ''; } // the game started a new file
+    if (cur.size === pos) return;
+    const len = Math.min(cur.size - pos, 1 << 20); // more than 1 MB at once: only the newest part matters
+    const skipped = cur.size - pos > len;
+    const buf = Buffer.alloc(len);
+    let fd;
+    try { fd = fs.openSync(file, 'r'); fs.readSync(fd, buf, 0, len, cur.size - len); } catch { return; } finally { if (fd !== undefined) fs.closeSync(fd); }
+    pos = cur.size;
+    const lines = ((skipped ? '' : rest) + buf.toString('utf8')).split(/\r?\n/);
+    rest = lines.pop();
+    let last = null;
+    for (const l of lines) last = campaign2.zoneFromLine(l) || last;
+    if (last) campaignEntered(last);
+  };
+  fs.watchFile(file, { interval: 1000 }, tick);
+  campTail = { file, tick };
+}
+function createCampaignWin() {
+  const b = services.settings.get('campaignOverlayBounds');
+  const area = screen.getPrimaryDisplay().workArea;
+  campWin = new BrowserWindow({
+    width: b?.width || 380, height: b?.height || 320,
+    x: b?.x ?? area.x + area.width - 400, y: b?.y ?? area.y + 120,
+    minWidth: 260, minHeight: 160,
+    frame: false, transparent: false, backgroundColor: '#16181d', resizable: true, skipTaskbar: true, alwaysOnTop: true, show: false, hasShadow: true,
+    title: 'Campaign guide',
+    webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  campWin.setAlwaysOnTop(true, 'screen-saver');
+  campWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  campWin.setOpacity(Math.min(1, Math.max(0.3, Number(services.settings.get('campaignOpacity')) || 1)));
+  campWin.loadFile(path.join(__dirname, '..', 'renderer', 'campaign.html'));
+  let t = null;
+  const save = () => { clearTimeout(t); t = setTimeout(() => { if (campWin && !campWin.isDestroyed()) services.settings.set('campaignOverlayBounds', campWin.getBounds()); }, 400); };
+  campWin.on('move', save);
+  campWin.on('resize', save);
+  campWin.on('closed', () => { campWin = null; });
+}
+/** Hotkey: shown -> hide; hidden -> show, without taking the game's keyboard focus. */
+function toggleCampaign(force = false) {
+  if (!campWin || campWin.isDestroyed()) createCampaignWin();
+  if (!force && campWin.isVisible()) { campWin.hide(); return; }
+  campWin.showInactive();
+}
+
 let loginWin = null;
 function loginForSession() {
   if (loginWin && !loginWin.isDestroyed()) { loginWin.focus(); return Promise.resolve({ pending: true }); }
@@ -981,12 +1065,13 @@ function registerIpc() {
     if ('baseFilter' in clean && clean.baseFilter && clean.baseFilter !== s.get('baseFilter')) services.switchFilterProfile(s.get('baseFilter'), clean.baseFilter);
     s.patch(clean);
     services.applySettings();
-    if (gameSwitched || 'hotkeyPrice' in clean || 'hotkeyLab' in clean || 'hotkeySnapshot' in clean || 'hotkeyPobTest' in clean || 'hotkeyAltClick' in clean || 'hotkeyClick' in clean || 'pobCompareOn' in clean || 'chatMacros' in clean || 'chatMacrosOn' in clean) { hotkeysPaused = false; registerHotkeys(); }
+    if (gameSwitched || 'hotkeyPrice' in clean || 'hotkeyLab' in clean || 'hotkeyCampaign' in clean || 'hotkeySnapshot' in clean || 'hotkeyPobTest' in clean || 'hotkeyAltClick' in clean || 'hotkeyClick' in clean || 'pobCompareOn' in clean || 'chatMacros' in clean || 'chatMacrosOn' in clean) { hotkeysPaused = false; registerHotkeys(); }
     if ('clipboardMode' in clean) startClipboardWatcher();
     if ('game' in clean) { const name = clean.game === 'poe2' ? 'PoE2 Helper' : 'PoE1 Helper'; try { mainWin?.setTitle(name); tray?.setToolTip(name); } catch { /* no window */ } }
     if ('uiTheme' in clean || gameSwitched) for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('uiTheme:changed', s.get('uiTheme')); } catch { /* closed */ } }
     if ('startWithWindows' in clean) applyLoginItem();
     if ('autoSnapshotMin' in clean || 'clientLogPath' in clean) applyAutoSnapshot();
+    if (gameSwitched || 'clientLogPath2' in clean) applyCampaignTail();
     if (gameSwitched || 'baseFilter' in clean || 'filterDir' in clean || 'autoWatchFilter' in clean || 'hideFractured' in clean || 'hideSynthesised' in clean) {
       applyFilterWatch();
       if (services.filters.basePath()) { try { services.filters.write(); } catch (e) { log('write after choosing filter', e.message); } }
@@ -1738,6 +1823,12 @@ function registerIpc() {
   handle('lab:get', (a) => services.labLayout(a || {}));
   handle('lab:show', (diff) => { toggleLab(services.LAB_DIFFS.some((d) => d.id === diff) ? diff : services.settings.get('labLast') || 'uber'); return true; });
   handle('lab:hide', () => { labWin?.hide(); return true; });
+  handle('campaign:get', () => ({ ...campaignWhere(), zones: campaign2.ZONES, source: campaign2.SOURCE }));
+  handle('campaign:goto', (i) => { const n = Number(i); if (!(n >= 0 && n < campaign2.ZONES.length)) throw new Error('No such zone'); return campaignSave({ at: n }); });
+  handle('campaign:reset', () => campaignSave({ at: 0, here: '' }));
+  handle('campaign:show', () => { toggleCampaign(true); return true; });
+  handle('campaign:hide', () => { campWin?.hide(); return true; });
+  handle('campaign:opacity', (v) => { const o = Math.min(1, Math.max(0.3, Number(v) || 1)); services.settings.set('campaignOpacity', o); campWin?.setOpacity(o); return o; });
   handle('lab:favorite', (diff) => { const v = services.LAB_DIFFS.some((d) => d.id === diff) ? diff : null; services.settings.set('labFavorite', v); return v; });
   handle('lab:opacity', (v) => { const o = Math.min(1, Math.max(0.3, Number(v) || 1)); services.settings.set('labOpacity', o); labWin?.setOpacity(o); return o; });
   // the price check's App button: show the app, and the item's tier in the Loot filter when it has one
@@ -2128,6 +2219,7 @@ app.whenReady().then(async () => {
   startClipboardWatcher();
   applyPobClipboard();
   applyAutoSnapshot();
+  applyCampaignTail();
   applyFilterWatch();
   applyAutoTier();
   startTradeWatch();

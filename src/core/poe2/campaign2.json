@@ -1,0 +1,2573 @@
+{
+ "source": "PoE2 leveling guide by domistae, https://github.com/domistae/poe2-leveling (MIT License, Copyright (c) 2026 domistae)",
+ "builtAt": "2026-12-11",
+ "zones": [
+  {
+   "act": 1,
+   "zone": "Riverbank",
+   "lvl": "1",
+   "steps": [
+    {
+     "t": "Talk to Wounded Man, equip starter weapon"
+    },
+    {
+     "t": "Loot Large Chests, equip items + skills"
+    },
+    {
+     "t": "Kill The Bloated Miller"
+    },
+    {
+     "t": "Enter Clearfell Encampment behind boss"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 1,
+   "zone": "Clearfell Encampment",
+   "lvl": "2",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Renly",
+     "rewards": [
+      {
+       "t": "Skill Gem Lv1",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter Clearfell"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 1,
+   "zone": "Clearfell",
+   "lvl": "2–3",
+   "steps": [
+    {
+     "t": "Kill Beira of the Rotten Pack (north)",
+     "rewards": [
+      {
+       "t": "+10% Cold Res",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Mud Burrow → The Devourer",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Skill Gem Lv2",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Abandoned Stash (inside the Mysterious Campsite)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Skill Gem Lv1",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter The Grelwood"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "A waypoint sits right next to Mud Burrow; the bridge onward leads to The Grelwood"
+    },
+    {
+     "kind": "tip",
+     "t": "After the kill, talk to Renly in town for a Support Gem Lv1"
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "The Grelwood",
+   "lvl": "3–5",
+   "steps": [
+    {
+     "t": "Find/summon/talk Una"
+    },
+    {
+     "t": "Take waypoint"
+    },
+    {
+     "t": "Enter Grim Tangle → take WP → return"
+    },
+    {
+     "t": "Enter The Red Vale → take WP → return"
+    },
+    {
+     "t": "Kill Gerung, the Brambleghast",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Skill Gem Lv2",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Hut with Cauldron (medium life + mana flasks) → Areagne",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Support Gem Lv1",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter The Red Vale"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Glowing roots. Magical roots with a subtle glow thread through the Grelwood and all lead the same way — toward the Tree of Souls. Separately, follow the river upstream and it always brings you to the Red Vale entrance."
+    },
+    {
+     "kind": "tip",
+     "t": "Areagne is the hardest early fight — frost bomb chills her, makes it manageable"
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "The Red Vale",
+   "lvl": "5–6",
+   "steps": [
+    {
+     "t": "Find 3 Obelisks of Rust, loot Runed Girdle each"
+    },
+    {
+     "t": "The Rust King spawns on last obelisk",
+     "rewards": [
+      {
+       "t": "Skill Gem Lv3",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Kite mobs under his feet for AoE damage uptime"
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "Clearfell Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Renly, get Runed Spikes"
+    },
+    {
+     "t": "TP to Grelwood"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 1,
+   "zone": "The Grelwood",
+   "steps": [
+    {
+     "t": "Activate 3 Runic Seals"
+    },
+    {
+     "t": "Talk to Una"
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 1,
+   "zone": "Clearfell Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Una"
+    },
+    {
+     "t": "TP to Grim Tangle"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 1,
+   "zone": "Grim Tangle",
+   "lvl": "6",
+   "steps": [
+    {
+     "t": "Kill Ervig, the Rotted Druid",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Support Gem",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter Cemetery of the Eternals"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Mushrooms and caskets. Clusters of mushrooms on the ground mean the Grim Tangle entrance is nearby — follow them toward the Druid. A separate trail of caskets runs toward the Cemetery of the Eternals. The two diverge, so pick the trail matching your objective."
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "Cemetery of the Eternals",
+   "lvl": "6–9",
+   "steps": [
+    {
+     "t": "Talk to Lachlann the Lost"
+    },
+    {
+     "t": "Ancient Ruins (sarcophagus near checkpoint)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Iron or Lazuli Ring",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Mausoleum of the Praetor → Draven → Draven's Memorial Key Piece, TP back"
+    },
+    {
+     "t": "Mausoleum of the Praetor — Forgotten Riches hidden cache",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Support Gem 1",
+       "kind": "gem"
+      },
+      {
+       "t": "Loot",
+       "kind": "optional"
+      },
+      {
+       "t": "Gold",
+       "kind": "craft"
+      }
+     ]
+    },
+    {
+     "t": "Tomb of the Consort → Asinia → Asinia's Memorial Key Piece, TP back"
+    },
+    {
+     "t": "Haunted Treasure secret",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Support Gem Lv1",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Open Memorial Gate next to Lachlann"
+    },
+    {
+     "t": "Kill Lachlann, loot Ring",
+     "rewards": [
+      {
+       "t": "Skill Gem Lv3",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Exit to Hunting Grounds — take Waypoint",
+     "rewards": [
+      {
+       "t": "WP",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "TP to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Lit pillar switch. The Forgotten Riches cache sits behind a large sarcophagus near a checkpoint. The hidden switch is on a nearby pillar and lights up as you approach it — that glow is the tell. Pure loot (gold + rare chests, no guaranteed item), and it is repeatable by resetting the zone from the waypoint."
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "Clearfell Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Finn, Una, The Hooded One"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "The Hooded One revives upon return — Identify is now available"
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "Hunting Grounds",
+   "lvl": "10",
+   "steps": [
+    {
+     "t": "Talk to Delwyn — starts the wisp mechanic only",
+     "opt": true
+    },
+    {
+     "t": "Kill The Crowbell",
+     "rewards": [
+      {
+       "t": "+2 Skill Points",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Enter Freythorn → take WP → return"
+    },
+    {
+     "t": "Enter Ogham Farmlands → take WP → return"
+    },
+    {
+     "t": "Small ritual event (not near the start of the zone) — do this one, it spawns the locust trail",
+     "rewards": [
+      {
+       "t": "Support Gem Lv1",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "TP to Freythorn"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Locust trail. Completing this zone's small ritual encounter spawns a trail of locusts running straight to the Freythorn entrance. Ritual chains always point to the next-closest one — the same trick carries into endgame rituals."
+    },
+    {
+     "kind": "cue",
+     "t": "Blood trails + signpost. Crowbells peck at dead livestock and leave blood trails leading directly to the boss — a \"farm-to-table\" path straight to The Crowbell. A signpost on the road points the way onward to Ogham Farmlands — the Farmlands come first, the Village is the zone after."
+    },
+    {
+     "kind": "warn",
+     "t": "Watch slam attacks — can one-shot. Boss flees at low HP, kite carefully"
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "Freythorn",
+   "lvl": "11–12",
+   "steps": [
+    {
+     "t": "Activate 3 small Ritual Altars"
+    },
+    {
+     "t": "Big Ritual Altar → kill The King in the Mists",
+     "rewards": [
+      {
+       "t": "+30 Spirit",
+       "kind": "stat"
+      },
+      {
+       "t": "Spirit Gem Lv4 (Persistent Buff)",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Ominous Altars → cleanse, then claim a Charm from Finn in town",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Ruby/Sapphire/Topaz Charm",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "TP to Ogham Farmlands"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Smoke tendrils. The big central altar trails smoke that reaches out toward each of the three small Ritual Altars — follow a tendril and it leads you straight to one. No need to sweep the zone."
+    },
+    {
+     "kind": "tip",
+     "t": "Aoife spawns in this fight (Druid class only?) and drops a spirit gem"
+    },
+    {
+     "kind": "warn",
+     "t": "Phase 2: dodge totem summons + curses (stand still vs keep moving differ)"
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "Ogham Farmlands",
+   "lvl": "12",
+   "steps": [
+    {
+     "t": "Una's Lute Box in house near checkpoint → Una's Lute",
+     "rewards": [
+      {
+       "t": "+2 Skill Points",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Rare dogs in crop circle",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Skill Gem Lv4",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter Ogham Village"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Deliver to Una in town for the reward"
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "Ogham Village",
+   "lvl": "12–13",
+   "steps": [
+    {
+     "t": "(1st char) Smithing Tools in house",
+     "rewards": [
+      {
+       "t": "Salvage Bench",
+       "kind": "craft"
+      }
+     ]
+    },
+    {
+     "t": "Blacksmith's Chest same house",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Blank Rune + Artificer's Orb",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Kill The Executioner",
+     "rewards": [
+      {
+       "t": "Support Gem Lv1",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Upstairs → Lever → talk to Leitis"
+    },
+    {
+     "t": "Enter The Manor Ramparts"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Cobble road. Follow the paved cobble road through the village — it runs straight to the smithing house. Stay on the stone rather than cutting between buildings and you land on the Smithing Tools and the Blacksmith's Chest without searching."
+    },
+    {
+     "kind": "tip",
+     "t": "Fight is mostly in the north of the village"
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "The Manor Ramparts",
+   "lvl": "13",
+   "steps": [
+    {
+     "t": "Gallows secret (rope on hanging man, near checkpoint)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Support Gem Lv1",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter Ogham Manor"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Confirm Lvl 10 flask + Lvl 11 chest piece before entering Manor — much safer"
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "Ogham Manor",
+   "lvl": "13–14",
+   "steps": [
+    {
+     "t": "Kill Candlemass (1st floor)",
+     "rewards": [
+      {
+       "t": "+20 Max Life",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Downstairs → kill Geonor (Act Boss)"
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Usually after the first walkway (when you first see the Count), sometimes earlier — drops Essence + double-res belt"
+    },
+    {
+     "kind": "tip",
+     "t": "Manor descent: take each floor heading the opposite direction from the floor above — retrace how you crossed the walkway"
+    },
+    {
+     "kind": "warn",
+     "t": "Phase 2: dodge roll under his sword. Frost bomb at start of Phase 2 chills him"
+    }
+   ]
+  },
+  {
+   "act": 1,
+   "zone": "Clearfell Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to all NPCs"
+    },
+    {
+     "t": "Talk to The Hooded One → \"Follow the Beast's Trail\""
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Act I Complete — proceed to Act II"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "Vastiri Outskirts",
+   "lvl": "14–15",
+   "steps": [
+    {
+     "t": "Talk to The Hooded One"
+    },
+    {
+     "t": "Kill Rathbreaker"
+    },
+    {
+     "t": "TP back to start of zone"
+    },
+    {
+     "t": "Talk to Zarka",
+     "rewards": [
+      {
+       "t": "Uncut Skill Gem Lv5",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter The Ardura Caravan"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "The Ardura Caravan",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Hooded One + Sekhema Asala (×2)"
+    },
+    {
+     "t": "Use Desert Map → travel to Halani Gates"
+    },
+    {
+     "t": "Enter Halani Gates → talk to Sekhema Asala"
+    },
+    {
+     "t": "Back to Caravan → talk to Sekhema Asala"
+    },
+    {
+     "t": "Travel to Mawdun Quarry"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "Mawdun Quarry",
+   "lvl": "15",
+   "steps": [
+    {
+     "t": "Faridun War Cache near checkpoint",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Artificer's Orb",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Enter Mawdun Mine (follow checkpoints)"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "Mawdun Mine",
+   "lvl": "16",
+   "steps": [
+    {
+     "t": "Kill Rudja",
+     "rewards": [
+      {
+       "t": "Uncut Skill Gem Lv6",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Talk to Risu in cage"
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Railroad tracks. Follow the railroad tracks through the mine. At each intersection take the turnout that connects the tracks — staying on connected rail keeps you on the critical path and skips the dead ends."
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Ardura Caravan",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Risu + Sekhema Asala"
+    },
+    {
+     "t": "Travel to Traitor's Passage"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "Traitor's Passage",
+   "lvl": "17",
+   "steps": [
+    {
+     "t": "Interact with Ancient Seal door + Runic Seals"
+    },
+    {
+     "t": "Kill Balbala, the Traitor",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Djinn Barya",
+       "kind": "asc"
+      },
+      {
+       "t": "Uncut Skill Gem Lv6",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Bell Chest in dead end",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Random loot",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Enter The Halani Gates (stairs up)"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Maraketh parchment. The passage now always generates with one guaranteed intersection. The branch strung with parchment — the paper the Maraketh use to bind djinns — leads to Balbala. The other branch is the exit. You cannot miss the split."
+    },
+    {
+     "kind": "tip",
+     "t": "Most builds skip — get backup Barya from Deshar vultures (less mobile fight, better XP at Lvl 28)"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Halani Gates",
+   "lvl": "18",
+   "steps": [
+    {
+     "t": "Summon Asala to open gates"
+    },
+    {
+     "t": "Kill Jamanra (first encounter)"
+    },
+    {
+     "t": "Stairs down, search checkpoint"
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "If Asala lags behind on terra-cotta soldiers, reset checkpoint — she'll snap to you"
+    },
+    {
+     "kind": "tip",
+     "t": "Push forward to the command tents for loot before opening the gates"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Ardura Caravan",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Shambrin, Zarka, Sekhema Asala"
+    },
+    {
+     "t": "Travel to Trial of Sekhemas → take WP",
+     "rewards": [
+      {
+       "t": "Run later at Lvl 28",
+       "kind": "asc"
+      }
+     ]
+    },
+    {
+     "t": "TP back → travel to Mastodon Badlands"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "Mastodon Badlands",
+   "lvl": "19–20",
+   "steps": [
+    {
+     "t": "Shrine of Bones (Effigy) near checkpoint",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Support Gem Lv2",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter The Bone Pits"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Cracks in the ground. To find the Lightless Passage and track down the abyssal here, look for cracks in the ground — follow them and they lead straight to the lair, letting you find and unlock the Well of Souls."
+    },
+    {
+     "kind": "tip",
+     "t": "Run this BEFORE Keth — pushes Keth's level up so Kabala drops Lvl 7 gem"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Bone Pits",
+   "lvl": "20–21",
+   "steps": [
+    {
+     "t": "Kill hyenas until Sun Clan Relic drops"
+    },
+    {
+     "t": "Kill Iktab & Ekbab → loot Mastodon Tusks"
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Loot the Effigy at the checkpoint on your way through"
+    },
+    {
+     "kind": "tip",
+     "t": "Tall hyenas (Goliaths) have higher drop chance. Save for Valley of the Titans altar"
+    },
+    {
+     "kind": "tip",
+     "t": "Preserved Witness (Abyss objective): a target you survive/escort through a gauntlet for high-tier loot. Tends to spawn in the Lightless Passage / Well of Souls alongside mini-bosses like the Desiccated Lich — optional, build-dependent"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Ardura Caravan",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Zarka"
+    },
+    {
+     "t": "Travel to Keth"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "Keth",
+   "lvl": "22",
+   "steps": [
+    {
+     "t": "Kill snakes until Kabala Clan Relic drops"
+    },
+    {
+     "t": "Abandoned Prayer (down the stairs)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Magic Amulet",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Kill Kabala, Constrictor Queen (the Venom Pit)",
+     "rewards": [
+      {
+       "t": "+2 Skill Points",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Enter The Lost City"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Drops Lvl 7 skill gem because Mastodon was done first — useful for all classes"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Lost City",
+   "lvl": "23",
+   "steps": [
+    {
+     "t": "Kill Ninth Treasure of Keth (the Galleria)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Jewel",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Golden Tomb",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Spirit Gem Lv7",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter Buried Shrines"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "Buried Shrines",
+   "lvl": "23",
+   "steps": [
+    {
+     "t": "Guarded sarcophagus",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Support Gem (Lesser Jeweller's Orb)",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Choose Offering (fire/water/lightning)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Resist Ring",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Enter The Heart of Keth"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "The Heart of Keth",
+   "lvl": "24",
+   "steps": [
+    {
+     "t": "Kill Azarian"
+    },
+    {
+     "t": "Talk Water Goddess (Halani) → Everburning Cinders → ignite Goddess",
+     "rewards": [
+      {
+       "t": "Essence of Water",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Descend through the Vestibule (crumbling floors, acid-bursting hydrozoids) to the Halani Shrine at the bottom — that is where Azarian waits"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Ardura Caravan",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Zarka"
+    },
+    {
+     "t": "Travel to Valley of the Titans"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "Valley of the Titans",
+   "lvl": "25",
+   "steps": [
+    {
+     "t": "Find 3 Ancient Seals (perimeter)"
+    },
+    {
+     "t": "Find Medallion (Relic Altar), place both relics",
+     "rewards": [
+      {
+       "t": "+1 Charm Slot + choose buff",
+       "kind": "choice"
+      }
+     ]
+    },
+    {
+     "t": "Enter The Titan Grotto"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Titan heads. The giant buried titan heads are visible from the moment you enter. Each has an entrance nearby leading to a short linear canyon with a seal at the end and a portal back — so the whole zone's layout reads at a glance instead of being explored blind."
+    },
+    {
+     "kind": "tip",
+     "t": "The Relic Altar sits on a side path off one of the routes to the Ancient Seals"
+    },
+    {
+     "kind": "tip",
+     "t": "Grants +1 Charm Slot plus your choice of 30% increased Charm Charges gained OR 30% increased Charm Effect Duration (changeable later)"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Titan Grotto",
+   "lvl": "25–26",
+   "steps": [
+    {
+     "t": "Kill Zalmarath, the Colossus → loot Flame Ruby"
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "The Ardura Caravan",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Zarka + Sekhema Asala"
+    },
+    {
+     "t": "Travel to Traitor's Passage (don't enter)"
+    },
+    {
+     "t": "Sound Horn at top of caravan"
+    },
+    {
+     "t": "Talk to Sekhema Asala"
+    },
+    {
+     "t": "Travel to Deshar"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 2,
+   "zone": "Deshar",
+   "lvl": "26–27",
+   "steps": [
+    {
+     "t": "Find/loot Fallen Dekhara near tower",
+     "rewards": [
+      {
+       "t": "+2 Skill Points",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Kill 2 Vultures on side area",
+     "rewards": [
+      {
+       "t": "Backup Djinn Barya (Lvl 28)",
+       "kind": "asc"
+      }
+     ]
+    },
+    {
+     "t": "The Unremembered (skeleton) near checkpoint",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Artificer's Orb",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Enter Path of Mourning"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Letter from Lihl Lima → deliver to Shambrin in town"
+    },
+    {
+     "kind": "tip",
+     "t": "This is the easy ascend path — much simpler than Balbala for all classes"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "Path of Mourning",
+   "lvl": "27",
+   "steps": [
+    {
+     "t": "Shifting Vases / Hushed Urn encounter",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "4 rares + Support Gem Lv2",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Enter The Spires of Deshar"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Trust the overworld map for direction — exit is straightforward"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Spires of Deshar",
+   "lvl": "27",
+   "steps": [
+    {
+     "t": "Interact with Sisters of Garukhan shrine",
+     "rewards": [
+      {
+       "t": "+10% Lightning Res",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Kill Tor Gul"
+    },
+    {
+     "t": "TP back to town → speak with Sekhema Asala (×2)"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "warn",
+     "t": "One of the hardest fights in Act II — cap lightning res, watch defiler attacks"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "Trial of the Sekhemas",
+   "lvl": "28",
+   "steps": [
+    {
+     "t": "On entry, manually pick the Lvl 28 Djinn Barya (Deshar vultures) — not the default Lvl 22 Balbala one"
+    },
+    {
+     "t": "Set relic affinity to keep your inventory clean"
+    },
+    {
+     "t": "Room priority: Ritual > Chalice > Hourglass > Gauntlet"
+    },
+    {
+     "t": "Complete the trial →",
+     "rewards": [
+      {
+       "t": "1st Ascendancy",
+       "kind": "asc"
+      }
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Hourglass: kill rares to chunk the timer · Chalice: points to rare locations"
+    },
+    {
+     "kind": "tip",
+     "t": "Smith of Kitava (Warrior): stash a white chest piece first — ascending locks you out of magic/rare chests"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Dreadnought",
+   "lvl": "28–29",
+   "steps": [
+    {
+     "t": "Travel to The Dreadnought"
+    },
+    {
+     "t": "Kill Jamanra, the Abomination (Act Boss)"
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Already starts armor-broken. ~55k phys damage = stuns him before lightning fence phase"
+    }
+   ]
+  },
+  {
+   "act": 2,
+   "zone": "The Ardura Caravan",
+   "town": true,
+   "steps": [
+    {
+     "t": "Exit caravan (top left) → talk Hooded One → wait animation"
+    },
+    {
+     "t": "Back → talk Sekhema Asala → \"Travel to the Sandswept Marsh\""
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Act II Complete — proceed to Act III"
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Sandswept Marsh",
+   "lvl": "30",
+   "steps": [
+    {
+     "t": "Talk to The Hooded One"
+    },
+    {
+     "t": "Kill Rootdredge",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Skill Gem Lv9",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Basket at Orok Campsite",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Lesser Jeweller's Orb",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Hanging tree corpse",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Magic Ring",
+       "kind": "optional"
+      },
+      {
+       "t": "Skill Gem Lv9",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter Ziggurat Encampment"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 3,
+   "zone": "Ziggurat Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk Alva, Oswald, The Hooded One"
+    },
+    {
+     "t": "Lvl 30 flask upgrade from the town vendor (Servi) — increased recovery + charges"
+    },
+    {
+     "t": "Enter Jungle Ruins (top exit)"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 3,
+   "zone": "Jungle Ruins",
+   "lvl": "30–31",
+   "steps": [
+    {
+     "t": "Kill Mighty Silverfist",
+     "rewards": [
+      {
+       "t": "+2 Skill Points",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Jungle Grave (ravaged corpse) → Servi gives",
+     "rewards": [
+      {
+       "t": "Rare Belt (choice)",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Troubled Camp (Gwendolyn Albright)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Guaranteed Rare Gloves",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Find WP near Venom Crypts → Enter The Venom Crypts"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "cue",
+     "t": "Explorer camps. The jungle's explorer camps are no longer just vendors. Talk to the explorers — they point you toward the next area, and the destination is revealed on your minimap. Cuts most of the wandering out of the act."
+    },
+    {
+     "kind": "warn",
+     "t": "Dodge slam SIDEWAYS (not backwards) — wave travels in attack direction"
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "The Venom Crypts",
+   "steps": [
+    {
+     "t": "Sarcophagus event",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Guaranteed Lv3 Support",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Find corpse → loot Orok Poison → head to the safe zone A Reprieve"
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 3,
+   "zone": "Ziggurat Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Hand Orok Poison to Servi",
+     "rewards": [
+      {
+       "t": "PERMANENT CHOICE",
+       "kind": "perm"
+      },
+      {
+       "t": "Artificer's Orb",
+       "kind": "craft"
+      }
+     ]
+    },
+    {
+     "t": "Head to the Infested Barrens (via the Jungle Ruins for now)"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "warn",
+     "t": "PERMANENT — cannot change later!• +25% Stun Threshold (popular — logout cures bleeds/freeze)• +30% Elemental Ailment Threshold (good if tree lacks it)• +25% Mana Regeneration (rarely picked)"
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Infested Barrens",
+   "lvl": "31–32",
+   "steps": [
+    {
+     "t": "Find/talk Alva, take WP near her"
+    },
+    {
+     "t": "Troubled Camp (Sebastian Carroway)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Guaranteed Rare Boots",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Enter Chimeral Wetlands"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 3,
+   "zone": "Chimeral Wetlands",
+   "lvl": "32–33",
+   "steps": [
+    {
+     "t": "Ravaged Camp → Lost Temple Logbook (reveals the Temple of Chaos) + gold chest",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Guaranteed Rare Armour",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Toxic Bloom point of interest (Noxious Behemoth)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Magic Amulet",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "League mech",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Skill Gem Lv9",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter Temple of Chaos → take WP → return",
+     "rewards": [
+      {
+       "t": "2nd Ascendancy",
+       "kind": "asc"
+      }
+     ]
+    },
+    {
+     "t": "Kill Xyclucian, the Chimera → loot Inscribed Ultimatum"
+    },
+    {
+     "t": "Enter Jiquani's Machinarium behind boss"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 3,
+   "zone": "Trial of Chaos",
+   "lvl": "33+",
+   "steps": [
+    {
+     "t": "Use Inscribed Ultimatum at trial entrance"
+    },
+    {
+     "t": "Pick favorable mods (avoid lightning runes if low Lightning Res)"
+    },
+    {
+     "t": "Complete trial →",
+     "rewards": [
+      {
+       "t": "2nd Ascendancy",
+       "kind": "asc"
+      }
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Soul Core skip: dodge roll between slam & twist of placement animation — duplicates core into all sockets"
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Jiquani's Machinarium",
+   "lvl": "33",
+   "steps": [
+    {
+     "t": "Summon/talk Alva"
+    },
+    {
+     "t": "Loot Small Soul Core → use on Stone Altar next to Alva"
+    },
+    {
+     "t": "Loot the remaining Small Soul Cores (4 total) — 1 opens Jiquani's Sanctum, 2 for the optional Blackjaw door or a secret loot room"
+    },
+    {
+     "t": "Open the Blackjaw door → kill Blackjaw, the Remnant → use Flame Core",
+     "rewards": [
+      {
+       "t": "+10% Fire Res",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Open another door → enter Jiquani's Sanctum"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Layout = squared U-shape, generators at opposite tips"
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Jiquani's Sanctum",
+   "lvl": "33–34",
+   "steps": [
+    {
+     "t": "Summon/talk Alva"
+    },
+    {
+     "t": "Loot 2 Medium Soul Cores, place in Generators"
+    },
+    {
+     "t": "Back to start → click Large Soul Core → kill Zicoatl, Warden of the Core → loot core"
+    },
+    {
+     "t": "TP to the Jungle Ruins"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Paquate's Mechanism (corruption altar) sits in the Sanctum — Vaal-orb-style item corruption while you clear."
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Jungle Ruins",
+   "steps": [
+    {
+     "t": "Use the Large Soul Core on the Stone Altar → resurfaces the Matlan Waterways entrance"
+    },
+    {
+     "t": "Enter The Matlan Waterways"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 3,
+   "zone": "The Matlan Waterways",
+   "lvl": "35",
+   "steps": [
+    {
+     "t": "Narag's Hut → kill Narag of the Vile Word",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Rare Weapon",
+       "kind": "stat"
+      },
+      {
+       "t": "Blacksmith's Whetstone",
+       "kind": "craft"
+      }
+     ]
+    },
+    {
+     "t": "Walk over pressure pads (6–8 per layout) — auto-activate on contact"
+    },
+    {
+     "t": "Proceed to end of zone — final section is now pre-drained"
+    },
+    {
+     "t": "Ravaged Corpse at the Azak Bog entrance → summon Servi",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Unidentified Rare Belt",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "Take the Azak Bog side entrance (off the Waterways)"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Servi appears here at the entrance only — she is not inside Azak Bog."
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Azak Bog",
+   "lvl": "33–34",
+   "steps": [
+    {
+     "t": "Flameskin rituals",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Ignagduk's Harvest (Fire Res + Rarity)",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Kill Ignagduk, the Bog Witch → use Gemrot Skull",
+     "rewards": [
+      {
+       "t": "+30 Spirit",
+       "kind": "stat"
+      },
+      {
+       "t": "Uncut Spirit Gem Lv10",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Return Ignagduk's Ghastly Spear to Servi in town",
+     "rewards": [
+      {
+       "t": "Charm (choice of 3)",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Boss arena always top-right; rotation depends on entrance side. Reset farm magic packs around fire shrine for XP"
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Ziggurat Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Downstairs → talk Alva"
+    },
+    {
+     "t": "Enter The Drowned City (bottom exit)"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 3,
+   "zone": "The Drowned City",
+   "lvl": "35–36",
+   "steps": [
+    {
+     "t": "Find Apex of Filth → take WP → return"
+    },
+    {
+     "t": "Find The Molten Vault → take WP → return"
+    },
+    {
+     "t": "Drowned Quarters — hidden rooms/doors with rare monsters, gold & chests",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Rune drops",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "TP to The Molten Vault (1st char) or town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Layout is fixed and mirrors Utzaal — the post-bridge chokepoint here is where Viper later ambushes in Utzaal."
+    },
+    {
+     "kind": "warn",
+     "t": "A Crawler swarm ambushes a chokepoint just after a bridge-with-checkpoint — has loot. Drowning orbs (teal) cut vision and kill if you linger; keep moving."
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "The Molten Vault",
+   "lvl": "36",
+   "steps": [
+    {
+     "t": "(1st char) Kill Mektul, the Forgemaster",
+     "rewards": [
+      {
+       "t": "Reforging Bench",
+       "kind": "craft"
+      },
+      {
+       "t": "Uncut Skill Gem Lv10",
+       "kind": "gem"
+      },
+      {
+       "t": "Artificer's Orb",
+       "kind": "craft"
+      }
+     ]
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Return Hammer of Kamasa to Oswald in town to unlock the bench. Skip on alt characters"
+    },
+    {
+     "kind": "warn",
+     "t": "Mektul has a ~4-minute molten-flood timer — overlevel and bring Fire Res."
+    },
+    {
+     "kind": "tip",
+     "t": "(Opt) Frost Cores → Stone Altars clear the Molten Flow blockages → Gold Chests."
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Ziggurat Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Oswald"
+    },
+    {
+     "t": "TP to Apex of Filth"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 3,
+   "zone": "Apex of Filth",
+   "lvl": "36–37",
+   "steps": [
+    {
+     "t": "Find 3 Mushrooms → use the Cauldron (Cauldron Keeper)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Quality Life/Mana Flasks",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Kill Queen of Filth → loot Temple Door Idol"
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Pass through bottleneck-with-checkpoint, then check the back corners. The Cauldron Keeper is also a secret vendor — caster gear + jewellery."
+    },
+    {
+     "kind": "warn",
+     "t": "Stay close to her — moving away triggers ultimate rolling slam"
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Ziggurat Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Downstairs → talk Alva"
+    },
+    {
+     "t": "Door behind her → enter Temple of Kopec"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 3,
+   "zone": "Temple of Kopec",
+   "lvl": "37",
+   "steps": [
+    {
+     "t": "Kill Ketzuli, High Priest of the Sun (upstairs)"
+    },
+    {
+     "t": "Talk Alva, wait for lore"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Each floor is a triangle — far corner has 50% chance of being correct. Always check it first"
+    },
+    {
+     "kind": "warn",
+     "t": "Indoors the sunlight stacks a burning debuff — stay in the shade between packs."
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Ziggurat Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Take the Gateway"
+    },
+    {
+     "t": "Downstairs → enter Utzaal"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 3,
+   "zone": "Utzaal",
+   "lvl": "38–39",
+   "steps": [
+    {
+     "t": "Farm Sacrificial Heart from Vaal Goliaths (canister on shoulder)",
+     "opt": true
+    },
+    {
+     "t": "Side doors for idols (sell to Oswald for gold)",
+     "opt": true
+    },
+    {
+     "t": "Kill Viper Napuatzi"
+    },
+    {
+     "t": "Enter Aggorat"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Same layout as Drowned City. Follow the paved road — it leads to Viper"
+    },
+    {
+     "kind": "tip",
+     "t": "Can also drop in Aggorat — only specific monster type drops it"
+    },
+    {
+     "kind": "tip",
+     "t": "(Opt) A Chaos Statue here grants an Inscribed Ultimatum usable in the Temple of Chaos."
+    },
+    {
+     "kind": "warn",
+     "t": "Highly mobile + evasive — bait first attack cycle from consistent position to predict her"
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Aggorat",
+   "lvl": "39–40",
+   "steps": [
+    {
+     "t": "Find Sacrificial Altar (top right of map)"
+    },
+    {
+     "t": "Place Sacrificial Heart → stab with Dagger",
+     "rewards": [
+      {
+       "t": "+2 Skill Points",
+       "kind": "stat"
+      }
+     ]
+    },
+    {
+     "t": "League mech (Crag Tooth)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Vaal Orb",
+       "kind": "craft"
+      }
+     ]
+    },
+    {
+     "t": "Enter The Black Chambers (top left of map)"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Town crier chanting tells you the right direction. Edge of pyramid = boss"
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "The Black Chambers",
+   "lvl": "40–42",
+   "steps": [
+    {
+     "t": "Kill Doryani, Royal Thaumaturge (Act Boss)"
+    },
+    {
+     "t": "Wait for loot (~30s)"
+    },
+    {
+     "t": "TP back to town"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "warn",
+     "t": "Three phases: caster → Doryani's Triumph mech below 50% (rage → fortifying buff before engaging) → airborne phase."
+    }
+   ]
+  },
+  {
+   "act": 3,
+   "zone": "Ziggurat Encampment",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Doryani"
+    },
+    {
+     "t": "Talk Doryani again → Alva → Hooded One → Alva"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Act III Complete — proceed to Act IV (Kingsmarch)"
+    }
+   ]
+  },
+  {
+   "act": 4,
+   "zone": "Kingsmarch",
+   "lvl": "42",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Doryani"
+    },
+    {
+     "t": "Continue to town, talk to Alva (with Rog)"
+    },
+    {
+     "t": "Talk to Tujen → accept quest"
+    },
+    {
+     "t": "Talk to Farrow → accept the Runeseeker quest",
+     "rewards": [
+      {
+       "t": "Unlocks Verisium Anvil",
+       "kind": "craft"
+      }
+     ]
+    },
+    {
+     "t": "Talk to Makoru on ship, choose destination"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Rog does nothing this patch — the boat charter is handled by Makoru (step below)."
+    },
+    {
+     "kind": "warn",
+     "t": "The 0.5.5 notes name this quest \"The Runeseeker\" and confirm only the Verisium Anvil unlock; the step list below still uses the 0.5 name \"Runekeeper\". Whether the 13 Ancient Runes still come with it is not stated — verify in game."
+    },
+    {
+     "kind": "tip",
+     "t": "Farrow does nothing further here — the quest only completes later at the Plunder's Point Deserted Post."
+    }
+   ]
+  },
+  {
+   "act": 4,
+   "zone": "Whakapanu Island",
+   "lvl": "42–43",
+   "steps": [
+    {
+     "t": "Petrified Pirate on coast",
+     "rewards": [
+      {
+       "t": "Torn Map (4 in total)",
+       "kind": "map"
+      }
+     ]
+    },
+    {
+     "t": "Shark Pit: Great White One",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Shark Fin",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Crabshell Cavern: Clawcrunch",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Support Gem 4",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Enter Singing Caverns"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Hand the Shark Fin to Kaimana to complete Tribal Medicine — at Ngakanu early, or on the docks after defeating Tavakai if the islands are already corrupted. Reward: choice of Uncut Gem Lv11 (Skill / Spirit / Support) + a permanent Tukuama stat blessing."
+    }
+   ]
+  },
+  {
+   "act": 4,
+   "zone": "Singing Caverns",
+   "steps": [
+    {
+     "t": "Beckoning Clam → Humming Pearl (give to Rog)",
+     "opt": true
+    },
+    {
+     "t": "Kill Diamora, Song of Death",
+     "rewards": [
+      {
+       "t": "Fragment?",
+       "kind": "frag"
+      }
+     ]
+    },
+    {
+     "t": "Talk to Hooded One, TP to town"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Kingsmarch",
+   "town": true,
+   "steps": [
+    {
+     "t": "Talk to Ange → Shoreline Hideout"
+    },
+    {
+     "t": "Clear hideout, talk to Ange",
+     "rewards": [
+      {
+       "t": "Hideout + Trading",
+       "kind": "perm"
+      }
+     ]
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Shrike Island",
+   "lvl": "43–44",
+   "steps": [
+    {
+     "t": "Corpse Nest (Impaled Karui)",
+     "rewards": [
+      {
+       "t": "Torn Map (4 in total)",
+       "kind": "map"
+      }
+     ]
+    },
+    {
+     "t": "Kill Scourge of the Skies",
+     "rewards": [
+      {
+       "t": "Fragment?",
+       "kind": "frag"
+      }
+     ]
+    },
+    {
+     "t": "Talk to Hooded One, TP, sail next"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Abandoned Prison",
+   "lvl": "44",
+   "steps": [
+    {
+     "t": "Kill mobs until Chapel Key drops"
+    },
+    {
+     "t": "Side areas: Armoury (kill the elite for a Jewel + Blackstone) & Forgotten Cells (loot)",
+     "opt": true
+    },
+    {
+     "t": "Open Chapel, kill Forael, use Goddess of Justice",
+     "rewards": [
+      {
+       "t": "Flask choice",
+       "kind": "choice"
+      }
+     ]
+    },
+    {
+     "t": "Enter Solitary Confinement"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Solitary Confinement",
+   "steps": [
+    {
+     "t": "Kill The Prisoner",
+     "rewards": [
+      {
+       "t": "Fragment?",
+       "kind": "frag"
+      }
+     ]
+    },
+    {
+     "t": "Talk to Hooded One, sail to Isle of Kin"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Isle of Kin",
+   "lvl": "45",
+   "steps": [
+    {
+     "t": "Flayed Sailor near shore",
+     "rewards": [
+      {
+       "t": "Torn Map (4 in total)",
+       "kind": "map"
+      }
+     ]
+    },
+    {
+     "t": "Doomed Mine — abandoned delving site (Fossilised Formation)",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Lesser Jeweller's Orb",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Beast Pen",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Skill + Support Gem",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Kill Mimok the Enslaved (Beast Pen boss)",
+     "rewards": [
+      {
+       "t": "Tier 4 Support Gem",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Primal Arena: Blind Beast",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Greater Blank Rune",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Enter Volcanic Warrens"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Volcanic Warrens",
+   "lvl": "45–46",
+   "steps": [
+    {
+     "t": "Volcanic Nest: Magma Twins — kill order matters: Lightning first → Ruby Ring · Fire first → Topaz Ring",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Ruby / Topaz Ring",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Kill Krutog, Lord of Kin (The Tyrant Throne)"
+    },
+    {
+     "t": "TP to Kingsmarch"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Eye of Hinekora",
+   "lvl": "46–47",
+   "steps": [
+    {
+     "t": "Talk to Matiki at the well (he's at the well, not in town), click well"
+    },
+    {
+     "t": "Chest behind waterfall",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Spirit Gem 12",
+       "kind": "gem"
+      }
+     ]
+    },
+    {
+     "t": "Complete 3 Tests: Fire, Nature, Cold"
+    },
+    {
+     "t": "Silent Hall altar (Pay Respects), talk to Navali",
+     "rewards": [
+      {
+       "t": "+5% Max Mana",
+       "kind": "perm"
+      }
+     ]
+    },
+    {
+     "t": "Enter Halls of the Dead"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Halls of the Dead",
+   "lvl": "47",
+   "steps": [
+    {
+     "t": "Trial of Ngakanu (3 tests in clover-leaf), loot Tattoos — choose or +5 Str/Dex/Int",
+     "rewards": [
+      {
+       "t": "+5% Fire/Cold/Lightning Res (recommended)",
+       "kind": "perm"
+      }
+     ]
+    },
+    {
+     "t": "Fight Yama the White (low life pool — easy stun)"
+    },
+    {
+     "t": "Enter Trial of Ancestors"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Trial of the Ancestors",
+   "lvl": "47–48",
+   "steps": [
+    {
+     "t": "Talk to Navali & Hinekora",
+     "rewards": [
+      {
+       "t": "+2 Skill Points",
+       "kind": "perm"
+      }
+     ]
+    },
+    {
+     "t": "TP, sail to Kedge Bay"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Kedge Bay",
+   "lvl": "47–48",
+   "steps": [
+    {
+     "t": "Dead Man's Chest / Smuggler's Stash",
+     "rewards": [
+      {
+       "t": "Torn Map (4 in total)",
+       "kind": "map"
+      }
+     ]
+    },
+    {
+     "t": "Abandoned Ship (loot)",
+     "opt": true
+    },
+    {
+     "t": "Tidal Cay with Tombgrowl (loot)",
+     "opt": true
+    },
+    {
+     "t": "Doran, the Deft — challenging, highly mobile Rogue Exile near the entrance (loot)",
+     "opt": true
+    },
+    {
+     "t": "Enter Journey's End"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Journey's End",
+   "lvl": "48–49",
+   "steps": [
+    {
+     "t": "Talk to Tujen"
+    },
+    {
+     "t": "Kill Captain Harlin, loot Verisium"
+    },
+    {
+     "t": "Talk to Freya Hartlin"
+    },
+    {
+     "t": "Town → Dannig → Verisium Spikes"
+    },
+    {
+     "t": "Back to Journey's End → Freya"
+    },
+    {
+     "t": "Totem → kill Omniphobia"
+    },
+    {
+     "t": "Talk to Tujen in town for reward",
+     "rewards": [
+      {
+       "t": "+2 Skill Points",
+       "kind": "perm"
+      }
+     ]
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Plunder's Point",
+   "steps": [
+    {
+     "t": "Give 4 maps to Makoru → sail → Dannig → Expedition → Deserted Post → summon Farrow"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "warn",
+     "t": "This is the Runekeeper / Runeseeker quest and the most-skipped leg of the chain. The Plunder's Point expedition opens the Deserted Post → summon Farrow → Runesmithing of Knowledge. This is what unlocks the Verisium Anvil — skip it and you lose access to Runeforging entirely."
+    }
+   ]
+  },
+  {
+   "act": 4,
+   "zone": "Arastas",
+   "lvl": "49–50",
+   "steps": [
+    {
+     "t": "Missionari Lorandis → follow → destroy shield"
+    },
+    {
+     "t": "Evening / Morning Bells",
+     "opt": true,
+     "rewards": [
+      {
+       "t": "Evening → 3 Exalted · Morning → 3 Regal",
+       "kind": "optional"
+      }
+     ]
+    },
+    {
+     "t": "Kill Torvian → enter Excavation"
+    }
+   ],
+   "notes": [
+    {
+     "kind": "tip",
+     "t": "Let Torvian throw stones at the 2 priests above to break the fight open."
+    }
+   ]
+  },
+  {
+   "act": 4,
+   "zone": "The Excavation",
+   "lvl": "50–51",
+   "steps": [
+    {
+     "t": "Kill Benedictus (Precursor Forge), talk to Hooded One"
+    },
+    {
+     "t": "Excavated Cache at the checkpoint (loot)",
+     "opt": true
+    },
+    {
+     "t": "TP to Kingsmarch → sail to Ngakanu"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Ngakanu",
+   "lvl": "51",
+   "steps": [
+    {
+     "t": "Abyss → Abyssal Depths (loot)",
+     "opt": true
+    },
+    {
+     "t": "Mad Butcher in the large hut (loot)",
+     "opt": true
+    },
+    {
+     "t": "Enter Heart of the Tribe"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "act": 4,
+   "zone": "Heart of the Tribe",
+   "lvl": "52",
+   "steps": [
+    {
+     "t": "Meeting House in the Heart of the Tribe has chests (loot)",
+     "opt": true
+    },
+    {
+     "t": "Kill Tavakai (Final Act 4 Boss), talk to him"
+    },
+    {
+     "t": "Return, talk to Hooded One → unlocks Interludes"
+    }
+   ],
+   "notes": []
+  }
+ ]
+}

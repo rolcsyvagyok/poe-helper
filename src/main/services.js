@@ -48,6 +48,11 @@ const DEFAULT_SETTINGS = {
   labIndex: {}, // layouts kept on disk
   labOverlayBounds: null,
   labOpacity: 1,
+  hotkeyCampaign: 'Alt+G', // PoE2 campaign guide overlay: the steps of the zone you are in
+  clientLogPath2: '', // PoE2's Client.txt (empty: looked for in the usual install folders)
+  campaign2: null, // campaign guide: { at: your position in the route, here: the zone you are in }
+  campaignOverlayBounds: null,
+  campaignOpacity: 1,
   clipboardMode: true, // pop the overlay when you Ctrl+C an item in game
   restoreClipboard: true,
   overlayCloseOnMouseAway: true,
@@ -848,7 +853,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // What a fresh install has, except what is yours and not a choice about looks or behaviour: your
   // account and session, league, the filter you picked, your history and net worth, saved themes, the
   // game sound copies, the lab pages, and the one-time upgrades that already ran.
-  const RESET_KEEPS = ['game', 'league2', 'accountName', 'sessionEnc', 'contact', 'leagueOverride', 'labLast', 'labFavorite', 'labPages', 'labIndex', 'labOverlayBounds',
+  const RESET_KEEPS = ['game', 'league2', 'accountName', 'sessionEnc', 'contact', 'leagueOverride', 'labLast', 'labFavorite', 'labPages', 'labIndex', 'labOverlayBounds', 'clientLogPath2', 'campaign2', 'campaignOverlayBounds',
     'gameSounds', 'gameDir', 'versionSeen', 'notesShownFor', 'forcedNames', 'startWithWindows', 'dailyGggBudget', 'rateSafety', 'ninjaBaseUrl', 'ninjaTtlMin',
     'clientLogPath', 'selectedTabs', 'selectedTabIds', 'filterDir', 'baseFilter', 'baseFilterName', 'history', 'designerThemes', 'themes', 'priceReviewLog', 'trayHintShown',
     'economyRetired', 'gigaRestoreV1', 'tinkToGame6', 'gigaLookV3', 'bigBeltsLookV2', 't1BorderText', 'ranksV1', 'ranksV2', 'ranksV3', 'ranksV4', 'ownTierFixV1', 'fullLooksV1', 'fbVisibilityV1', 'rareRanksFbV1', 'stackedDesignV1', 'threadsTieredV1', 'myChoiceV1', 'rareThemeV1', 'veiledKindV1', 'midnightV1', 'rareTiersV2', 'rareYellowV1', 'sixSocketWhiteV1', 'clusterDesignV1', 'stackedDeckStacksV1'];
@@ -984,7 +989,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // saved trade searches, the lab overlay. Never your account, login (POESESSID), league, folders on
   // your PC (Path of Exile, Path of Building, the filter), history, net worth or caches.
   const APP_KEYS = ['uiTheme', 'collectAutoHours', 'hotkeyPrice', 'hotkeySnapshot', 'hotkeyPobTest', 'chatMacrosOn', 'chatMacroClear', 'chatMacros', 'pobCompareOn',
-    'hotkeyLab', 'hotkeyAltClick', 'hotkeyClick', 'labFavorite', 'labOpacity', 'clipboardMode', 'restoreClipboard', 'overlayCloseOnMouseAway', 'minimizeToTray',
+    'hotkeyLab', 'hotkeyCampaign', 'campaignOpacity', 'hotkeyAltClick', 'hotkeyClick', 'labFavorite', 'labOpacity', 'clipboardMode', 'restoreClipboard', 'overlayCloseOnMouseAway', 'minimizeToTray',
     'appIconStyle', 'regexMaps', 'regexGems', 'regexGemClass', 'regexCampaign', 'regexItems', 'regexFlasks', 'regexGroupAffix', 'regexBeasts', 'regexFavMods',
     'regexTrade', 'regexPresets', 'dailyGggBudget', 'ninjaTtlMin', 'autoSnapshotMin', 'minItemChaos', 'tradeTolerance',
     'tradeStatus', 'tradeFetchListings', 'tradeAutoSearch', 'tradeSearches', 'overviewBgOff', 'overviewBgOff2', 'fbSideMini', 'fbSideWidth', 'filterPins', 'autoWatchFilter'];

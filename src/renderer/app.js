@@ -5,7 +5,7 @@ const S = { settings: {}, league: '', divine: null, usage: null, history: [], so
 const $ = (id) => document.getElementById(id);
 
 // ---------------- navigation ----------------
-const pages = { poe2: renderPoe2, dashboard: renderOverview, networth: renderNetworth, farm: () => window.Farm.renderFarm(), atlas: () => window.AtlasView.render(), lab: () => window.LabView.renderLabPage(), macros: renderMacros, trade: renderTrade, collection: () => window.CollectionView.render(), regex: () => window.RegexView.renderRegexPage(), craft: () => window.CraftView.render(), pob: () => window.PobView.render(), filters: renderFilters, designer: renderDesigner, settings: renderSettings };
+const pages = { poe2: renderPoe2, dashboard: renderOverview, networth: renderNetworth, farm: () => window.Farm.renderFarm(), atlas: () => window.AtlasView.render(), lab: () => window.LabView.renderLabPage(), campaign: () => window.CampaignView.renderCampaignPage(), macros: renderMacros, trade: renderTrade, collection: () => window.CollectionView.render(), regex: () => window.RegexView.renderRegexPage(), craft: () => window.CraftView.render(), pob: () => window.PobView.render(), filters: renderFilters, designer: renderDesigner, settings: renderSettings };
 let currentPage = 'dashboard';
 
 // menu icons
@@ -84,7 +84,7 @@ function drawGame() {
   // prices: chaos in PoE1, exalted in PoE2
   window.UI.setUnits(g === 'poe2' ? { small: 'ex', big: 'div' } : null);
   // PoE2: the pages that work for it
-  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'poe2', 'farm', 'filters', 'designer', 'collection', 'macros', 'pob', 'settings'].includes(b.dataset.page) : b.dataset.page === 'poe2'; });
+  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'poe2', 'farm', 'filters', 'designer', 'collection', 'macros', 'pob', 'campaign', 'settings'].includes(b.dataset.page) : ['poe2', 'campaign'].includes(b.dataset.page); });
   document.querySelectorAll('#nav .nav-group').forEach((x) => { x.hidden = g === 'poe2'; });
   const sw = $('gameSwitch');
   if (sw) mount(sw, [['poe1', 'PoE1'], ['poe2', 'PoE2']].map(([id, label]) => h('button', { class: 'sm' + (g === id ? ' on' : ''), 'aria-pressed': g === id ? 'true' : 'false', title: id === 'poe2' ? 'Path of Exile 2: the price check, loot filter and tier designer' : 'Path of Exile 1: every page', onclick: () => setGame(id) }, label)));
@@ -340,6 +340,7 @@ const NOTE_PLACES = [
   [/Chat macros/, 'Chat macros', { page: 'macros' }],
   [/What to farm/, 'What to farm', { page: 'farm' }],
   [/Crafting/, 'Crafting', { page: 'craft' }],
+  [/Campaign/, 'Campaign', { page: 'campaign' }],
 ];
 function noteGo(t) {
   if (t.page) return go(t.page);
@@ -1676,7 +1677,10 @@ async function renderSettingsNow() {
               h('button', { class: 'sm', onclick: async () => { const n = await call('font:pick'); if (n) { await window.UI.loadUserFont(); toast(`Item labels now use ${n}`); renderSettings(); } } }, 'Choose font file'),
               st.labelFontPath ? h('button', { class: 'quiet sm', onclick: async () => { await call('font:clear'); toast('Back to the bundled font. Restart the app to see it everywhere.'); renderSettings(); } }, 'Reset') : null),
               'The game uses Fontin SmallCaps. It is free from exljbris.com but can\'t be shipped with this app; download it and pick the .otf file here for an exact match.'))),
-        p2 ? null : section('Net worth', null,
+        p2 ? section('Campaign guide', 'Follows the zones you enter and shows their steps over the game.',
+          h('div', { class: 'panel stack' },
+            hotkeyField('hotkeyCampaign', 'Campaign guide overlay', st, 'Shows the steps of the zone you are in. Press it again (or Esc) to hide.', 'Alt+G'),
+            field('Client.txt', h('input', { value: st.clientLogPath2 || '', placeholder: 'Found by itself in the usual install folders', onchange: set('clientLogPath2', (v) => v.trim()) }), 'Path of Exile 2 writes the zones you enter here: …\\Path of Exile 2\\logs\\Client.txt. Leave it empty if the game is in the usual folder.'))) : section('Net worth', null,
           h('div', { class: 'panel stack' },
             field('Client.txt', h('input', { value: st.clientLogPath || '', placeholder: '…\\Path of Exile\\logs\\Client.txt', onchange: set('clientLogPath', (v) => v.trim()) }), 'Automatic snapshots pause when this file goes quiet for 15 minutes, which means you stopped playing.'),
             field('Skip stacks worth less than (chaos)', h('input', { type: 'number', min: 0, value: st.minItemChaos, onchange: set('minItemChaos', Number) })))))),

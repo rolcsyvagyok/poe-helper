@@ -717,6 +717,27 @@ td > .cj-cell { width: 100%; }
 .bm-brush.cj-b-top.on { color: #8a1a10; }
 .bm-brush.cj-b-good.on { color: #fff; }
 
+/* ---------- PoE2 campaign guide ---------- */
+.camp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+.camp-step { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+.camp-mark { flex: none; width: 12px; text-align: center; color: var(--muted); }
+.camp-step.opt { color: var(--muted); }
+.camp-reward { display: inline-block; margin: 1px 4px 1px 0; padding: 0 6px; border-radius: 9px; font-size: 12px; white-space: nowrap; border: 1px solid var(--line); color: var(--text); }
+.camp-reward.k-gem { border-color: var(--magic); color: var(--magic); }
+.camp-reward.k-stat, .camp-reward.k-perm { border-color: var(--currency); color: var(--currency); font-weight: 600; }
+.camp-reward.k-asc, .camp-reward.k-choice { border-color: var(--unique); color: var(--unique); }
+.camp-note { font-size: 12px; color: var(--muted); line-height: 1.4; padding-left: 20px; }
+.camp-note.k-warn b { color: var(--warn); }
+.camp-note.k-cue b { color: var(--accent); }
+.camp-next { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line-soft); }
+.camp-warn { margin-bottom: 10px; }
+.camp-act { margin-bottom: 16px; }
+.camp-zone { display: grid; grid-template-columns: 230px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.camp-zone.past { opacity: 0.55; }
+.camp-zone.here { background: var(--raised); border-left: 3px solid var(--accent); padding-left: 6px; }
+.camp-zone-name { text-align: left; justify-content: flex-start; align-self: start; font-weight: 600; }
+.camp-steps { display: flex; flex-direction: column; gap: 4px; }
+
 /* ---------- daily lab ---------- */
 body.labwin { margin: 0; height: 100vh; overflow: hidden; background: var(--ink); }
 .lab { display: flex; flex-direction: column; height: 100%; min-height: 0; }
