@@ -396,9 +396,9 @@
 
   async function importBuild(input, btn, page, zoneLvl, category) {
     const text = input.value.trim();
-    if (!text) return toast('Paste a Mobalytics build link first.', true);
+    if (!text) return toast('Paste a Mobalytics or Maxroll build link first.', true);
     btn.disabled = true;
-    toast('Reading the build from Mobalytics…');
+    toast(/maxroll/i.test(text) ? 'Reading the build from Maxroll…' : 'Reading the build from Mobalytics…');
     try {
       const b = await call('builds:import', { text, category });
       saved = await call('builds:list');
@@ -418,11 +418,11 @@
     const B = C.builds.find((x) => x.id === sel[C.id]) || C.builds[0];
     const redraw = () => window.UI.keepScroll(() => draw(page, zoneLvl));
     const i = B ? Math.min(pick[B.id] ?? bandFor(zoneLvl || 1, B), B.bands.length - 1) : 0;
-    const input = h('input', { type: 'text', class: 'lv-import-in', placeholder: 'https://mobalytics.gg/poe-2/builds/…', 'aria-label': 'Mobalytics build link', onkeydown: (e) => { if (e.key === 'Enter') importBuild(input, btn, page, zoneLvl, C.id); } });
+    const input = h('input', { type: 'text', class: 'lv-import-in', placeholder: 'https://mobalytics.gg/poe-2/builds/… or https://maxroll.gg/poe2/build-guides/…', 'aria-label': 'Mobalytics or Maxroll build link', onkeydown: (e) => { if (e.key === 'Enter') importBuild(input, btn, page, zoneLvl, C.id); } });
     const btn = h('button', { class: 'sm primary', onclick: () => importBuild(input, btn, page, zoneLvl, C.id) }, 'Import');
     mount(page,
-      window.pageHead('Builds', 'Builds to follow, by what they are for. Levelling builds show the gems, supports and passives for each level band of the campaign. Import more from Mobalytics, and send any of them to Path of Building.'),
-      h('div', { class: 'lv-import' }, h('span', { class: 'small muted' }, `Import ${C.id === 'endgame' ? 'an endgame' : 'a levelling'} build from Mobalytics:`), input, btn),
+      window.pageHead('Builds', 'Builds to follow, by what they are for. Levelling builds show the gems, supports and passives for each level band of the campaign. Import more from Mobalytics or Maxroll, and send any of them to Path of Building.'),
+      h('div', { class: 'lv-import' }, h('span', { class: 'small muted' }, `Import ${C.id === 'endgame' ? 'an endgame' : 'a levelling'} build from Mobalytics or Maxroll:`), input, btn),
       h('div', { class: 'lv-bands', role: 'tablist', 'aria-label': 'Kind of build' }, cats.map((x) => h('button', {
         class: 'sm' + (x.id === C.id ? ' on' : ''), role: 'tab', 'aria-selected': String(x.id === C.id), onclick: () => { cat = x.id; redraw(); load((x.builds.find((y) => y.id === sel[x.id]) || x.builds[0]), page, zoneLvl); },
       }, x.name))),
@@ -440,7 +440,7 @@
           redraw();
         } }, '✕') : null)))))),
       B ? buildView(B, i, zoneLvl, redraw, C.id === 'levelling')
-        : h('section', { class: 'panel' }, h('p', { class: 'muted' }, `No ${C.name.toLowerCase()} builds yet. Paste a Mobalytics build link above to add one here.`)));
+        : h('section', { class: 'panel' }, h('p', { class: 'muted' }, `No ${C.name.toLowerCase()} builds yet. Paste a Mobalytics or Maxroll build link above to add one here.`)));
   }
 
   // GGG's tree for a build's class, once per class and ascendancy; the page is drawn again when it comes

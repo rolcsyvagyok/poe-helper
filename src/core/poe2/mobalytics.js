@@ -125,7 +125,7 @@ function toPobXml(build, { classIndex, ascId, treeVersion, targetVersion = '0_1'
     + '\t\t</Spec>\n').join('');
   const sets = bands.map((b, i) => `\t\t<SkillSet id="${i + 1}" title="${esc(b.name)}">\n`
     + b.gems.map(([skill, sup]) => `\t\t\t<Skill enabled="true" label="" mainActiveSkill="1">\n`
-      + [skill, ...sup].map((g) => `\t\t\t\t<Gem nameSpec="${esc(g)}" level="1" quality="0" enabled="true"/>\n`).join('')
+      + [skill, ...sup].map((g) => `\t\t\t\t<Gem nameSpec="${esc(g === 'Spectre' ? 'Spectre: {0}' : g)}" level="1" quality="0" enabled="true"/>\n`).join('')
       + '\t\t\t</Skill>\n').join('')
     + '\t\t</SkillSet>\n').join('');
   return '<?xml version="1.0" encoding="UTF-8"?>\n<PathOfBuilding2>\n'

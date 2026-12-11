@@ -5,6 +5,10 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.197 - 2026-12-11
+
+* [Builds] PoE2: import builds from Maxroll too. Paste a Maxroll build guide or planner link; each step of the guide becomes a part with its gems and passive tree, and it goes to Path of Building like any other build.
+
 ## 1.0.196 - 2026-12-11
 
 * [Builds] PoE2: builds are listed by class, and each one shows its class and ascendancy. A new Open in Path of Building button starts Path of Building with the build open.

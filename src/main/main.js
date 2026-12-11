@@ -928,8 +928,8 @@ async function gemInfo2(names) {
 const savedBuilds = () => services.settings.get('builds2') || [];
 async function importMobalytics(text, category) {
   const url = Moba.buildUrl(text);
-  if (!url) throw new Error('Paste a Mobalytics PoE2 build link, like https://mobalytics.gg/poe-2/builds/…');
-  const build = Moba.fromDoc(await mobalyticsDoc(url), url);
+  const build = url ? Moba.fromDoc(await mobalyticsDoc(url), url) : await services.maxrollBuild(text);
+  if (!build) throw new Error('Paste a Mobalytics or Maxroll PoE2 build link, like https://mobalytics.gg/poe-2/builds/… or https://maxroll.gg/poe2/build-guides/…');
   await services.tree2Ids(build.className, build.ascendancyName); // a class the tree knows, or a clear error
   if (['levelling', 'endgame'].includes(category)) build.category = category; // the tab you imported it on
   build.importedAt = Date.now();

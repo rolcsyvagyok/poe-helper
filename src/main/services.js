@@ -2636,9 +2636,41 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
 
   // ---- PoE2 passive tree: GGG's export from their GitHub (never shipped with the app); checked again once a week ----
   const Tree2 = require('../core/poe2/tree2');
+  const Maxroll = require('../core/poe2/maxroll');
   const TREE2_URL = 'https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/main/data.json';
   const tree2Draw = new Map();
-  async function tree2View(className, ascendancy) {
+  // ---------- Maxroll PoE2 builds: guide page -> planner JSON -> a build ----------
+  async function maxrollGet(url, json) {
+    const res = await (fetchImpl || globalThis.fetch)(url, { headers: { 'User-Agent': userAgent() }, signal: AbortSignal.timeout(60000) });
+    if (res.status === 404) throw new Error('Maxroll doesn\'t have that build (it may be private or deleted).');
+    if (!res.ok) throw new Error('Maxroll answered ' + res.status + '. Try again later.');
+    return json ? res.json() : res.text();
+  }
+  // gem, class and ascendancy names from Maxroll's game data: kept a week, or until a build has a gem it doesn't name
+  async function maxrollData(ids) {
+    const e = cache.get('maxroll_data');
+    if (e && Date.now() - e.savedAt < 7 * 86400000 && ids.every((id) => e.data.gems[id])) return e.data;
+    try {
+      return cache.set('maxroll_data', Maxroll.gameData(await maxrollGet(Maxroll.DATA_URL, true))).data;
+    } catch (err) {
+      if (e) return e.data; // the old names still do
+      throw err;
+    }
+  }
+  async function maxrollBuild(text) {
+    const link = Maxroll.buildUrl(text);
+    if (!link) return null;
+    const id = link.planner || Maxroll.plannerIn(await maxrollGet(link.url, false));
+    if (!id) throw new Error('No build planner found on that Maxroll page.');
+    const raw = await maxrollGet(Maxroll.PROFILE_URL(id), true);
+    if (typeof raw.data === 'string') raw.data = JSON.parse(raw.data);
+    const build = Maxroll.fromPlanner(raw, await maxrollData(Maxroll.gemIds(raw)), (await tree2Data()).data, link.url);
+    log('maxroll: imported', id, build.bands.length, 'bands');
+    return build;
+  }
+
+  // GGG's PoE2 tree data (cache entry { data, savedAt }), fetched again once a week
+  async function tree2Data() {
     let e = cache.get('poe2_tree');
     if (!e || Date.now() - e.savedAt > 7 * 86400000) {
       try {
@@ -2654,6 +2686,10 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
         cache.touch('poe2_tree'); // keep the old one; try again in a week
       }
     }
+    return e;
+  }
+  async function tree2View(className, ascendancy) {
+    const e = await tree2Data();
     const key = className + '/' + ascendancy;
     if (!tree2Draw.has(key)) {
       const t = Tree2.drawData(e.data, className, ascendancy);
@@ -3867,7 +3903,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     settings.set('reviewLogPerGame', true);
   }
 
-  return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, tree2View, tree2Ids, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
+  return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, tree2View, tree2Ids, tree2Data, maxrollBuild, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
 }
 
 function slimItem(item) {
