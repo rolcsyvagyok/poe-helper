@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.202 - 2026-12-12
+
+* [Loot filter] PoE2: rare rank pages only switch rules on or off and change their look. Which bases are in a rank is set in Control Tiering, and every rule that copies a rank (rares and magic items by item tier, normal and magic items) now follows it too.
+* [Loot filter] PoE2: pages and rules have plain names ("Rank A, item tier 5+", "500+ gold, up to area level 24"), and "Only when" lines are written in words.
+- Pages that mixed different things are split: hiding by weapon or armour type, quality and sockets for rank bases or chancing bases, old levelling flasks.
+- Rares in high and lower waystones now hold the same rules as on FilterBlade.
+
 ## 1.0.201 - 2026-12-12
 
 * [Loot filter] PoE2: the loot filter page is laid out like FilterBlade's Customize menu, with the same categories, sections and names, in the same order.

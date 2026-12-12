@@ -150,6 +150,16 @@ function splitTypes(view) {
     types.push({ ...parts[0], key: m.key, type: parts[0].type, label: m.label, subLabel: m.short || m.label, merged: true, inMerge: false, realTypes: parts.map((t) => t.type), tiers: parts.flatMap((t) => t.tiers) });
   }
   types.push(...baseViews(types));
+  // PoE2: pages are titled with FilterBlade's leaf names
+  if (isP2()) for (let i = 0; i < types.length; i++) if (LEAF2.has(types[i].key)) {
+    const l = LEAF2.get(types[i].key);
+    types[i] = { ...types[i], label: l.section ? `${l.section}: ${l.label}` : l.label };
+    const ty = types[i].type;
+    types[i].tiers = types[i].tiers.map((y) => {
+      const copy = copyOf2(ty, y.tier), name = RANK2.test(ty) ? rankRuleName(y) : ruleName2(ty, y);
+      return { ...y, ...(name ? { customName: name } : {}), ...(copy ? { rankCopy: copy.part } : {}) };
+    });
+  }
   // PoE2: the two base matrices are pages of their own (no tiers)
   if (isP2()) for (const p of ['gear', 'jewellery']) types.push({ key: `__m2:${p}`, type: `__m2:${p}`, label: 'Control Tiering', tiers: [] });
   return { ...view, types };
@@ -371,6 +381,39 @@ function themeMenu(themes, canSave) {
 }
 
 // ---------------------------------------------------------------- tiers
+// "UnidentifiedItemTier >= 5" -> "item tier 5+": filter conditions in words (unknown ones stay as they are)
+function plainCond(c) {
+  const m = /^(\w+)\s*(==|!=|>=|<=|>|<|=)?\s*(.*)$/.exec(String(c).trim());
+  if (!m) return c;
+  const [, k, op = '', v] = m;
+  const n = (word) => (op === '>=' ? `${word} ${v}+` : op === '>' ? `${word} over ${v}` : op === '<=' ? `${word} ${v} or lower` : op === '<' ? `${word} under ${v}` : `${word} ${v}`);
+  const yes = v === 'True';
+  switch (k) {
+    case 'UnidentifiedItemTier': return n('item tier');
+    case 'WaystoneTier': return n('waystone tier');
+    case 'StackSize': return n('stack');
+    case 'DropLevel': return op === '<' ? `drops before level ${v}` : n('drop level');
+    case 'Width': return n('width');
+    case 'Height': return n('height');
+    case 'Sockets': return v === '0' && !op ? 'no sockets' : op === '>' && v === '0' ? 'has sockets' : op === '>=' ? `${v}+ sockets` : n('sockets');
+    case 'Corrupted': return yes ? 'corrupted' : 'not corrupted';
+    case 'Mirrored': return yes ? 'mirrored' : 'not mirrored';
+    case 'Identified': return yes ? 'identified' : 'unidentified';
+    case 'TwiceCorrupted': return yes ? 'corrupted twice' : 'not corrupted twice';
+    case 'AnyEnchantment': return yes ? 'has a corruption or enchant mod' : 'no corruption or enchant mod';
+    case 'AlwaysShow': return 'the game always shows it';
+    case 'BaseArmour': case 'BaseEvasion': case 'BaseEnergyShield': {
+      const w = { BaseArmour: 'armour', BaseEvasion: 'evasion', BaseEnergyShield: 'energy shield' }[k];
+      return v === '0' && !op ? `no ${w}` : op === '>' && v === '0' ? `has ${w}` : n(w);
+    }
+    case 'HasExplicitMod': {
+      // NeverSink counts mods by listing the vowels: any mod name has one
+      if (/"a" "o" "e" "u" "i" "y"/.test(v)) return `${(/^\d+/.exec(v) || ['some'])[0]}+ mods`;
+      return 'has one of the chosen mods';
+    }
+    default: return c;
+  }
+}
 function renderTiers(body, view) {
   // "Show in app": the subcategory that holds the item's tier
   if (FB.goto) {
@@ -663,7 +706,7 @@ function renderTiers(body, view) {
             return pricing?.tiers?.[t.key]?.median != null ? `, typically ${fmtC(pricing.tiers[t.key].median)}` : '';
           })()),
         stackNote,
-        t.stackSize ? stackBox(t) : t.special ? h('div', { class: 'small', style: { color: '#7d8272' }, title: t.conditions.join('\n') }, `Only when: ${t.conditions.filter((c) => !/^(Class|Rarity|ItemLevel|AreaLevel|Quality|GemLevel)\b/.test(c)).join(', ') || 'the conditions below'}`) : null),
+        t.stackSize ? stackBox(t) : t.special ? h('div', { class: 'small', style: { color: '#7d8272' }, title: t.conditions.join('\n') }, `Only when: ${t.conditions.filter((c) => !/^(Class|Rarity|ItemLevel|AreaLevel|Quality|GemLevel)\b/.test(c)).map(plainCond).join(', ') || 'the conditions below'}`) : null),
       h('span', { class: 'spacer' }),
       visSwitch,
       t.generated || isEditing ? null : h('div', { class: 'fb-lookclip', role: 'group', 'aria-label': `Copy or paste the look of ${tierName(t)}` },
@@ -671,11 +714,15 @@ function renderTiers(body, view) {
         copiedLook() ? h('button', { class: 'quiet sm', title: `Give ${tierName(t)} the look of ${copiedLook().from}`, onclick: () => pasteLook(t) }, 'Paste look') : null),
       t.generated ? null : h('button', { class: isEditing ? 'primary sm' : 'sm', onclick: () => { if (isEditing) { FB.editing = null; } else { FB.editing = t.key; FB.draft = structuredClone(t.style || {}); } drawList(); } }, isEditing ? 'Close' : 'Edit look'));
     // unidentified item tiers and Memory Strand gear: Base ranks decides the bases and what shows; here only the look
-    const lookOnly = /^gear->(tiered|memorystrand)$/.test(type.type);
+    // PoE2 rare rank rules: which bases are in a rank is set in Control Tiering (FilterBlade's matrix)
+    const rank2 = isP2() && (RANK2.test(type.type) || !!t.rankCopy);
+    const lookOnly = rank2 || /^gear->(tiered|memorystrand)$/.test(type.type);
     const canAdd = !lookOnly && (movableTier(t) || t.generated);
     const conds = !folded && !lookOnly && hasCondEditor(t);
     const card = h('div', { class: 'fb-tier' + (t.generated ? ' generated' : '') + (hidden ? ' is-hidden' : '') + (state === 'Off' ? ' is-off' : ''), 'data-key': t.key }, head,
       conds ? condEditor(t) : null,
+      rank2 && !folded ? h('div', { class: 'fb-chips small faint' }, t.rankCopy ? 'This rule has the bases of its rank, set in Control Tiering. Here you switch it on or off and change its look. ' : 'Which bases are in each rank is set in Control Tiering. Here you switch this rule on or off and change its look. ',
+        h('button', { class: 'quiet sm', onclick: () => { FB.type = (t.rankCopy || (type.type === 'rr' ? 'gear' : 'jewellery')) === 'gear' ? '__m2:gear' : '__m2:jewellery'; FB.selected.clear(); renderFilters(); } }, 'Open Control Tiering')) :
       lookOnly && !folded ? h('div', { class: 'fb-chips small faint' }, 'Which bases and tiers show is set on Base ranks (Unid item tier, Memory Strands). Here you change the look. ',
         h('button', { class: 'quiet sm', onclick: () => { window.showInFilter({ special: 'basematrix' }); renderFilters(); } }, 'Open Base ranks')) :
       folded || (conds && checkBases(t)) ? null : t.hasBaseList ? h('div', { class: 'fb-chips' }, bases.map((b) => chip(b, t)), !bases.length ? h('span', { class: 'small faint' }, t.stackSize ? 'Empty: your filter has no cards here right now. (Items can\'t be moved in: they would leave their own tier.)' : canAdd ? 'Empty. Drag bases here or add one below.' : 'Empty.') : null) : (/rest/i.test(t.tier) ? restBox(t) : h('div', { class: 'fb-chips small faint' }, 'Items not listed in another tier land here. Bases can\'t be moved into it.')),
@@ -1130,7 +1177,7 @@ function renderTiers(body, view) {
   mount(body, h('div', { class: 'fb' },
     h('aside', {}, cats),
     h('div', {},
-      h('div', { class: 'fb-typehead' }, iconPicker(type.type), h('h2', {}, type.key === CLUSTER_SIZE_TYPE ? 'Cluster jewels: looks by size' : merge ? merge.label : type.label), type.scrollsView ? h('span', { class: 'small muted' }, 'Every scroll rule of your filter in one list, from the stacked, campaign and currency sections, biggest stacks first. Each keeps FilterBlade\'s look; change a look or show or hide it here.') : h('span', { class: 'small muted' }, 'Click bases to select them, or drag them between tiers.'), h('span', { class: 'spacer' }),
+      h('div', { class: 'fb-typehead' }, iconPicker(type.type), h('h2', {}, type.key === CLUSTER_SIZE_TYPE ? 'Cluster jewels: looks by size' : merge ? merge.label : type.label), type.scrollsView ? h('span', { class: 'small muted' }, 'Every scroll rule of your filter in one list, from the stacked, campaign and currency sections, biggest stacks first. Each keeps FilterBlade\'s look; change a look or show or hide it here.') : rulesOnly2(type) ? h('span', { class: 'small muted' }, 'Switch each rule on or off, or change its look. Which bases are in a rank is set in Control Tiering.') : h('span', { class: 'small muted' }, 'Click bases to select them, or drag them between tiers.'), h('span', { class: 'spacer' }),
         // league start: every currency tier shows (hidden and switched-off ones too), each with its own look
         /^currency(->|$)/.test(type.type) ? (() => { const on = !!S.settings.showAllCurrency; return h('button', { class: on ? 'primary sm' : 'sm', 'aria-pressed': on ? 'true' : 'false',
           title: on ? 'Every currency tier shows, hidden ones too. Click to go back to your filter\'s choices' : 'League start: show every currency, also the tiers your filter hides or switched off',
@@ -1161,7 +1208,7 @@ function renderTiers(body, view) {
             renderFilters();
           }
         } }, FB.catPrices === type.type ? 'Close prices' : 'Set category prices'),
-        search),
+        rulesOnly2(type) ? null : search),
       partSwitch,
       FB.catPrices === type.type ? (() => { const box = h('div', { class: 'fb-catprices' }); renderReview(box, { only: type.type }); return box; })() : null,
       list)),
@@ -2275,111 +2322,212 @@ const CATEGORIES = [
 const TREE2 = {
   currency: [[null, [['Currency', 'currency']]]],
   exoticcurrency: [[null, [
-    ['CAMPAIGN: Currency', 'currency->leveling'],
-    ['CAMPAIGN: Socketables', 'sockets->general', /^socketleveling/],
-    ['Emotions (Delirium)', 'currency->emotions'],
+    ['Currency in the campaign', 'currency->leveling'],
+    ['Runes in the campaign', 'sockets->general', /^socketleveling/],
+    ['Distilled Emotions (Delirium)', 'currency->emotions'],
     ['Catalysts (Breach)', 'currency->catalysts'],
-    ['Omen (Ritual)', 'currency->omen'],
+    ['Omens (Ritual)', 'currency->omen'],
     ['Essences', 'currency->essence'],
     ['Verisium', 'verisium']]]],
-  sockets: [[null, [['Socketables', 'sockets->general']]]],
+  sockets: [[null, [['Runes and other socketables', 'sockets->general']]]],
   gems: [[null, [
-    ['Lineage Gems', 'gems->lineage'],
-    ['ENDGAME: Skill Gems', 'gems->uncut', /^(skill(19|20|gemprogression)|otherskilleg|exhide)/],
-    ['ENDGAME: Spirit Gems', 'gems->uncut', /^(spirit(19|20|gemprogression)|otherspiriteg)/],
-    ['ENDGAME: Support', 'gems->uncut', /^(supportearlymaps|othersupporteg)$/],
-    ['Special Gems', 'gems->special'],
-    ['Special Gems: cut & upgraded', 'gems'],
-    ['CAMPAIGN: Gems', 'gems->uncut', /campaign$/]]]],
+    ['Lineage gems', 'gems->lineage'],
+    ['Skill gems in maps', 'gems->uncut', /^(skill(19|20|gemprogression)|otherskilleg|exhide)/],
+    ['Spirit gems in maps', 'gems->uncut', /^(spirit(19|20|gemprogression)|otherspiriteg)/],
+    ['Support gems in maps', 'gems->uncut', /^(supportearlymaps|othersupporteg)$/],
+    ['Special gems', 'gems->special'],
+    ['Cut and corrupted gems', 'gems'],
+    ['Gems in the campaign', 'gems->uncut', /campaign$/]]]],
   uniques: [[null, [['Uniques', 'uniques']]]],
-  league: [[null, [['New & Undiscovered Items', 'xenotiering'], ['Last league\'s items', 'legacytemp']]]],
-  gold: [[null, [['Gold', 'gold'], ['Campaign Exclusive Gold Rules', 'gold', /lvl$/]]]],
+  league: [[null, [['New and undiscovered items', 'xenotiering'], ['Last league\'s items', 'legacytemp']]]],
+  gold: [[null, [['Gold', 'gold'], ['Gold in the campaign', 'gold', /lvl$/]]]],
   waystones: [
     ['Waystones', [
-      ['Special Waystones', 'waystones', /^(enchanted|corrupted8|deco_corruptedmod|waystone_rares_other)/],
-      ['Corrupted & Mirrored Waystones', 'waystone->hiders'],
-      ['Normal', 'waystones'],
-      ['Decorators (advanced)', 'waystones', /^deco(map|_wsup)/]]],
+      ['Waystones by tier', 'waystones'],
+      ['Enchanted and corrupted waystones', 'waystones', /^(enchanted|corrupted8|deco_corruptedmod|waystone_rares_other)/],
+      ['Hide corrupted or mirrored waystones', 'waystone->hiders'],
+      ['Extra looks by tier (advanced)', 'waystones', /^deco(map|_wsup)/]]],
     [null, [
-      ['Map Fragments & Tablets', 'fragments->generic'],
+      ['Fragments and tablets', 'fragments->generic'],
       ['Splinters', 'currency->splinter'],
-      ['Ascendancy Keys', 'miscmapitemsextra'],
-      ['Vault Keys, Pinnacle Keys, Logbooks', 'maplike->special']]]],
+      ['Trial keys (Sanctum, Ultimatum)', 'miscmapitemsextra'],
+      ['Reliquary keys, pinnacle keys, logbooks', 'maplike->special']]]],
   chancing: [[null, [
-    ['Chancing', 'chancing'],
-    ['Endgame Salvageable Items', 'endgame->salvagable'],
-    ['Endgame Salvageable Rares', 'rare->salvagable'],
-    ['Campaign Salvageable Items', 'leveling->salvagable']]]],
+    ['Chancing bases', 'chancing'],
+    ['Items to salvage in maps', 'endgame->salvagable'],
+    ['Rares to salvage in maps', 'rare->salvagable'],
+    ['Items to salvage in the campaign', 'leveling->salvagable']]]],
   rares: [
-    [null, [
-      ['Hide Armour Classes & Weapon Types', 'endgame->conditionalhiders->rare', /^hideweaponsbytype$/],
-      ['Hide Weapon Types (crafting bases)', 'endgame->conditionalhiders->crafting', /^hideweaponsbytype$/]]],
-    ['Add custom Show/Hide rule', [
-      ['Hide rares by Defence Type', 'endgame->conditionalhiders->rare'],
-      ['Hide crafting bases by Defence Type', 'endgame->conditionalhiders->crafting']]],
-    ['Decorators (advanced)', [
-      ['Decorators: Rare Endgame Items', 'decorators->rareeg'],
-      ['Decorators: Normal/Magic Items', 'endgame->normalcraft->decorator']]],
-    [null, [['Economy Based Crafting Bases', 'endgame->normalcraft->economy']]],
+    ['Hide by type', [
+      ['Rares: weapon types', 'endgame->conditionalhiders->rare', /^hideweaponsbytype$/],
+      ['Rares: armour types', 'endgame->conditionalhiders->rare'],
+      ['Crafting bases: weapon types', 'endgame->conditionalhiders->crafting', /^hideweaponsbytype$/],
+      ['Crafting bases: armour types', 'endgame->conditionalhiders->crafting']]],
+    ['Extra looks (advanced)', [
+      ['Rares by size, level, corruption', 'decorators->rareeg'],
+      ['Normal and magic items', 'endgame->normalcraft->decorator']]],
+    [null, [['Valuable crafting bases', 'endgame->normalcraft->economy']]],
     ['Rings, Amulets, Belts', [
-      ['RARES', 'rr->jewelleryeg'],
-      ['RARES: lower waystones', 'rr->jewellery'],
-      ['RARES: TIER 2+', 'ut->rare', /^j\d|j$/],
-      ['MAGICS: Tier 2+', 'ut->magic', /^j\d|j$/],
-      ['MAGIC+NORMAL: Endgame Visibility', 'endgame->jewellery'],
-      ['Control Tiering', '__m2:jewellery']]],
+      ['Control Tiering (set the ranks)', '__m2:jewellery'],
+      ['Rares, item level 82+', 'rr->jewelleryeg'],
+      ['Rares, item level 65+', 'rr->jewellery'],
+      ['Rares by item tier', 'ut->rare', /^j\d|j$/],
+      ['Magic items by item tier', 'ut->magic', /^j\d|j$/],
+      ['Normal and magic items', 'endgame->jewellery']]],
     ['Weapons & Armours', [
-      ['NO-TIER RARES: High Waystones', 'rr', /_(top|other)$/],
-      ['NO-TIER RARES: Lower Waystones', 'rr'],
-      ['RARES: TIER 2+', 'ut->rare'],
-      ['MAGICS: Tier 2+', 'ut->magic'],
-      ['NORMAL BASES + NO TIER MAGICS', 'endgame->normalcraft->any'],
-      ['NORMAL BASES: Wands', 'endgame->normalcraft->extra'],
-      ['Control Tiering', '__m2:gear']]],
-    ['Exceptional & Identified Rules', [
-      ['Exceptional: Quality/Sockets', 'exotic->exceptional'],
-      ['Double Corrupted Items', 'exotic->state'],
-      ['Identified Mod Filtering', 'exoticmods'],
+      ['Control Tiering (set the ranks)', '__m2:gear'],
+      ['Rares in high waystones', 'rr', /_(top|a1)$|^t1_other$/],
+      ['Rares in lower waystones', 'rr'],
+      ['Rares by item tier', 'ut->rare'],
+      ['Magic items by item tier', 'ut->magic'],
+      ['Normal and magic items', 'endgame->normalcraft->any'],
+      ['Normal wands', 'endgame->normalcraft->extra']]],
+    ['Special items', [
+      ['High quality or many sockets', 'exotic->exceptional', /^over/],
+      ['Chancing bases: high quality or many sockets', 'exotic->exceptional'],
+      ['Corrupted twice', 'exotic->state'],
+      ['Identified items with good mods', 'exoticmods'],
       ['Breach rings', 'exoticbases', /^commonexoticbases/],
-      ['Breach Crafting', 'exoticbases', /^pseudocrafts/],
-      ['Optional Rules', 'conditionalhide']]]],
+      ['Breach crafting bases', 'exoticbases', /^pseudocrafts/],
+      ['Hide identified or corrupted rares', 'conditionalhide']]]],
   jewels: [[null, [['Jewels', 'jewels->generic'], ['Flasks', 'endgame->flasks'], ['Charms', 'endgame->charms']]]],
-  highlight: [[null, [['Highlight specific bases', 'exoticbases'], ['Fishing Rods', 'artifact']]]],
+  highlight: [[null, [['Rare and special bases', 'exoticbases'], ['Fishing rods', 'artifact']]]],
   leveling: [
-    [null, [['Item Progression', 'leveling->progressivehide']]],
-    ['Campaign Gear', [
-      ['Rare Decorators', 'leveling->decorators->rare'],
-      ['Rare Items: Weapons', 'leveling->rare->weapons'],
-      ['Rare Items: Armours', 'leveling->rare->armours'],
-      ['Rare Items: Jewellery & higher tiers', 'leveling->rare->universal'],
-      ['Rare Items: Others', 'leveling->rare->remaining'],
-      ['Magic Decorators', 'decorators->leveling->magic'],
-      ['Magic & Normal Items: Weapons', 'leveling->normalmagic->weapons'],
-      ['Magic & Normal Items: Armours', 'leveling->normalmagic->armours'],
-      ['Magic & Normal Items: Others', 'leveling->magic->remaining'],
-      ['Magic & Normal Items: First levels, normal', 'leveling->firstlevelsnormal'],
-      ['Magic & Normal Items: First levels, magic', 'leveling->firstlevelsmagic'],
-      ['Specialized Campaign Rules', 'leveling->normalmagicremarkable']]],
+    [null, [['Hide old gear as you level', 'leveling->progressivehide']]],
+    ['Rares', [
+      ['Weapons', 'leveling->rare->weapons'],
+      ['Armour', 'leveling->rare->armours'],
+      ['Jewellery and high item tiers', 'leveling->rare->universal'],
+      ['Any other rare', 'leveling->rare->remaining'],
+      ['Extra looks by size', 'leveling->decorators->rare']]],
+    ['Normal and magic items', [
+      ['Weapons', 'leveling->normalmagic->weapons'],
+      ['Armour', 'leveling->normalmagic->armours'],
+      ['Jewellery and early boots', 'leveling->normalmagicremarkable'],
+      ['Any other magic item', 'leveling->magic->remaining'],
+      ['First levels: normal items', 'leveling->firstlevelsnormal'],
+      ['First levels: magic items', 'leveling->firstlevelsmagic'],
+      ['Extra looks by size', 'decorators->leveling->magic']]],
     ['Flasks & Charms', [
-      ['Life Flasks', 'leveling->flasks->life'],
-      ['Mana Flasks', 'leveling->flasks->mana'],
+      ['Life flasks', 'leveling->flasks->life'],
+      ['Mana flasks', 'leveling->flasks->mana'],
       ['Charms', 'leveling->charms']]]],
   misc: [
     [null, [
-      ['Unique Special Cases', 'uniques', /^(sekhemaring|twicecorrupteduniques|vaalmodunique|multispecial(high)?|overqualityuniques|oversocketuniques\d|earlyleague|loreweaverecipe|corrupteduniques|vaaltypeuniques|t3boss)$/],
+      ['Special uniques', 'uniques', /^(sekhemaring|twicecorrupteduniques|vaalmodunique|multispecial(high)?|overqualityuniques|oversocketuniques\d|earlyleague|loreweaverecipe|corrupteduniques|vaaltypeuniques|t3boss)$/],
       ['Relics', 'relics->generic'],
       ['Wombgifts', 'specialcurrency->wombgifts']]],
-    ['Special & Technical Rules', [
-      ['Quest items', 'questlikeexception'],
-      ['Always shown', 'special->alwaysshow'],
-      ['Hide layers', 'hidelayer'],
-      ['Low strictness show layer', 'lowstrictnessshowlayer'],
+    ['Last rules of the filter', [
+      ['Quest items and keys', 'questlikeexception'],
+      ['Items the game always shows', 'special->alwaysshow'],
+      ['Hide old levelling flasks', 'hidelayer', /^outdatedlevelflask/],
+      ['Hide what is left in maps', 'hidelayer'],
+      ['Show what is left (low strictness)', 'lowstrictnessshowlayer'],
       ['Everything else', 'anyremaining']]]],
 };
 // every leaf once: { cat, section, label, type, re, key }; a tier leaf gets its own page key "type#n"
 const LEAVES2 = Object.entries(TREE2).flatMap(([cat, secs]) => secs.flatMap(([section, leaves]) => leaves.map(([label, type, re]) => ({ cat, section, label, type, re }))));
 LEAVES2.forEach((l, i) => { l.key = l.re ? `${l.type}#fb${i}` : l.type; });
 const LEAF2 = new Map(LEAVES2.map((l) => [l.key, l]));
+// the rare rank rules: their bases are set in Control Tiering, their pages only switch rules and looks
+const RANK2 = /^rr(->jewellery(eg)?)?$/;
+// the rare rank rules: "Rank B, item level 75+", "Untiered, item level 70+"
+const cond2 = (y) => (y.conditions || []).join('\n');
+const num2 = (y, re) => { const m = re.exec(cond2(y)); return m ? +m[1] : null; };
+const rankRuleName = (y) => {
+  const n = +(/^t(\d)/.exec(y.tier || '') || [])[1];
+  const lvl = num2(y, /ItemLevel >= (\d+)/);
+  return `${n >= 1 && n <= 4 ? `Rank ${'ABCD'[n - 1]}` : 'Untiered'}${lvl ? `, item level ${lvl}+` : ''}`;
+};
+// rules that copy one rank's bases: they follow Control Tiering. [type, tier pattern (rank letter or digit in group 1), matrix]
+const COPY2 = [
+  ['ut->rare', /^gear\d([abc])$/, 'gear'], ['ut->rare', /^j\d([abc])$/, 'jewellery'],
+  ['ut->magic', /^gear\d([abc])$/, 'gear'], ['ut->magic', /^j\d([abc])$/, 'jewellery'],
+  ['endgame->normalcraft->any', /^t(\d)(ideallevel|onlevel)?$/, 'gear'],
+  ['endgame->jewellery', /^jt(\d)/, 'jewellery'],
+  ['exotic->exceptional', /^over(?:qual|sockt)(1)/, 'gear'],
+];
+const copyOf2 = (type, tier) => {
+  for (const [t, re, part] of COPY2) {
+    const m = t === type && re.exec(tier);
+    if (m) return { part, rank: /\d/.test(m[1]) ? 'ABCD'[m[1] - 1] : m[1].toUpperCase() };
+  }
+  return null;
+};
+// pages whose rules only switch on/off and change looks: the bases come from Control Tiering
+const rulesOnly2 = (type) => isP2() && (RANK2.test(type.type) || (type.tiers.some((y) => y.rankCopy) && type.tiers.every((y) => y.rankCopy || !y.bases.length)));
+const areas2 = (y) => {
+  const lo = num2(y, /AreaLevel >= (\d+)/), lt = num2(y, /AreaLevel < (\d+)/), hi = num2(y, /AreaLevel <= (\d+)/) ?? (lt ? lt - 1 : null);
+  return lo && hi ? `area level ${lo}-${hi}` : hi ? `up to area level ${hi}` : lo ? `area level ${lo}+` : '';
+};
+const WEAPON2 = { wands: 'Wands', foci: 'Foci', shieldsar: 'Shields (armour)', shieldsarev: 'Shields (armour/evasion)', shieldsares: 'Shields (armour/energy shield)', sceptres: 'Sceptres', staves: 'Staves', bows: 'Bows', quivers: 'Quivers',
+  crossbows: 'Crossbows', spears: 'Spears', bucklers: 'Bucklers', onehandmaces: 'One-hand maces', twohandmaces: 'Two-hand maces', talismans: 'Talismans', quarterstaves: 'Quarterstaves', onehandswords: 'One-hand swords',
+  twohandswords: 'Two-hand swords', daggers: 'Daggers', traps: 'Traps', ar: 'Armour', ev: 'Evasion', es: 'Energy shield', arev: 'Armour/evasion', ares: 'Armour/energy shield', eves: 'Evasion/energy shield' };
+// plain names for PoE2 rules that NeverSink only gave an id
+const NAMES2 = {
+  currency: { supplymagic: 'Shards and Augmentation orbs', supplieslow: 'Cheap supplies' },
+  'currency->leveling': { jewellers: "Jeweller's Orbs", rare: 'Better currency', magic: 'Transmutation and Augmentation', wisdomstart: 'Wisdom scrolls, first levels', wisdom: 'Wisdom scrolls' },
+  'sockets->general': { socketleveling1: 'Campaign: first group', socketleveling2: 'Campaign: second group', supplylow: 'Cheap runes' },
+  waystones: { deco_corruptedmod: 'Corrupted, with a corruption mod', corrupted8high: 'Corrupted, 7+ mods, tier 14+', corrupted8: 'Corrupted, 7+ mods', enchanted1: 'Enchanted, tier 14+', enchanted2: 'Enchanted, tier 11-13', enchanted34: 'Enchanted, tier 1-10', waystone_rares_other: 'Other waystones' },
+  miscmapitemsextra: { trialkeyultimatumreward: 'Inscribed Ultimatum (magic or better)', trialkeysanctumtop: 'Sanctum keys, item level 80+', trialkeysanctum3: 'Sanctum keys, item level 60+', trialkeysanctum2: 'Sanctum keys, item level 45+', trialkeysanctum1: 'Sanctum keys, any',
+    trialspecial: 'Barya (Tests)', trialkeyultimatumtop: 'Ultimatum keys, item level 80+', trialkeyultimatumhigh: 'Ultimatum keys, item level 75+', trialkeyultimatumlow: 'Ultimatum keys, any', relickeyssafe: 'Vault keys' },
+  'maplike->special': { vaultkeysrare: 'Rare reliquary keys', vaultkeys: 'Other reliquary keys', superkeys: 'Pinnacle keys', logbookshigh: 'Expedition logbooks' },
+  chancing: { chances: 'Best chancing bases', chancea: 'Good chancing bases', chanceany: 'Other chancing bases' },
+  'endgame->conditionalhiders->rare': { hideweaponsbytype: 'Hide these weapon types', arhider: 'Hide armour bases', evhider: 'Hide evasion bases', eshider: 'Hide energy shield bases', arevhider: 'Hide armour/evasion bases', areshider: 'Hide armour/energy shield bases', eveshider: 'Hide evasion/energy shield bases' },
+  'decorators->rareeg': { basicraredecorator: 'Every rare', ilvl80: 'Item level 80+', ilvl82: 'Item level 82+', ilvl81caster: 'Caster weapons, item level 81+', corruptedrares: 'Corrupted', corruptedraresimplicit: 'Corrupted, with a corruption mod' },
+  'endgame->normalcraft->decorator': { regulargeardecorator: 'Every normal or magic item', normal80: 'Item level 80+', normal82: 'Item level 82+', qualitydecorator1: 'Quality 10%+', qualitydecorator2: 'Any quality', normaldecoratorjwlry: 'Rings and amulets', magicdecoratorremover: 'Magic items: back to the plain look', normaldecoratorremover: 'Normal items: back to the plain look' },
+  'endgame->normalcraft->any': { minionsceptresoptional: 'Sceptres, item level 81+' },
+  'endgame->normalcraft->extra': { wands: 'Wands' },
+  'exotic->exceptional': { oversockt2s3: 'Other bases, 3+ sockets', oversockt2s2: 'Other bases, 2+ sockets' },
+  'exotic->state': { twicecorruptedrare: 'Rares', twicecorruptedmagic: 'Normal and magic items' },
+  exoticmods: { cmboots: 'Boots', cmamulets: 'Amulets', cmcasterweapons: 'Caster weapons', cmsceptres: 'Sceptres', cmranged: 'Bows and crossbows', cmspears: 'Spears', cm2handed: 'Two-hand weapons' },
+  exoticbases: { superexoticbases: 'Rare and special bases', kalandrabases: 'Kalandra bases', assassincoins: 'Assassin coins', pseudocrafts1: 'Breach bases, best', pseudocrafts2: 'Breach bases', commonexoticbaseshigh: 'Breach Ring, item level 82+', commonexoticbases: 'Breach Ring' },
+  'jewels->generic': { anytimelost: 'Time-Lost jewels', anycorruptedmod: 'Corrupted, with a corruption mod', any5modded: 'Corrupted, 5+ mods', lvlmagic: 'Normal and magic, campaign', anyrare: 'Rare jewels', anymagic: 'Normal and magic jewels' },
+  'endgame->flasks': { toplevelqualityflasks: 'Item level 83+, quality 11%+', toplevelflasks: 'Item level 83+' },
+  'endgame->charms': { topqualitycharms: 'Item level 82+, quality 18%+', hight1charms: 'Best charms, item level 83+', highothercharms: 'Other charms, item level 83+', qualitycharms: 'With quality', earlymappingcharms: 'Early maps (area level 65-70)', anycharm: 'Any charm' },
+  'relics->generic': { any: 'Relics', relicminimal: 'Relics, plain look' },
+  artifact: { fishingrod: 'Fishing rods' },
+  'leveling->rare->universal': { jewellery: 'Rings, amulets, belts', highertier4: 'Any, item tier 4+', highertier3: 'Any, item tier 3+' },
+  'leveling->normalmagicremarkable': { jewellery: 'Normal and magic jewellery', earlyboots: 'Magic boots, early' },
+  'leveling->charms': { selected: 'Chosen charms', any: 'Any charm' },
+  questlikeexception: { questlike: 'Bronze, Silver and Gold Keys', questitems: 'Quest items' },
+  hidelayer: { normalmagicendgame: 'Hide normal and magic items in maps', raresendgame: 'Hide rares in maps', final: 'Hide everything left' },
+  lowstrictnessshowlayer: { normalmagicendgameany: 'Show normal and magic items in maps', raresendgameany: 'Show rares in maps', anyfinal: 'Show everything left' },
+};
+NAMES2['endgame->conditionalhiders->crafting'] = NAMES2['endgame->conditionalhiders->rare'];
+const ruleName2 = (type, y) => {
+  const tier = String(y.tier || ''), copy = copyOf2(type, tier);
+  let m;
+  if (NAMES2[type]?.[tier]) return NAMES2[type][tier];
+  if (/^ut->(rare|magic)$/.test(type) && (m = /^anyremaining(\d)/.exec(tier))) return `Any other base, item tier ${m[1]}+`;
+  if (/^ut->(rare|magic)$/.test(type) && copy && (m = /(\d)[abc]$/.exec(tier))) return `Rank ${copy.rank}, item tier ${m[1]}+`;
+  if (type === 'endgame->normalcraft->any' && copy) return `Rank ${copy.rank}, ${/ideallevel/.test(tier) ? 'item level 82+' : areas2(y) || 'any level'}`;
+  if (type === 'endgame->jewellery' && copy) return `Rank ${copy.rank}, ${/ideallevel/.test(tier) ? 'item level 82+' : 'any level'}`;
+  if (type === 'exotic->exceptional') {
+    const q = num2(y, /Quality >= (\d+)/), s = num2(y, /Sockets >= (\d+)/);
+    return `${copy ? `Rank ${copy.rank} bases` : /^chancing/.test(tier) ? 'Chancing bases' : 'Other bases'}, ${q ? `quality ${q}%+` : `${s}+ sockets`}`;
+  }
+  if (type === 'gold' && /lvl$/.test(tier)) return `${num2(y, /StackSize >= (\d+)/)}+ gold, ${areas2(y)}`;
+  if (type === 'waystones') {
+    if ((m = /^waystone_t(\d+)$/.exec(tier))) return `Tier ${m[1]}${m[1] === '16' ? '+' : ''}`;
+    if ((m = /^deco_wsup_t(\d+)$/.exec(tier))) return `Tier ${m[1]}+ in lower areas (${areas2(y)})`;
+    if ((m = /^decomap(\d)(overleveled)?$/.exec(tier))) { const lo = num2(y, /WaystoneTier >= (\d+)/), hi = num2(y, /WaystoneTier <= (\d+)/); return `Tiers ${hi ? `${lo}-${hi}` : `${lo}+`}${m[2] ? `, when you are past them (${areas2(y)})` : ''}`; }
+  }
+  if (type === 'endgame->salvagable') {
+    const what = /martial/.test(tier) ? 'Attack weapons' : /caster/.test(tier) ? 'Caster weapons' : /armor/.test(tier) ? 'Armour' : /flask/.test(tier) ? 'Flasks and charms' : /small1/.test(tier) ? 'Small items' : /small2/.test(tier) ? 'Narrow items' : 'Other items';
+    const q = num2(y, /Quality >= (\d+)/);
+    return `${what}, ${q ? `quality ${q}%+` : 'with sockets'}`;
+  }
+  if (/^(rare|leveling)->salvagable$/.test(type) && (m = /^quality(2)?(martial|caster|armor|flask)/.exec(tier))) return `${{ martial: 'Attack weapons', caster: 'Caster weapons', armor: 'Armour', flask: 'Flasks and charms' }[m[2]]}, ${m[1] ? 'quality 10%+' : 'any quality'}`;
+  if (type === 'leveling->progressivehide' && (m = /^(normal|magic)\d$/.exec(tier))) return `Hide ${m[1]} items that drop before level ${num2(y, /DropLevel < (\d+)/)}`;
+  if (/^leveling->(rare|normalmagic)->(weapons|armours)$/.test(type) && WEAPON2[tier]) return WEAPON2[tier];
+  if (type === 'leveling->rare->remaining') return `Any rare, ${areas2(y)}`;
+  if (type === 'leveling->magic->remaining') return `Magic items, ${areas2(y)}`;
+  if (/^leveling->flasks->(life|mana)$/.test(type) && /^t\d$/.test(tier)) return `${/life/.test(type) ? 'Life' : 'Mana'} flasks, ${areas2(y)}`;
+  if (type === 'hidelayer' && /^outdatedlevelflask/.test(tier)) return `Hide flasks without quality, ${areas2(y)}`;
+  if (type === 'endgame->normalcraft->economy' && (m = /^group(\d)t(\d)$/.exec(tier))) return `${m[2] === '1' ? 'Most valuable' : 'Valuable'}, item level ${num2(y, /ItemLevel >= (\d+)/)}+`;
+  return null;
+};
 const cat2 = (id, name, art, icon) => ({ id, name, art, icon, match: LEAVES2.filter((l) => l.cat === id).map((l) => l.key), order: LEAVES2.filter((l) => l.cat === id).map((l) => l.key) });
 const CATEGORIES2 = [
   ['Currency & Rewards', [
@@ -2402,7 +2550,7 @@ const CATEGORIES2 = [
     cat2('leveling', 'Campaign Gear', 'Orb of Transmutation', 'leaf'),
   ]],
   ['Miscellaneous', [
-    cat2('misc', 'Misc.', 'Expedition Logbook', 'box'),
+    cat2('misc', 'Other', 'Expedition Logbook', 'box'),
   ]],
 ];
 const isP2 = () => S.settings?.game === 'poe2';

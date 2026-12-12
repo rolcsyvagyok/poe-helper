@@ -1456,6 +1456,21 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     }
     return { bases: require('../core/poe2/bases2.json').bases, ranks };
   }
+  /** { type: { A: [tiers], B: [...] } }: rules outside the rank type whose base list is exactly one rank's list. */
+  function rankCopies2(orig, rankType) {
+    const key = (l) => [...l].sort().join('|');
+    const rankOf = new Map();
+    for (const y of orig.find((t) => t.type === rankType)?.tiers || []) if (y.bases.length && rankOfTier(y.tier)) rankOf.set(key(y.bases), rankOfTier(y.tier));
+    const out = {};
+    for (const t of orig) {
+      if (Object.values(MATRIX2_TYPES).flat().includes(t.type)) continue;
+      for (const y of t.tiers) {
+        const r = y.bases.length && rankOf.get(key(y.bases));
+        if (r) ((out[t.type] = out[t.type] || {})[r] = out[t.type][r] || []).push(y.tier);
+      }
+    }
+    return out;
+  }
   /** Paint bases with a rank ('A'-'D', or null for untiered); every linked type gets the same move. */
   function setBaseRank2(part, names, rank) {
     const types = MATRIX2_TYPES[part];
@@ -1473,6 +1488,17 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       for (const name of names) {
         const was = rankOfTier(tiersOf.find((y) => y.bases.includes(name))?.tier);
         patch = was === (rank || null) ? tiers.withoutMove(patch, type, name) : tiers.withMove(patch, type, name, to);
+      }
+    }
+    // Rules elsewhere that copy a rank's bases ("rares by item tier", "normal and magic") follow the new rank.
+    for (const [type, byRank] of Object.entries(rankCopies2(orig, types[0]))) {
+      const linked = new Set(Object.values(byRank).flat());
+      const tiersOf = orig.find((t) => t.type === type).tiers;
+      for (const name of names) {
+        const had = tiersOf.filter((y) => y.bases.includes(name)).map((y) => y.tier);
+        const want = [...new Set([...had.filter((x) => !linked.has(x)), ...(byRank[rank] || [])])];
+        const same = want.length === had.length && want.every((x) => had.includes(x));
+        patch = same ? tiers.withoutMove(patch, type, name) : tiers.withMove(patch, type, name, want.join('|') || 'untiered');
       }
     }
     return savePatch(patch);

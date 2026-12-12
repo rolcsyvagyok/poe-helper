@@ -368,7 +368,9 @@ function applyTierPatch(text, patch = {}) {
     // no tier at all ("untiered") leaves the base out of every tier
     const withBases = typeBlocks.filter((b) => baseLines(b).length);
     const exact = withBases.filter((b) => b._tags.tier === to);
-    for (const target of exact.length ? exact.slice(0, 1) : withBases.filter((b) => b._tags.tier.startsWith(to + '_'))) {
+    // "gear5a|gear4a": exactly these rules (PoE2 rules that copy a rank's bases)
+    const many = to.includes('|') ? new Set(to.split('|')) : null;
+    for (const target of many ? withBases.filter((b) => many.has(b._tags.tier)) : exact.length ? exact.slice(0, 1) : withBases.filter((b) => b._tags.tier.startsWith(to + '_'))) {
       // A tier FilterBlade left empty is commented out there. With your base in it, it is switched
       // on, or the base would fall through to the loud "anything else" rule at the end of its section.
       if (target.disabled && baseLines(target).every((x) => x.values.every((v) => v === EMPTY))) target.disabled = false;

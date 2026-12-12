@@ -896,3 +896,13 @@ test('a rank move fills every sibling rule of that rank, untiered fills none', (
   const out = T.applyTierPatch(src, { moves: { 'rr\tVile Robe': 'untiered' } });
   assert.doesNotMatch(out, /Vile Robe/);
 });
+
+test('a move to "a|b" puts the base in exactly those rules (copies of a rank)', () => {
+  const src = [
+    'Show # $type->ut->rare $tier->gear5a', '\tBaseType == "Vile Robe"', '',
+    'Show # $type->ut->rare $tier->gear4a', '\tBaseType == "Vile Robe"', '',
+    'Show # $type->ut->rare $tier->gear5b', '\tBaseType == "Feathered Raiment"', ''].join('\n');
+  const out = T.applyTierPatch(src, { moves: { 'ut->rare\tFeathered Raiment': 'gear5a|gear4a' } });
+  assert.equal((out.match(/"Feathered Raiment"/g) || []).length, 2);
+  assert.match(out, /#Show # \$type->ut->rare \$tier->gear5b/); // emptied, so switched off
+});
