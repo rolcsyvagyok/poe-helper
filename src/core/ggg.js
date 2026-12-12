@@ -9,6 +9,7 @@
  *   search     POST /api/trade/search/{league}         (only when you click "Search" in the overlay)
  *   fetch      GET /api/trade/fetch/{ids}?query={id}   (only if you ask for listings; max 10 per call)
  *   (Path of Exile 2: the same under /api/trade2, leagues as "poe2/{league}"; one client per game)
+ *   oauth      GET api.pathofexile.com/character/poe2[/{name}] (OAuth token: PoE2 characters, snapshot only)
  *
  * Leagues and prices come from poe.ninja, so normal price checks make ZERO calls to GGG.
  * Every call is counted, rate limited via GGG's headers, and blocked once the
@@ -19,6 +20,7 @@ const { RateLimiter } = require('./rate-limiter');
 
 const INTERACTIVE_SAFETY = 0.85; // a search you clicked; GGG's own limit is still never crossed
 const WEB = 'https://www.pathofexile.com';
+const API = 'https://api.pathofexile.com';
 const STATS_TTL = 7 * 24 * 60 * 60 * 1000;
 const TAB_LIST_TTL = 6 * 60 * 60 * 1000;
 
@@ -59,10 +61,12 @@ class GggClient {
     this.usage?.set('gggUsage', u);
   }
 
-  async _request(key, url, { method = 'GET', body, withSession = false, safety } = {}) {
-    const headers = { 'User-Agent': this.userAgent, Accept: 'application/json' };
+  async _request(key, url, { method = 'GET', body, withSession = false, safety, oauth } = {}) {
+    // oauth: { token, userAgent }; GGG wants OAuth apps to name their client id in the User-Agent
+    const headers = { 'User-Agent': oauth?.userAgent || this.userAgent, Accept: 'application/json' };
     if (body) headers['Content-Type'] = 'application/json';
-    if (withSession === 'optional') {
+    if (oauth) headers.Authorization = `Bearer ${oauth.token}`;
+    else if (withSession === 'optional') {
       // sent when you set one: the trade site allows bigger searches when you're logged in
       const sid = this.getSessionId();
       if (sid) headers.Cookie = `POESESSID=${sid}`;
@@ -77,6 +81,7 @@ class GggClient {
       return { status: r.status, headers: r.headers, response: r };
     }, safety != null ? { safety } : {});
     const r = res.response;
+    if (oauth && r.status === 401) throw new AuthError('Your pathofexile.com login has run out. Log in again.');
     if (r.status === 401 || r.status === 403) throw new AuthError(`GGG returned ${r.status}. Your POESESSID may have expired, or the account name is wrong.`);
     if (r.status === 429) throw new Error('Rate limited by GGG. The helper will wait automatically before the next request.');
     if (!r.ok) {
@@ -160,6 +165,18 @@ class GggClient {
   /** The character's passive tree and jewels ({ hashes, hashes_ex, mastery_effects, items, jewel_data, ... }). */
   async characterPassives(name) {
     return this._request('character', this._charUrl('get-passive-skills', { character: name }), { withSession: true });
+  }
+
+  /** Your characters from GGG's OAuth API (PoE2 has no character-window): name, league, class, level, current. */
+  async oauthCharacters(oauth) {
+    const json = await this._request('character', `${API}/character${this.game === 'poe2' ? '/poe2' : ''}`, { oauth });
+    return json?.characters || [];
+  }
+
+  /** One character from the OAuth API, all in one: equipment, skills, jewels, passives. */
+  async oauthCharacter(oauth, name) {
+    const json = await this._request('character', `${API}/character${this.game === 'poe2' ? '/poe2' : ''}/${encodeURIComponent(name)}`, { oauth });
+    return json?.character || null;
   }
 
   // ---------- Leagues ----------

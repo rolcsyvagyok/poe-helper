@@ -192,8 +192,8 @@ async function pobBox(box) {
           h('button', { class: 'sm quiet', onclick: async () => { await call('pob:pickDir', 'builds'); pobBox(box); } }, 'Choose folder')),
         st.state === 'failed' && st.error ? h('div', { class: 'small warn' }, `Path of Building didn't start: ${st.error}`) : null,
         h('span', { class: 'help' }, 'Path of Building is open source (MIT licence); PoE Helper uses your installed copy.'))),
-    // PoE1's character import; GGG gives PoE2 characters only to PoB2 itself, so there you import in PoB2 and save
-    S.settings.game === 'poe2' ? section('My character', null, h('div', { class: 'panel small' }, 'In Path of Building PoE2, import your character (Import/Export tab) and save it. PoE Helper then uses the build you saved last, and the price check compares items with it. Save again after big gear changes.'))
+    // PoE2 characters only come through GGG's OAuth login; until the app has a client id you import in PoB2 and save
+    S.settings.game === 'poe2' && !st.oauth?.available ? section('My character', null, h('div', { class: 'panel small' }, 'In Path of Building PoE2, import your character (Import/Export tab) and save it. PoE Helper then uses the build you saved last, and the price check compares items with it. Save again after big gear changes.'))
       : section('Snapshot of my character', 'Like Path of Building\'s Import tab: your gear, gems, passive tree and jewels from pathofexile.com, made into a build by Path of Building and saved as a new file.',
       pobSnapshotBox(st, () => pobBox(box))),
     last ? section('Last snapshot', null,
@@ -207,10 +207,15 @@ async function pobBox(box) {
 let pobChars = null; // characters loaded this session
 function pobSnapshotBox(st, refresh) {
   const S0 = S.settings;
-  const hasLogin = !!(S0.accountName && S0.sessionSet);
+  const poe2 = S0.game === 'poe2';
+  const hasLogin = poe2 ? !!st.oauth?.loggedIn : !!(S0.accountName && S0.sessionSet);
   const status = h('span', { class: 'small muted' });
+  const oauthLogin = async (btn) => {
+    btn.disabled = true; mount(status, 'Log in on pathofexile.com in your browser…');
+    try { await call('oauth:login'); pobChars = null; refresh(); } catch (e) { mount(status, h('span', { class: 'warn' }, cleanErr(e))); btn.disabled = false; }
+  };
   // grouped by league: the current league first, other leagues, then Standard and Hardcore only if you want them
-  const current = S.league;
+  const current = poe2 ? S0.league2 : S.league;
   const opts = st.charView || {};
   const all = pobChars || (st.character ? [{ name: st.character, league: '' }] : []);
   const shown = all.filter((c) => c.name === st.character || (opts.currentOnly ? c.league === current : (opts.showStandard || !isPermanentLeague(c.league))));
@@ -237,7 +242,10 @@ function pobSnapshotBox(st, refresh) {
   };
   return h('div', { class: 'panel stack' },
     h('span', { class: 'help' }, 'Saved in ', h('code', {}, 'PoE Helper snapshots'), ' in your builds folder, named after the character and the time. Open it in Path of Building like any build. Each snapshot is a new file, so older ones stay.'),
-    !hasLogin ? h('div', { class: 'small warn' }, 'Add your account name and POESESSID in Settings first; the snapshot reads your character with them, private profiles too.') : null,
+    poe2 ? h('div', { class: 'row small', style: { gap: '8px' } }, hasLogin
+      ? [h('span', { class: 'muted' }, `Logged in with pathofexile.com${st.oauth.user ? ` as ${st.oauth.user}` : ''}.`), h('button', { class: 'sm quiet', onclick: async () => { await call('oauth:logout'); pobChars = null; refresh(); } }, 'Log out')]
+      : [h('button', { class: 'sm', onclick: (e) => oauthLogin(e.currentTarget) }, 'Log in with pathofexile.com'), h('span', { class: 'muted' }, 'Opens your browser. PoE2 characters only come through this login.')])
+      : !hasLogin ? h('div', { class: 'small warn' }, 'Add your account name and POESESSID in Settings first; the snapshot reads your character with them, private profiles too.') : null,
     h('label', { class: 'field' }, 'Character', h('div', { class: 'row', style: { gap: '8px' } }, charSel,
       h('button', { class: 'sm quiet', title: 'Get your character list from pathofexile.com (1 request)', onclick: (e) => loadChars(e.currentTarget) }, pobChars ? 'Refresh list' : 'Load characters'))),
     pobChars ? h('div', { class: 'row small', style: { gap: '16px' } },

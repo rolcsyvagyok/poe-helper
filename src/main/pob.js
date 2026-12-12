@@ -251,8 +251,8 @@ class PobEngine {
   upgrades() { return this.send({ op: 'upgrades' }, 180000); }
 
   /** A new build from your character, made by PoB's Import code. Returns the summary and the build file's text. */
-  async importCharacter({ character, items, passives, name, config = null }) {
-    return this.send({ op: 'import', character, items, passives, name, config }, 120000);
+  async importCharacter({ character, items, passives, name, config = null, poe2 = false }) {
+    return this.send({ op: 'import', character, items, passives, name, config, poe2 }, 120000);
   }
 }
 

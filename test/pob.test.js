@@ -51,6 +51,18 @@ test('GGG characters: the same pages PoB imports from, with the session and the 
   assert.ok(seen.every(([, c]) => c === 'POESESSID=sid'));
 });
 
+test('GGG PoE2 characters: the OAuth API with the token and the OAuth User-Agent, never the POESESSID', async () => {
+  const { GggClient } = require('../src/core/ggg');
+  const seen = [];
+  const fetchImpl = async (url, opt) => { seen.push([url, opt.headers]); return { status: 200, ok: true, headers: new Map(), json: async () => (/poe2$/.test(url) ? { characters: [{ name: 'Y Z', current: true }] } : { character: { name: 'Y Z' } }) }; };
+  const g = new GggClient({ cache: {}, fetchImpl, userAgent: 't', getSessionId: () => 'sid', getAccountName: () => 'Me#1234', game: 'poe2' });
+  const oauth = { token: 'tok', userAgent: 'OAuth id/1 (contact: x)' };
+  assert.deepStrictEqual(await g.oauthCharacters(oauth), [{ name: 'Y Z', current: true }]);
+  assert.deepStrictEqual(await g.oauthCharacter(oauth, 'Y Z'), { name: 'Y Z' });
+  assert.deepStrictEqual(seen.map(([u]) => u), ['https://api.pathofexile.com/character/poe2', 'https://api.pathofexile.com/character/poe2/Y%20Z']);
+  assert.ok(seen.every(([, h]) => h.Authorization === 'Bearer tok' && h['User-Agent'] === oauth.userAgent && !h.Cookie));
+});
+
 test('PoB item tester: DPS first, only what changes, weapon swap marked', () => {
   const { summarise } = require('../src/main/pob');
   const r = summarise({

@@ -488,11 +488,9 @@ function registerHotkeys({ quiet = false } = {}) {
   // one price check hotkey; with "Compare items with my build" on it also shows what the item does to your build
   // copied with Ctrl+Alt+C (mod tiers, prefix/suffix, roll ranges), as Awakened PoE Trade does: the defaults use them
   tryReg('hotkeyPrice', (acc) => priceCheck({ advanced: true, accelerator: acc, compare: services.settings.get('pobCompareOn') !== false }));
-  // the Labyrinth and character snapshots are PoE1's: their keys stay free in PoE2 mode
-  if (s.get('game') !== 'poe2') {
-    tryReg('hotkeyLab', () => toggleLab());
-    tryReg('hotkeySnapshot', () => pobSnapshotNotify('hotkey'));
-  }
+  // the Labyrinth is PoE1's; PoE2 snapshots need the pathofexile.com login
+  if (s.get('game') !== 'poe2') tryReg('hotkeyLab', () => toggleLab());
+  if (s.get('game') !== 'poe2' || oauthNow().available) tryReg('hotkeySnapshot', () => pobSnapshotNotify('hotkey'));
   // the campaign guide is PoE2's
   if (s.get('game') === 'poe2') tryReg('hotkeyCampaign', () => toggleCampaign());
   tryReg('hotkeyPobTest', (acc) => pobTestHotkey(acc));
@@ -654,7 +652,7 @@ function rebuildTrayMenu() {
     { label: 'Price check clipboard', click: () => runPriceCheck(clipboard.readText()) },
     { label: 'Take net worth snapshot', click: () => snapshotNow('tray') },
     { label: 'Stream window (for Discord)', click: () => openStreamWin() },
-    ...(pobDirNow() && services.gameNow() !== 'poe2' ? [{ label: 'Save Path of Building snapshot', click: () => pobSnapshotNotify('tray') }] : []),
+    ...(pobDirNow() && (services.gameNow() !== 'poe2' || oauthNow().loggedIn()) ? [{ label: 'Save Path of Building snapshot', click: () => pobSnapshotNotify('tray') }] : []),
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } },
   ]);
@@ -1158,6 +1156,26 @@ function frontTick() {
 }
 function watchGameFront() { if (!frontTimer && (campWanted || xpWanted)) frontTimer = setInterval(frontTick, 400); }
 
+// Log in with pathofexile.com (OAuth): PoE2 characters for snapshots. The token is kept encrypted, like the POESESSID.
+let gggOAuth = null;
+function oauthNow() {
+  if (!gggOAuth) {
+    gggOAuth = require('./oauth').createOAuth({
+      store: {
+        get: () => { try { return JSON.parse(secrets.decrypt(services.settings.get('gggOauthEnc')) || 'null'); } catch { return null; } },
+        set: (t) => services.settings.set('gggOauthEnc', t ? secrets.encrypt(JSON.stringify(t)) : null),
+      },
+      openExternal: (u) => shell.openExternal(u), version: services.VERSION, contact: () => services.settings.get('contact'), log,
+    });
+  }
+  return gggOAuth;
+}
+async function oauthAuth() {
+  const a = await oauthNow().auth();
+  if (!a) throw new AuthError('Log in with pathofexile.com first (Path of Building page).');
+  return a;
+}
+
 let loginWin = null;
 function loginForSession() {
   if (loginWin && !loginWin.isDestroyed()) { loginWin.focus(); return Promise.resolve({ pending: true }); }
@@ -1214,7 +1232,7 @@ function loginForSession() {
 // ---------------- IPC ----------------
 
 function sanitizedSettings() {
-  const { sessionEnc, history, overrides, filterProfiles, ...rest } = services.settings.get();
+  const { sessionEnc, gggOauthEnc, history, overrides, filterProfiles, ...rest } = services.settings.get();
   return { ...rest, sessionSet: !!sessionEnc, keySender: hasKeySender(), hotkeyStatus, version: services.VERSION };
 }
 
@@ -1284,6 +1302,8 @@ function registerIpc() {
     return { sessionSet: !!v };
   });
   handle('session:login', () => loginForSession());
+  handle('oauth:login', () => oauthNow().login());
+  handle('oauth:logout', () => { oauthNow().logout(); return true; });
   // While you record a new hotkey in Settings, the current ones are switched off so they don't fire.
   // recording a new hotkey in Settings: the hotkeys are off meanwhile, and come back by themselves after
   // 30 s in case the recording never finishes (page left, window closed)
@@ -1607,8 +1627,8 @@ function registerIpc() {
   });
   // your characters on pathofexile.com, for the snapshot picker (1 request, kept 10 minutes)
   handle('pob:characters', async (force) => {
-    const list = await services.ggg.characters({ maxAgeMs: force ? 0 : 10 * 60 * 1000 });
-    return list.map((c) => ({ name: c.name, league: c.league, class: c.class, level: c.level, lastActive: !!c.lastActive }));
+    const list = services.gameNow() === 'poe2' ? await services.ggg2.oauthCharacters(await oauthAuth()) : await services.ggg.characters({ maxAgeMs: force ? 0 : 10 * 60 * 1000 });
+    return list.map((c) => ({ name: c.name, league: c.league, class: c.class, level: c.level, lastActive: !!(c.lastActive || c.current) }));
   });
   handle('pob:snapshot', () => pobSnapshot());
   // from the price check popup: a new snapshot of your character, then this item compared again against it
@@ -2104,6 +2124,7 @@ function pobState() {
     dir, dirFound: !!dir, buildsDir, character: st.character || null, charView: st.charView || {}, watchClipboard: st.watchClipboard !== false, find: st.find || null, last: st.last || null,
     current: pobCurrent(st, buildsDir), levelling: st.levelling && fs.existsSync(st.levelling) ? st.levelling : null,
     state: pob?.state || 'off', error: pob?.error || null, platform: process.platform,
+    oauth: { available: oauthNow().available, loggedIn: oauthNow().loggedIn(), user: oauthNow().user() },
   };
 }
 // PoE2 has no snapshot (GGG gives PoE2 characters only to apps it signs off): you import in PoB2 and save,
@@ -2281,7 +2302,17 @@ async function pobSnapshotNow() {
     started.catch(() => {});
     let character;
     let items;
-    if (cfg.character) {
+    let passives;
+    const poe2 = services.gameNow() === 'poe2';
+    if (poe2) {
+      // GGG's OAuth API: the list, then the character with everything in one (2 requests)
+      const auth = await oauthAuth();
+      const list = (await services.ggg2.oauthCharacters(auth)).map((c) => ({ ...c, lastActive: c.current }));
+      const c = P.pickCharacter(list, cfg.character) || P.pickCharacter(list);
+      if (!c) throw new Error('No PoE2 characters found on your account.');
+      character = await services.ggg2.oauthCharacter(auth, c.name);
+      if (!character) throw new Error(`pathofexile.com didn't send ${c.name}.`);
+    } else if (cfg.character) {
       items = await ggg.characterItems(cfg.character);
       character = { name: cfg.character, ...(items?.character || {}) };
     } else {
@@ -2291,7 +2322,7 @@ async function pobSnapshotNow() {
       character = { ...c, ...(items?.character || {}) };
     }
     character.league = character.league || '';
-    const passives = await ggg.characterPassives(character.name);
+    if (!poe2) passives = await ggg.characterPassives(character.name);
     await started;
     const file = P.snapshotFile(st.buildsDir, character.name);
     // your Configuration ticks from this character's last snapshot (set in the app or in PoB), so you don't tick them again
@@ -2303,7 +2334,7 @@ async function pobSnapshotNow() {
         for (const k of P.CONFIG_FROM_IMPORT) delete config[k];
       } catch { config = null; }
     }
-    const r = await pob.importCharacter({ character, items, passives, name: path.basename(file, '.xml'), config });
+    const r = await pob.importCharacter({ character, items, passives, name: path.basename(file, '.xml'), config, poe2 });
     if (!r.xml) throw new Error(r.error || 'Path of Building made no build.');
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, r.xml, 'utf8');

@@ -193,6 +193,12 @@ end
 local function importCharacter(req)
 	if not loadBuild(nil, req.name) then return { error = "PoB couldn't make a new build." } end
 	local tab = build.importTab
+	if req.poe2 then
+		-- PoB2's Import tab takes GGG's OAuth character as it is (equipment, skills, jewels, passives in one);
+		-- its "delete jewels / equipment / skills" boxes are ticked by default
+		tab:ImportPassiveTreeAndJewels(copyTable(req.character))
+		tab:ImportItemsAndSkills(copyTable(req.character))
+	else
 	local passives = req.passives or { }
 	-- like ImportTab:DownloadPassiveTree: quest choices the site leaves out keep the build's values
 	passives.bandit_choice = passives.bandit_choice or build.configTab.input.bandit
@@ -207,6 +213,7 @@ local function importCharacter(req)
 	gear.equipment = (req.items and req.items.items) or { }
 	gear.guardian = req.items and req.items.guardian
 	tab:ImportItemsAndSkills(gear, true, true, false)
+	end
 	tab.lastCharacterHash = common.sha1(req.character.name or "")
 	-- your Configuration ticks for this character, so a new snapshot doesn't need them again
 	if req.config then applyConfig(req.config) end
