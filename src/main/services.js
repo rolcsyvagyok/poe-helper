@@ -1437,6 +1437,47 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     return { view: tierViewNow(), target, leftOut: filters.lastDropped };
   }
 
+  // ---------- PoE2 base matrix (FilterBlade's Control Tiering) ----------
+  // Rank A-D = the rare rank rules t1-t4 (rr: t2_top, t2_a1, t2_other...; jewellery: t1-t4); Untiered = none.
+  const MATRIX2_TYPES = { gear: ['rr'], jewellery: ['rr->jewelleryeg', 'rr->jewellery'] };
+  const rankOfTier = (tier) => { const n = +(/^t(\d)/.exec(tier || '') || [])[1]; return n >= 1 && n <= 4 ? 'ABCD'[n - 1] : null; };
+  function baseMatrix2() {
+    if (!filters.basePath()) throw new Error('Choose your filter first.');
+    const orig = tiers.extractTiers(require('../core/filter/parser').parse(filters.readBase()));
+    const moves = (settings.get('tierPatch') || {}).moves || {};
+    const ranks = {};
+    for (const [part, [type]] of Object.entries(MATRIX2_TYPES)) {
+      const r = (ranks[part] = {});
+      for (const y of orig.find((t) => t.type === type)?.tiers || []) for (const b of y.bases) r[b] = r[b] || rankOfTier(y.tier);
+      for (const [k, to] of Object.entries(moves)) {
+        const [t, b] = k.split('\t');
+        if (t === type) r[b] = to === 'untiered' ? null : rankOfTier(to);
+      }
+    }
+    return { bases: require('../core/poe2/bases2.json').bases, ranks };
+  }
+  /** Paint bases with a rank ('A'-'D', or null for untiered); every linked type gets the same move. */
+  function setBaseRank2(part, names, rank) {
+    const types = MATRIX2_TYPES[part];
+    if (!types) throw new Error('Unknown matrix.');
+    const orig = tiers.extractTiers(require('../core/filter/parser').parse(filters.readBase()));
+    const to = rank ? `t${'ABCD'.indexOf(rank) + 1}` : 'untiered';
+    if (to === 't0') throw new Error('Unknown rank.');
+    // only names from the game's base list; those the filter never names (untiered bases) are still real
+    const known = new Set(require('../core/poe2/bases2.json').bases.map((b) => b[0]));
+    names = names.filter((n) => known.has(n));
+    trustNames(names);
+    let patch = settings.get('tierPatch') || {};
+    for (const type of types) {
+      const tiersOf = orig.find((t) => t.type === type)?.tiers || [];
+      for (const name of names) {
+        const was = rankOfTier(tiersOf.find((y) => y.bases.includes(name))?.tier);
+        patch = was === (rank || null) ? tiers.withoutMove(patch, type, name) : tiers.withMove(patch, type, name, to);
+      }
+    }
+    return savePatch(patch);
+  }
+
   function moveBases(type, bases, to, { force = false } = {}) {
     return moveMany([{ type, bases, to }], { force });
   }
@@ -3906,7 +3947,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     settings.set('reviewLogPerGame', true);
   }
 
-  return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, tree2View, tree2Ids, tree2Data, maxrollBuild, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
+  return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, tree2View, tree2Ids, tree2Data, maxrollBuild, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, baseMatrix2, setBaseRank2, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
 }
 
 function slimItem(item) {

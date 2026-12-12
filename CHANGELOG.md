@@ -5,6 +5,12 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.201 - 2026-12-12
+
+* [Loot filter] PoE2: the loot filter page is laid out like FilterBlade's Customize menu, with the same categories, sections and names, in the same order.
+* [Loot filter] PoE2: rank rare bases like on FilterBlade. Under Endgame Rares & Crafting, Control Tiering shows bases by defence type, class or rank; pick Rank A-D or Untiered and click or drag over bases. Hover a base to see its picture, stats and implicits.
+- The filter chat, Edit categories and pins are no longer shown for PoE2.
+
 ## 1.0.200 - 2026-12-12
 
 * [Campaign] PoE2: the campaign guide and the experience warning stay on the game window, like PoE Overlay II: they stay up while the game can be seen (also when you tab to your other monitor) and move with the game. Drag them where you want them on the game.

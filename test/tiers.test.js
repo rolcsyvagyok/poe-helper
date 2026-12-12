@@ -883,3 +883,16 @@ test('many filter writes in a row are logged once, with where they came from', (
   assert.match(burst[0], /6 times in 10 s, from: .*tiers\.test\.js/);
   assert.doesNotMatch(burst[0], /[\\/]tmp[\\/]|home/);
 });
+
+test('a rank move fills every sibling rule of that rank, untiered fills none', () => {
+  const src = [
+    'Show # $type->rr $tier->t1_top', '\tItemLevel >= 82', '\tBaseType == "Vile Robe"', '',
+    'Show # $type->rr $tier->t1_other', '\tBaseType == "Vile Robe"', '',
+    'Show # $type->rr $tier->t2_top', '\tItemLevel >= 82', '\tBaseType == "Feathered Raiment"', '',
+    'Show # $type->rr $tier->t2_other', '\tBaseType == "Feathered Raiment"', ''].join('\n');
+  const up = T.applyTierPatch(src, { moves: { 'rr\tFeathered Raiment': 't1' } });
+  assert.equal((up.match(/"Feathered Raiment"/g) || []).length, 2);
+  assert.match(up, /t1_top\n\tItemLevel >= 82\n\tBaseType == "Vile Robe" "Feathered Raiment"/);
+  const out = T.applyTierPatch(src, { moves: { 'rr\tVile Robe': 'untiered' } });
+  assert.doesNotMatch(out, /Vile Robe/);
+});

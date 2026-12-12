@@ -342,8 +342,9 @@ function applyTierPatch(text, patch = {}) {
     // Remove it from every tier of this type, except exception blocks ("6-link Tabula", "Shaper +
     // Elder influenced"...) when the base also has a plain tier: those keep catching their special case.
     const plain = typeBlocks.some((b) => !isSpecialBlock(b) && baseLines(b).some((l) => l.values.includes(base)));
+    const rankMove = to !== HIDE && !typeBlocks.some((b) => b._tags.tier === to); // see the rank note below
     for (const b of typeBlocks) {
-      if (plain && isSpecialBlock(b) && b._tags.tier !== to) continue;
+      if (plain && !rankMove && isSpecialBlock(b) && b._tags.tier !== to) continue;
       for (const l of baseLines(b)) {
         if (!l.values.includes(base)) continue;
         if (!firstSource) firstSource = b;
@@ -363,16 +364,20 @@ function applyTierPatch(text, patch = {}) {
       g.get(sig).bases.push(base);
       continue;
     }
-    const target = typeBlocks.find((b) => b._tags.tier === to && baseLines(b).length);
-    if (!target) continue;
-    // A tier FilterBlade left empty is commented out there. With your base in it, it is switched
-    // on, or the base would fall through to the loud "anything else" rule at the end of its section.
-    if (target.disabled && baseLines(target).every((x) => x.values.every((v) => v === EMPTY))) target.disabled = false;
-    const l = baseLines(target)[0];
-    if (!l.values.includes(base)) {
-      const ind = /^[ \t]*/.exec(l.raw)[0];
-      l.values = l.values.filter((v) => !isMarker(v)).concat(base);
-      l.raw = `${ind}BaseType == ${quoteList(l.values)}${crOf(l.raw)}`;
+    // a rank ("t2") with no tier of that name means all its sibling rules (PoE2 rares: t2_top, t2_a1, t2_other);
+    // no tier at all ("untiered") leaves the base out of every tier
+    const withBases = typeBlocks.filter((b) => baseLines(b).length);
+    const exact = withBases.filter((b) => b._tags.tier === to);
+    for (const target of exact.length ? exact.slice(0, 1) : withBases.filter((b) => b._tags.tier.startsWith(to + '_'))) {
+      // A tier FilterBlade left empty is commented out there. With your base in it, it is switched
+      // on, or the base would fall through to the loud "anything else" rule at the end of its section.
+      if (target.disabled && baseLines(target).every((x) => x.values.every((v) => v === EMPTY))) target.disabled = false;
+      const l = baseLines(target)[0];
+      if (!l.values.includes(base)) {
+        const ind = /^[ \t]*/.exec(l.raw)[0];
+        l.values = l.values.filter((v) => !isMarker(v)).concat(base);
+        l.raw = `${ind}BaseType == ${quoteList(l.values)}${crOf(l.raw)}`;
+      }
     }
   }
 

@@ -150,6 +150,8 @@ function splitTypes(view) {
     types.push({ ...parts[0], key: m.key, type: parts[0].type, label: m.label, subLabel: m.short || m.label, merged: true, inMerge: false, realTypes: parts.map((t) => t.type), tiers: parts.flatMap((t) => t.tiers) });
   }
   types.push(...baseViews(types));
+  // PoE2: the two base matrices are pages of their own (no tiers)
+  if (isP2()) for (const p of ['gear', 'jewellery']) types.push({ key: `__m2:${p}`, type: `__m2:${p}`, label: 'Control Tiering', tiers: [] });
   return { ...view, types };
 }
 // Regular maps: only the tiers by map tier (no highlight rules), Tier 16 first
@@ -157,7 +159,19 @@ const mapTierNo = (y) => Number((/^maps_[a-z]_t(\d+)$/.exec(y.tier) || [])[1]);
 function splitTiers(view) {
   const out = [];
   for (let t of view.types) {
-    if (t.type === 'maps') t = { ...t, tiers: t.tiers.filter((y) => mapTierNo(y) > 0).sort((a, b) => mapTierNo(b) - mapTierNo(a)) };
+    // PoE2: FilterBlade's leaves that take some of a type's tiers (first leaf that matches wins)
+    const leaves = isP2() ? LEAVES2.filter((l) => l.re && l.type === t.type) : [];
+    if (leaves.length) {
+      const leafOf = (y) => leaves.find((l) => l.re.test(y.tier));
+      const rest = t.tiers.filter((y) => !leafOf(y));
+      if (rest.length) out.push({ ...t, key: t.type, tiers: rest });
+      for (const l of leaves) {
+        const tiers = t.tiers.filter((y) => leafOf(y) === l);
+        if (tiers.length) out.push({ ...t, key: l.key, label: l.label, subLabel: l.label, tiers });
+      }
+      continue;
+    }
+    if (t.type === 'maps') t ={ ...t, tiers: t.tiers.filter((y) => mapTierNo(y) > 0).sort((a, b) => mapTierNo(b) - mapTierNo(a)) };
     const splits = TIER_SPLITS.filter((x) => x.type === t.type && t.tiers.some((y) => y.tier === x.tier));
     const rest = t.tiers.filter((y) => !splits.some((x) => x.tier === y.tier));
     // what's left of a split category keeps its page, under a plain name ("Normal" for abyss jewels)
@@ -207,7 +221,7 @@ async function renderFiltersNow() {
       info.missing ? '' : !info.files.length ? (p2 ? 'No filters found. Download a PoE2 filter from FilterBlade (or NeverSink\'s PoE2 filter) into Documents\\My Games\\Path of Exile 2, or use "Import a filter file".' : 'No filters found. Download your filter from FilterBlade into the folder set in Settings, Loot filter file.')
         : !info.base ? 'Pick the filter you downloaded from FilterBlade.'
           : info.lastWrite ? `Your version is "${helperName}", saved ${ago(Date.now() - info.lastWrite.at)}. Select it in game once.` : `Changes are saved to "${helperName}". Select it in game once.`),
-    info.base ? h('button', { class: 'primary sm fchat-btn', 'aria-expanded': FC.open ? 'true' : 'false', title: 'Tell the app what to change: "Separate Stacked Decks into a new tier"', onclick: () => toggleChat() }, chatIcon(), 'Ask the filter chat') : null,
+    info.base && !p2 ? h('button', { class: 'primary sm fchat-btn', 'aria-expanded': FC.open ? 'true' : 'false', title: 'Tell the app what to change: "Separate Stacked Decks into a new tier"', onclick: () => toggleChat() }, chatIcon(), 'Ask the filter chat') : null,
     h('button', { class: 'quiet sm', title: 'Copy a loot filter file (a friend\'s, a download, any .filter) into your filter folder and use it here', onclick: () => importFilterFile(() => { FB.type = null; renderFilters(); }) }, 'Import a filter file'),
     h('span', { class: 'spacer' }),
     view?.types?.length && !p2 ? h('button', { class: 'primary sm', disabled: FB.applyingAll, title: 'Check poe.ninja for every priced category and move every item to the tier its price fits now', onclick: () => applyAllPrices() }, FB.applyingAll ? 'Applying…' : 'Apply all price changes') : null,
@@ -365,6 +379,7 @@ function renderTiers(body, view) {
   }
   if (FB.type === MY_BASES) return renderMyBases(body, view);
   if (FB.type === BASE_MATRIX) return renderBaseMatrix(body, view);
+  if (String(FB.type).startsWith('__m2:')) return renderMatrix2(body, view);
   if (FB.type === CLUSTER_GRID) return renderClusterGrid(body, view);
   if (FB.type === CAMPAIGN_HIDE) return renderCampaignHide(body, view);
   if (FB.type === RARE_LOOKS) return renderRareLooks(body, view);
@@ -2000,6 +2015,106 @@ async function renderBaseMatrix(body, view) {
       grid)));
 }
 
+// ---------------------------------------------------------------- PoE2 base matrix
+// FilterBlade's "Control Tiering": pick a view and a brush, then click or drag over bases to rank them.
+// Rank A-D are the filter's rare rank rules (t1-t4), Untiered is none of them. Each cell carries its letter,
+// so the ranks don't rest on colour alone.
+const M2_RANKS = ['A', 'B', 'C', 'D'];
+const M2_DEF = [['es', 'Energy Shield'], ['eves', 'ES / Evasion'], ['ev', 'Evasion Rating'], ['arev', 'Evasion / Armour'], ['ar', 'Armour'], ['ares', 'Armour / ES']];
+const M2_ARMOUR = ['Body Armours', 'Boots', 'Gloves', 'Helmets', 'Bucklers', 'Foci', 'Targes', 'Crest Shields', 'Tower Shields'];
+const M2_WEAPON = ['One Hand Maces', 'Spears', 'One Hand Swords', 'Daggers', 'Two Hand Maces', 'Quarterstaves', 'Talismans', 'Two Hand Swords', 'Traps', 'Sceptres', 'Staves', 'Wands', 'Bows', 'Quivers', 'Crossbows'];
+const M2_JEWEL = ['Amulets', 'Rings', 'Belts'];
+async function renderMatrix2(body, view) {
+  const part = FB.type === '__m2:jewellery' ? 'jewellery' : 'gear';
+  const cats = sidebar(view, new Set());
+  let data;
+  try { data = await call('matrix2:get'); } catch (e) { mount(body, h('div', { class: 'fb' }, h('aside', {}, cats), h('div', { class: 'panel' }, e.message))); return; }
+  const ranks = data.ranks[part] || {};
+  const jewel = part === 'jewellery';
+  const all = data.bases.filter((b) => (jewel ? M2_JEWEL : [...M2_ARMOUR, ...M2_WEAPON]).includes(b[1]));
+  FB.m2view = FB.m2view || {};
+  const v = FB.m2view[part] || (jewel ? 'c:Amulets' : 'd:es');
+  const brushes = jewel ? M2_RANKS : [...M2_RANKS, null];
+  FB.m2brush = FB.m2brush || {};
+  const brush = brushes.includes(FB.m2brush[part]) ? FB.m2brush[part] : 'A';
+  const rankWord = (r) => (r ? `Rank ${r}` : 'Untiered');
+  const byRank = (list) => [...M2_RANKS, null].map((r) => [rankWord(r), list.filter((b) => (ranks[b[0]] || null) === r)]);
+  const byClass = (list, classes) => classes.map((c) => [c, list.filter((b) => b[1] === c)]);
+  const [mode, key] = v.split(':');
+  const columns = mode === 'd' ? byClass(all.filter((b) => b[2] === key), M2_ARMOUR)
+    : mode === 'c' ? byRank(all.filter((b) => b[1] === key))
+      : mode === 'r' ? byClass(all.filter((b) => (ranks[b[0]] || null) === (key || null)), jewel ? M2_JEWEL : [...M2_ARMOUR, ...M2_WEAPON])
+        : mode === 'ar' ? byRank(all)
+          : byClass(all, jewel ? M2_JEWEL : [...M2_ARMOUR, ...M2_WEAPON]);
+  const shown = columns.filter(([, list]) => list.length || mode === 'c' || mode === 'ar');
+
+  // painting: press on a cell, drag over others, let go to save them in one go
+  let painting = null;
+  const paint = (cell, name) => {
+    if (!painting || painting.has(name)) return;
+    painting.add(name);
+    cell.className = `m2-cell r-${brush || 'u'}`;
+    cell.firstChild.textContent = brush || '–';
+  };
+  const finish = async () => {
+    if (!painting) return;
+    const names = [...painting].filter((n) => (ranks[n] || null) !== brush);
+    painting = null;
+    if (!names.length) return;
+    try { await call('matrix2:set', { part, names, rank: brush }); } catch (e) { toast(e.message); }
+    toast(`${rankWord(brush)}: ${names.length > 3 ? `${names.length} bases` : names.join(', ')}`);
+    renderFilters();
+  };
+  // hover: the base's picture (loaded from the RePoE mirror, only when you hover), level and rank
+  const card = h('div', { class: 'm2-card', hidden: true });
+  const hideCard = () => { card.hidden = true; };
+  const showCard = (el, b, r) => {
+    mount(card, b[4] ? h('img', { src: `https://repoe-fork.github.io/poe2/Art/${b[4]}.webp`, alt: '', onerror: (e) => e.target.remove() }) : null,
+      h('b', {}, b[0]), h('span', { class: 'small muted' }, `${b[1]}, drops from level ${b[3]}`),
+      (b[5] || []).length ? h('div', { class: 'm2-stats' }, b[5].map((l) => h('div', {}, l))) : null,
+      (b[6] || []).length ? h('div', { class: 'm2-stats m2-imp' }, b[6].map((l) => h('div', {}, l))) : null,
+      h('span', { class: `m2-brush r-${r || 'u'}` }, rankWord(r)));
+    card.hidden = false;
+    const at = el.getBoundingClientRect();
+    const w = 260;
+    card.style.left = `${Math.round(at.right + 8 + w > window.innerWidth ? at.left - 8 - w : at.right + 8)}px`;
+    card.style.top = `${Math.round(Math.max(8, Math.min(at.top - 40, window.innerHeight - card.offsetHeight - 8)))}px`;
+  };
+  const cell = (b) => {
+    const r = ranks[b[0]] || null;
+    const el = h('button', { class: `m2-cell r-${r || 'u'}`, 'aria-label': `${b[0]} (level ${b[3]}): ${rankWord(r)}` }, h('span', { class: 'm2-r', 'aria-hidden': 'true' }, r || '–'), h('span', { class: 'm2-n' }, b[0]));
+    el.addEventListener('mousedown', (e) => { if (e.button !== 0) return; e.preventDefault(); painting = new Set(); paint(el, b[0]); document.addEventListener('mouseup', finish, { once: true }); });
+    el.addEventListener('mouseenter', () => { paint(el, b[0]); if (!painting) showCard(el, b, r); });
+    el.addEventListener('mouseleave', hideCard);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); painting = new Set(); paint(el, b[0]); finish(); } });
+    return el;
+  };
+  const grid = h('div', { class: 'm2-grid', style: { gridTemplateColumns: `repeat(${Math.max(1, shown.length)}, minmax(0, 1fr))` } },
+    shown.map(([title]) => h('div', { class: 'm2-head' }, title)),
+    shown.map(([, list]) => h('div', { class: 'm2-col' }, list.map(cell))));
+
+  const opt = (val, label) => h('option', { value: val, selected: val === v }, label);
+  const select = h('select', { 'aria-label': 'Which bases', onchange: (e) => { FB.m2view[part] = e.target.value; renderFilters(); } },
+    jewel ? [M2_JEWEL.map((c) => opt(`c:${c}`, c)), opt('a:', 'Show ALL by class'), opt('ar:', 'Show ALL by rank')]
+      : [h('optgroup', { label: 'Defence Types' }, M2_DEF.map(([id, n]) => opt(`d:${id}`, n))),
+        h('optgroup', { label: 'Armour Classes' }, M2_ARMOUR.map((c) => opt(`c:${c}`, c))),
+        h('optgroup', { label: 'Weapon Classes' }, M2_WEAPON.map((c) => opt(`c:${c}`, c))),
+        h('optgroup', { label: 'All' }, opt('a:', 'Show ALL by class'), opt('ar:', 'Show ALL by rank')),
+        h('optgroup', { label: 'Ranks' }, [...M2_RANKS, null].map((r) => opt(`r:${r || ''}`, rankWord(r))))]);
+  const brushBar = h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': 'Brush' },
+    h('span', { class: 'small muted' }, 'Select brush:'),
+    brushes.map((r) => h('button', { class: `m2-brush r-${r || 'u'}${r === brush ? ' on' : ''}`, role: 'radio', 'aria-checked': r === brush ? 'true' : 'false', onclick: () => { FB.m2brush[part] = r; renderFilters(); } },
+      r === brush ? '☑ ' : '☐ ', rankWord(r))));
+  mount(body, h('div', { class: 'fb' },
+    h('aside', {}, cats),
+    h('div', {},
+      h('div', { class: 'fb-typehead' }, h('h2', {}, `Control Tiering: ${jewel ? 'Rings, Amulets, Belts' : 'Weapons & Armours'}`)),
+      h('p', { class: 'small muted' }, jewel ? 'Rare rings, amulets and belts by rank. The rank sets how strongly a rare of that base shows (the RARES rules), in maps and at lower waystones alike.'
+        : 'Rare weapons and armour by rank. Rank A shows the most; Untiered bases fall to the last rare rule, which hides first as strictness goes up. Click a base, or drag over several, to give them the brush\'s rank.'),
+      h('div', { class: 'm2-bar' }, select, brushBar),
+      grid, card)));
+}
+
 async function renderMyBases(body, view) {
   const data = await call('bases:list');
   const list = data.list.filter((e) => (e.group || 'mybases') === 'mybases');
@@ -2154,29 +2269,140 @@ const CATEGORIES = [
   ]],
 ];
 
-// Path of Exile 2: grouped like FilterBlade's PoE2 Customize menu (pictures from PoE2's poe.ninja lists)
+// FilterBlade's tree, as on filterblade.xyz (PoE2): category > section > leaf. A leaf is a filter $type,
+// or some of its tiers (a regex on the tier name; the type's other tiers stay on its own page).
+// [section or null, [[leaf name, $type, tier regex?], ...]]
+const TREE2 = {
+  currency: [[null, [['Currency', 'currency']]]],
+  exoticcurrency: [[null, [
+    ['CAMPAIGN: Currency', 'currency->leveling'],
+    ['CAMPAIGN: Socketables', 'sockets->general', /^socketleveling/],
+    ['Emotions (Delirium)', 'currency->emotions'],
+    ['Catalysts (Breach)', 'currency->catalysts'],
+    ['Omen (Ritual)', 'currency->omen'],
+    ['Essences', 'currency->essence'],
+    ['Verisium', 'verisium']]]],
+  sockets: [[null, [['Socketables', 'sockets->general']]]],
+  gems: [[null, [
+    ['Lineage Gems', 'gems->lineage'],
+    ['ENDGAME: Skill Gems', 'gems->uncut', /^(skill(19|20|gemprogression)|otherskilleg|exhide)/],
+    ['ENDGAME: Spirit Gems', 'gems->uncut', /^(spirit(19|20|gemprogression)|otherspiriteg)/],
+    ['ENDGAME: Support', 'gems->uncut', /^(supportearlymaps|othersupporteg)$/],
+    ['Special Gems', 'gems->special'],
+    ['Special Gems: cut & upgraded', 'gems'],
+    ['CAMPAIGN: Gems', 'gems->uncut', /campaign$/]]]],
+  uniques: [[null, [['Uniques', 'uniques']]]],
+  league: [[null, [['New & Undiscovered Items', 'xenotiering'], ['Last league\'s items', 'legacytemp']]]],
+  gold: [[null, [['Gold', 'gold'], ['Campaign Exclusive Gold Rules', 'gold', /lvl$/]]]],
+  waystones: [
+    ['Waystones', [
+      ['Special Waystones', 'waystones', /^(enchanted|corrupted8|deco_corruptedmod|waystone_rares_other)/],
+      ['Corrupted & Mirrored Waystones', 'waystone->hiders'],
+      ['Normal', 'waystones'],
+      ['Decorators (advanced)', 'waystones', /^deco(map|_wsup)/]]],
+    [null, [
+      ['Map Fragments & Tablets', 'fragments->generic'],
+      ['Splinters', 'currency->splinter'],
+      ['Ascendancy Keys', 'miscmapitemsextra'],
+      ['Vault Keys, Pinnacle Keys, Logbooks', 'maplike->special']]]],
+  chancing: [[null, [
+    ['Chancing', 'chancing'],
+    ['Endgame Salvageable Items', 'endgame->salvagable'],
+    ['Endgame Salvageable Rares', 'rare->salvagable'],
+    ['Campaign Salvageable Items', 'leveling->salvagable']]]],
+  rares: [
+    [null, [
+      ['Hide Armour Classes & Weapon Types', 'endgame->conditionalhiders->rare', /^hideweaponsbytype$/],
+      ['Hide Weapon Types (crafting bases)', 'endgame->conditionalhiders->crafting', /^hideweaponsbytype$/]]],
+    ['Add custom Show/Hide rule', [
+      ['Hide rares by Defence Type', 'endgame->conditionalhiders->rare'],
+      ['Hide crafting bases by Defence Type', 'endgame->conditionalhiders->crafting']]],
+    ['Decorators (advanced)', [
+      ['Decorators: Rare Endgame Items', 'decorators->rareeg'],
+      ['Decorators: Normal/Magic Items', 'endgame->normalcraft->decorator']]],
+    [null, [['Economy Based Crafting Bases', 'endgame->normalcraft->economy']]],
+    ['Rings, Amulets, Belts', [
+      ['RARES', 'rr->jewelleryeg'],
+      ['RARES: lower waystones', 'rr->jewellery'],
+      ['RARES: TIER 2+', 'ut->rare', /^j\d|j$/],
+      ['MAGICS: Tier 2+', 'ut->magic', /^j\d|j$/],
+      ['MAGIC+NORMAL: Endgame Visibility', 'endgame->jewellery'],
+      ['Control Tiering', '__m2:jewellery']]],
+    ['Weapons & Armours', [
+      ['NO-TIER RARES: High Waystones', 'rr', /_(top|other)$/],
+      ['NO-TIER RARES: Lower Waystones', 'rr'],
+      ['RARES: TIER 2+', 'ut->rare'],
+      ['MAGICS: Tier 2+', 'ut->magic'],
+      ['NORMAL BASES + NO TIER MAGICS', 'endgame->normalcraft->any'],
+      ['NORMAL BASES: Wands', 'endgame->normalcraft->extra'],
+      ['Control Tiering', '__m2:gear']]],
+    ['Exceptional & Identified Rules', [
+      ['Exceptional: Quality/Sockets', 'exotic->exceptional'],
+      ['Double Corrupted Items', 'exotic->state'],
+      ['Identified Mod Filtering', 'exoticmods'],
+      ['Breach rings', 'exoticbases', /^commonexoticbases/],
+      ['Breach Crafting', 'exoticbases', /^pseudocrafts/],
+      ['Optional Rules', 'conditionalhide']]]],
+  jewels: [[null, [['Jewels', 'jewels->generic'], ['Flasks', 'endgame->flasks'], ['Charms', 'endgame->charms']]]],
+  highlight: [[null, [['Highlight specific bases', 'exoticbases'], ['Fishing Rods', 'artifact']]]],
+  leveling: [
+    [null, [['Item Progression', 'leveling->progressivehide']]],
+    ['Campaign Gear', [
+      ['Rare Decorators', 'leveling->decorators->rare'],
+      ['Rare Items: Weapons', 'leveling->rare->weapons'],
+      ['Rare Items: Armours', 'leveling->rare->armours'],
+      ['Rare Items: Jewellery & higher tiers', 'leveling->rare->universal'],
+      ['Rare Items: Others', 'leveling->rare->remaining'],
+      ['Magic Decorators', 'decorators->leveling->magic'],
+      ['Magic & Normal Items: Weapons', 'leveling->normalmagic->weapons'],
+      ['Magic & Normal Items: Armours', 'leveling->normalmagic->armours'],
+      ['Magic & Normal Items: Others', 'leveling->magic->remaining'],
+      ['Magic & Normal Items: First levels, normal', 'leveling->firstlevelsnormal'],
+      ['Magic & Normal Items: First levels, magic', 'leveling->firstlevelsmagic'],
+      ['Specialized Campaign Rules', 'leveling->normalmagicremarkable']]],
+    ['Flasks & Charms', [
+      ['Life Flasks', 'leveling->flasks->life'],
+      ['Mana Flasks', 'leveling->flasks->mana'],
+      ['Charms', 'leveling->charms']]]],
+  misc: [
+    [null, [
+      ['Unique Special Cases', 'uniques', /^(sekhemaring|twicecorrupteduniques|vaalmodunique|multispecial(high)?|overqualityuniques|oversocketuniques\d|earlyleague|loreweaverecipe|corrupteduniques|vaaltypeuniques|t3boss)$/],
+      ['Relics', 'relics->generic'],
+      ['Wombgifts', 'specialcurrency->wombgifts']]],
+    ['Special & Technical Rules', [
+      ['Quest items', 'questlikeexception'],
+      ['Always shown', 'special->alwaysshow'],
+      ['Hide layers', 'hidelayer'],
+      ['Low strictness show layer', 'lowstrictnessshowlayer'],
+      ['Everything else', 'anyremaining']]]],
+};
+// every leaf once: { cat, section, label, type, re, key }; a tier leaf gets its own page key "type#n"
+const LEAVES2 = Object.entries(TREE2).flatMap(([cat, secs]) => secs.flatMap(([section, leaves]) => leaves.map(([label, type, re]) => ({ cat, section, label, type, re }))));
+LEAVES2.forEach((l, i) => { l.key = l.re ? `${l.type}#fb${i}` : l.type; });
+const LEAF2 = new Map(LEAVES2.map((l) => [l.key, l]));
+const cat2 = (id, name, art, icon) => ({ id, name, art, icon, match: LEAVES2.filter((l) => l.cat === id).map((l) => l.key), order: LEAVES2.filter((l) => l.cat === id).map((l) => l.key) });
 const CATEGORIES2 = [
   ['Currency & Rewards', [
-    { id: 'currency', name: 'Currency', match: ['currency'], art: 'Divine Orb', icon: 'coin' },
-    { id: 'exoticcurrency', name: 'Campaign & Exotic Currencies', match: ['currency->leveling', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence'], order: ['currency->leveling', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence'], art: "Omen of Light", icon: 'orb' },
-    { id: 'sockets', name: 'Socketables', match: ['sockets'], art: "Glacial Rune", icon: 'gem' },
-    { id: 'gems', name: 'Gems', match: ['gems'], order: ['gems->lineage', 'gems->uncut', 'gems->special', 'gems'], art: "Gemcutter's Prism", icon: 'gem' },
-    { id: 'uniques', name: 'Uniques', match: ['uniques'], art: "Orb of Chance", icon: 'crown' },
-    { id: 'league', name: 'Current League: Conquerors of Wraeclast', match: ['xenotiering', 'legacytemp', 'verisium'], art: "Verisium", icon: 'star' },
-    { id: 'gold', name: 'Gold', match: ['gold'], art: "Greater Exalted Orb", icon: 'coins' },
+    cat2('currency', 'Currency', 'Divine Orb', 'coin'),
+    cat2('exoticcurrency', 'Campaign & Exotic Currencies', 'Omen of Light', 'orb'),
+    cat2('sockets', 'Socketables', 'Glacial Rune', 'gem'),
+    cat2('gems', 'Gems', "Gemcutter's Prism", 'gem'),
+    cat2('uniques', 'Uniques', 'Orb of Chance', 'crown'),
+    cat2('league', 'Current League: Conquerors of Wraeclast', 'Verisium', 'star'),
+    cat2('gold', 'Gold', 'Greater Exalted Orb', 'coins'),
   ]],
   ['Endgame (level 65+)', [
-    { id: 'waystones', name: 'Waystones, Tablets & Content Keys', match: ['waystones', 'waystone', 'fragments', 'currency->splinter', 'maplike', 'miscmapitemsextra'], order: ['waystones', 'waystone->hiders', 'fragments->generic', 'currency->splinter', 'maplike->special', 'miscmapitemsextra'], art: "Breachstone", icon: 'map' },
-    { id: 'chancing', name: 'Chancing & Salvaging', match: ['chancing', 'endgame->salvagable', 'rare->salvagable', 'leveling->salvagable'], order: ['chancing', 'endgame->salvagable', 'rare->salvagable', 'leveling->salvagable'], art: "Chance Shard", icon: 'hammer' },
-    { id: 'rares', name: 'Endgame Rares & Crafting', match: ['hidelayer', 'conditionalhide', 'lowstrictnessshowlayer', 'endgame->conditionalhiders', 'decorators', 'endgame->normalcraft', 'endgame->jewellery', 'rr', 'ut', 'exotic', 'exoticmods', 'special'], art: "Regal Orb", icon: 'sword' },
-    { id: 'jewels', name: 'Flasks, Charms, Jewels', match: ['jewels', 'endgame->flasks', 'endgame->charms'], order: ['jewels->generic', 'endgame->flasks', 'endgame->charms'], art: "Glassblower's Bauble", icon: 'hex' },
-    { id: 'highlight', name: 'Highlight specific bases', match: ['exoticbases', 'artifact'], art: "Armourer's Scrap", icon: 'sparkle' },
+    cat2('waystones', 'Waystones, Tablets & Content Keys', 'Breachstone', 'map'),
+    cat2('chancing', 'Chancing & Salvaging', 'Chance Shard', 'hammer'),
+    cat2('rares', 'Endgame Rares & Crafting', 'Regal Orb', 'sword'),
+    cat2('jewels', 'Flasks, Charms, Jewels', "Glassblower's Bauble", 'hex'),
+    cat2('highlight', 'Highlight specific bases', "Armourer's Scrap", 'sparkle'),
   ]],
   ['Campaign (level 1-64)', [
-    { id: 'leveling', name: 'Campaign Gear', match: ['leveling', 'decorators->leveling'], art: "Orb of Transmutation", icon: 'leaf' },
+    cat2('leveling', 'Campaign Gear', 'Orb of Transmutation', 'leaf'),
   ]],
   ['Miscellaneous', [
-    { id: 'misc', name: 'Misc.', match: ['questlikeexception', 'questlike', 'relics', 'specialcurrency', 'anyremaining'], art: "Expedition Logbook", icon: 'box' },
+    cat2('misc', 'Misc.', 'Expedition Logbook', 'box'),
   ]],
 ];
 const isP2 = () => S.settings?.game === 'poe2';
@@ -2184,7 +2410,7 @@ const baseCats = () => (isP2() ? CATEGORIES2 : CATEGORIES);
 
 // ---- your own layout on top of the defaults (Edit categories) ----
 // categoryLayout = { names: {catId: name}, assign: {type: catId}, custom: [{id, name, section}], order: {section: [catId]} }
-const layout = () => S.settings.categoryLayout || {};
+const layout = () => (isP2() ? {} : S.settings.categoryLayout || {}); // PoE2 keeps FilterBlade's tree as it is
 /** Sections with your names, your new categories and your order applied. */
 function effectiveCategories() {
   const L = layout();
@@ -2242,6 +2468,7 @@ const SUB_LABELS = {
 const SUB_LABELS2 = { 'gems->lineage': 'Lineage gems', 'gems->uncut': 'Uncut gems', 'gems->special': 'Special gems', gems: 'Cut gems', 'specialcurrency->wombgifts': 'Wombgifts' };
 function subLabel(t, cat) {
   if (t.subLabel) return t.subLabel;
+  if (isP2() && LEAF2.has(t.key || t.type)) return LEAF2.get(t.key || t.type).label;
   if (isP2() && SUB_LABELS2[t.key || t.type]) return SUB_LABELS2[t.key || t.type];
   if (SUB_LABELS[t.key || t.type]) return SUB_LABELS[t.key || t.type];
   const m = cat.match.filter((x) => t.type === x || t.type.startsWith(x + '->')).sort((a, b) => b.length - a.length)[0];
@@ -2373,7 +2600,7 @@ function withResizer(nav) {
 }
 
 function sidebar(view, changedTypes) {
-  const pins = S.settings.filterPins || DEFAULT_PINS;
+  const pins = isP2() ? [] : S.settings.filterPins || DEFAULT_PINS;
   const q = (FB.catQuery || '').trim().toLowerCase();
   const select = (type) => {
     FB.type = type; FB.matrixFocus = null; FB.focusPlaced = FB.focusScrolled = null; FB.selected.clear(); FB.editing = null; FB.search = '';
@@ -2411,7 +2638,7 @@ function sidebar(view, changedTypes) {
         h('span', { class: 'n' }, label || t.label),
         (t.realTypes || [t.type]).some((x) => changedTypes.has(x)) ? h('span', { class: 'dot', title: 'You changed this category' }) : null,
         h('span', { class: 'c' }, baseCount(t) || '')),
-      h('button', { class: 'fb-pin' + (pinned ? ' on' : ''), title: pinned ? 'Unpin' : 'Pin to the top', 'aria-label': pinned ? `Unpin ${t.label}` : `Pin ${t.label}`, onclick: () => togglePin(t.key) }, pinned ? '★' : '☆'));
+      isP2() ? null : h('button', { class: 'fb-pin' + (pinned ? ' on' : ''), title: pinned ? 'Unpin' : 'Pin to the top', 'aria-label': pinned ? `Unpin ${t.label}` : `Pin ${t.label}`, onclick: () => togglePin(t.key) }, pinned ? '★' : '☆'));
   };
 
   // search: categories by name, then bases
@@ -2491,7 +2718,13 @@ function sidebar(view, changedTypes) {
           changed ? h('span', { class: 'dot', title: 'You changed something here' }) : null,
           single ? null : h('span', { class: 'chev' }, open ? '▾' : '▸')),
         h('button', { class: 'fb-reset', disabled: !changed, title: changed ? `Undo your changes in ${cat.name}` : 'Nothing changed here', onclick: () => resetCat(cat, list) }, 'Reset')),
-      open ? h('div', { class: 'fb-cat-subs' }, list.map((t) => row(t, { sub: true, label: subLabel(t, cat) }))) : null);
+      open ? h('div', { class: 'fb-cat-subs' }, list.map((t, i) => {
+        // PoE2: FilterBlade's sections ("Weapons & Armours") as headings over their leaves
+        const sec = isP2() ? LEAF2.get(t.key)?.section : null;
+        const prev = i ? LEAF2.get(list[i - 1].key)?.section : null;
+        const head = sec && sec !== prev ? h('div', { class: 'fb-sub-sec' }, sec) : !sec && prev ? h('div', { class: 'fb-sub-sec gap' }) : null;
+        return [head, row(t, { sub: true, label: subLabel(t, cat) })];
+      })) : null);
   };
 
   // My bases: your own list, opens its own page
@@ -2603,7 +2836,7 @@ function sidebar(view, changedTypes) {
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
     return h('div', { class: 'fb-addcat' }, inp, h('button', { class: 'sm', onclick: add }, '+ Add'));
   };
-  const editing = FB.editCats;
+  const editing = FB.editCats && !isP2();
   const editBar = h('div', { class: 'fb-editbar' },
     h('button', { class: editing ? 'primary sm' : 'sm', onclick: () => { FB.editCats = !FB.editCats; renderFilters(); } }, editing ? 'Done' : 'Edit categories'),
     editing && Object.keys(L).some((k) => Object.keys(L[k] || {}).length) ? h('button', { class: 'quiet sm', onclick: () => { if (confirm('Go back to the default categories? Your names, new categories and moves are removed.')) saveLayout({}); } }, 'Reset layout') : null);
@@ -2622,7 +2855,7 @@ function sidebar(view, changedTypes) {
           h('div', { class: 'fb-sec-body' }, present.map((c) => (c.special === 'mybases' ? myBasesRow(c) : c.special === 'matrix' ? matrixRow(c) : c.special === 'clustergrid' ? clusterRow(c) : c.special === 'campaignhide' ? campaignRow(c) : c.special === 'rarelooks' ? rareLooksRow(c) : c.special === 'talismans' ? talismanRow(c) : catRow(c, byCat.get(c.id))))));
       })));
   }
-  return withResizer(h('nav', { class: 'fb-cats fb-cats-v2' + (editing ? ' edit' : ''), 'data-keep-scroll': 'cats', 'aria-label': 'Categories' }, h('div', { class: 'fb-search-row' }, searchBox(), miniBtn), editBar,
+  return withResizer(h('nav', { class: 'fb-cats fb-cats-v2' + (editing ? ' edit' : ''), 'data-keep-scroll': 'cats', 'aria-label': 'Categories' }, h('div', { class: 'fb-search-row' }, searchBox(), miniBtn), isP2() ? null : editBar,
     editing ? h('p', { class: 'small muted', style: { margin: 0 } }, 'Rename categories, reorder them, add your own, and drag subcategories between them. This only changes how the list is organised, not your filter.') : null,
     !editing && pinned.length ? h('div', { class: 'fb-sec pinned' }, h('div', { class: 'fb-sec-title' }, 'Pinned'), h('div', { class: 'fb-sec-body' }, pinned.map((t) => row(t)))) : null,
     sections.map(([title, cats]) => {
@@ -3138,7 +3371,7 @@ function chatIcon(size = 16) {
 function drawChatFab() {
   if (!FC.fab) { FC.fab = h('button', { class: 'fchat-fab', 'aria-label': 'Open the filter chat', title: 'Filter chat: tell the app what to change', onclick: () => toggleChat(true) }, chatIcon(26)); document.body.append(FC.fab); }
   const page = document.getElementById('page-filters');
-  FC.fab.hidden = FC.open || !(page && page.offsetParent);
+  FC.fab.hidden = FC.open || isP2() || !(page && page.offsetParent);
 }
 setInterval(() => { try { drawChatFab(); } catch { /* not ready */ } }, 700);
 async function toggleChat(force) {

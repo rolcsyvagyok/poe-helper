@@ -558,6 +558,8 @@ body.overlay { background: transparent; padding: 8px; overflow: hidden; user-sel
 .fb-cat-subs { display: grid; gap: 1px; padding: 3px 4px 5px 20px; border-top: 1px solid var(--line-soft); background: #00000018; }
 .fb-cat-subs .fb-row.sub .fb-row-main { padding-left: 10px; }
 .fb-cat-subs .fb-row { border-left: 1px solid var(--line); border-radius: 0 6px 6px 0; }
+.fb-sub-sec.gap { margin: 4px 0; border-top: 1px solid var(--line-soft); }
+.fb-sub-sec { margin: 6px 0 2px -12px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .fb-cat-subs .fb-row-main .fb-ic { display: none; }
 .fb-cats .fb-cat-main { color: var(--text); font-weight: 550; padding: 7px 4px 7px 8px; border-radius: 0; }
 .fb-cats .fb-cat-main:hover { background: #ffffff08; color: var(--text); }
@@ -2440,3 +2442,27 @@ td.cj-here .cj-cell { box-shadow: 0 0 0 2px #4a90d9; }
 .game-switch button { flex: 1; }
 .game-switch button.on { background: var(--accent, #4f7dff); color: var(--accent-ink, #fff); border-color: transparent; }
 #nav [hidden] { display: none !important; }
+
+/* PoE2 base matrix (FilterBlade's Control Tiering). Rank colours as on FilterBlade; the letter and the
+   dashed Untiered border keep them apart without colour. */
+.m2-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 8px 0 10px; }
+.m2-brushes { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.m2-brush { padding: 3px 10px; border-radius: 4px; font-size: 12px; color: #111; border: 2px solid transparent; }
+.m2-brush.on { border-color: #fff; box-shadow: 0 0 0 1px #000 inset; }
+.m2-grid { display: grid; gap: 0 2px; align-items: start; }
+.m2-head { font-weight: 700; text-align: center; padding: 4px 2px; border-bottom: 1px solid var(--line); }
+.m2-col { display: grid; gap: 1px; padding-top: 2px; }
+.m2-cell { display: flex; gap: 6px; align-items: center; justify-content: flex-start; min-width: 0; text-align: left; padding: 2px 6px; border-radius: 2px; font-size: 12px; color: #111; border: 1px solid transparent; cursor: crosshair; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m2-n { overflow: hidden; text-overflow: ellipsis; }
+.m2-r { font-weight: 800; width: 1em; flex: none; text-align: center; }
+:is(.m2-cell, .m2-brush).r-A { background: #45b0f0; }
+:is(.m2-cell, .m2-brush).r-B { background: #8cc63f; }
+:is(.m2-cell, .m2-brush).r-C { background: #f6c443; }
+:is(.m2-cell, .m2-brush).r-D { background: #f08c3a; }
+:is(.m2-cell, .m2-brush).r-u { background: #8e1c24; color: #f3d6d6; border: 1px dashed #f3d6d6; }
+.m2-cell:hover, .m2-cell:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.m2-card { position: fixed; z-index: 50; width: 260px; display: grid; justify-items: center; gap: 4px; padding: 10px; background: var(--panel, #15151a); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px #000a; pointer-events: none; text-align: center; }
+.m2-card[hidden] { display: none; }
+.m2-card img { max-width: 120px; max-height: 180px; }
+.m2-stats { width: 100%; padding-top: 6px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.45; }
+.m2-imp { color: #8fb6ff; }
