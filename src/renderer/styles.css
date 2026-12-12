@@ -777,6 +777,7 @@ td > .cj-cell { width: 100%; }
 .gem-pop-name { font-weight: 600; font-size: 14px; }
 .gem-pop p { margin: 6px 0 0; }
 .gem-pop-lines { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.gem-pop-tier { margin: 2px 0 6px; padding: 2px 7px; border-left: 3px solid var(--accent); background: var(--raised); font-size: 12px; font-weight: 600; }
 .gem-pop-status { font-size: 12px; font-weight: 600; }
 .gem-pop-status.new { color: var(--magic); }
 .gem-pop-status.gone { color: var(--muted); }

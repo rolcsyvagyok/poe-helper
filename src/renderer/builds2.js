@@ -299,6 +299,8 @@
         g?.icon ? h('img', { src: g.icon, alt: '', width: 44, height: 44 }) : null,
         h('div', {}, h('div', { class: 'gem-pop-name' }, name),
           h('div', { class: 'small muted' }, g ? (g.support ? 'Support gem' : 'Skill gem') : 'Gem', g?.tags?.length ? ` · ${g.tags.filter((t) => t !== 'Support').join(', ')}` : ''))),
+      // the uncut support gem it is cut from ("Level 3 Uncut Gem required to Engrave" in game)
+      g?.support && g.tier ? h('div', { class: 'gem-pop-tier' }, `Needs a level ${g.tier} Uncut Support Gem`) : null,
       status ? h('div', { class: 'gem-pop-status ' + (status[0] === '+' ? 'new' : 'gone') }, status) : null,
       GEM_INFO[name] ? h('p', {}, GEM_INFO[name]) : g?.desc ? h('p', {}, plainText(g.desc)) : null,
       g?.lines?.length ? h('ul', { class: 'gem-pop-lines' }, g.lines.flatMap((l) => plainText(l).split('\n')).filter(Boolean).map((l) => h('li', {}, l))) : null,

@@ -23,6 +23,7 @@ function load() {
       api.client = u.func('bool __stdcall GetClientRect(intptr_t hWnd, _Out_ PH_RECT *r)');
       api.toScreen = u.func('bool __stdcall ClientToScreen(intptr_t hWnd, _Inout_ PH_POINT *p)');
       api.iconic = u.func('bool __stdcall IsIconic(intptr_t hWnd)');
+      api.winRect = u.func('bool __stdcall GetWindowRect(intptr_t hWnd, _Out_ PH_RECT *r)');
       void RECT; void POINT;
     } catch { /* no window rect: the stream window shows the whole screen */ }
     try { api.mouse = u.func('void __stdcall mouse_event(uint32 flags, uint32 dx, uint32 dy, uint32 data, uintptr_t extra)'); } catch { /* no clicks */ }
@@ -58,6 +59,18 @@ function poeRect() {
   } catch { return null; }
 }
 
+/** The active window's rectangle in physical pixels {x, y, width, height}, or null. */
+function frontRect() {
+  const a = load();
+  if (!a?.winRect) return null;
+  try {
+    const h = a.fg();
+    const r = {};
+    if (!h || !a.winRect(h, r)) return null;
+    return { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top };
+  } catch { return null; }
+}
+
 /** One left click where the mouse is (Windows). */
 function leftClick() {
   const a = load();
@@ -67,4 +80,4 @@ function leftClick() {
   return true;
 }
 
-module.exports = { poeInFront, poeRect, leftClick };
+module.exports = { poeInFront, poeRect, frontRect, leftClick };

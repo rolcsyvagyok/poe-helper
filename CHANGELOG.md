@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.200 - 2026-12-12
+
+* [Campaign] PoE2: the campaign guide and the experience warning stay on the game window, like PoE Overlay II: they stay up while the game can be seen (also when you tab to your other monitor) and move with the game. Drag them where you want them on the game.
+* [Builds] PoE2: hovering a support gem shows which Uncut Support Gem level it needs.
+
 ## 1.0.199 - 2026-12-12
 
 * [Price check] PoE2: choose Crafting base, Quick price or Broad (−10%) at the top of the trade panel. Traps are priced as weapons (DPS, crit, attack speed), attribute totals are shown, and a fractured mod can also be searched fractured or not.

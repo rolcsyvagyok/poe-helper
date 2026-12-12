@@ -906,7 +906,8 @@ let gemsQueue = Promise.resolve();
 async function gemInfo2(names) {
   const want = [...new Set((Array.isArray(names) ? names : []).map(Moba.gemSlug).filter(Boolean))].slice(0, 150);
   const kept = () => services.cache.get('poe2_gems')?.data || { gems: {}, missed: {} };
-  const missing = (k) => want.filter((g) => !k.gems[g] && !(k.missed[g] > Date.now() - 7 * 86400000));
+  // (a support gem kept before its uncut gem level was read is asked again)
+  const missing = (k) => want.filter((g) => (!k.gems[g] || (k.gems[g].support && !('tier' in k.gems[g]))) && !(k.missed[g] > Date.now() - 7 * 86400000));
   if (missing(kept()).length) {
     gemsQueue = gemsQueue.then(async () => {
       const k = kept();
@@ -1063,7 +1064,7 @@ function createCampaignWin() {
   campWin.loadFile(path.join(__dirname, '..', 'renderer', 'campaign.html'));
   let t = null;
   const save = () => { clearTimeout(t); t = setTimeout(() => { if (campWin && !campWin.isDestroyed()) services.settings.set('campaignPanelBounds', campWin.getBounds()); }, 400); };
-  campWin.on('move', save);
+  campWin.on('move', () => { save(); stickMoved(campWin, 'camp'); });
   campWin.on('resize', save);
   campWin.on('closed', () => { campWin = null; });
 }
@@ -1092,7 +1093,7 @@ function updateXpWarn(s) {
     xpWin.loadFile(path.join(__dirname, '..', 'renderer', 'campaign.html'), { query: { view: 'xp' } });
     let t = null;
     const save = () => { clearTimeout(t); t = setTimeout(() => { if (xpWin && !xpWin.isDestroyed()) services.settings.set('xpWarnBounds', xpWin.getBounds()); }, 400); };
-    xpWin.on('move', save);
+    xpWin.on('move', () => { save(); stickMoved(xpWin, 'xp'); });
     xpWin.on('resize', save);
     xpWin.on('closed', () => { xpWin = null; });
     xpWin.webContents.once('did-finish-load', () => { if (xpWin && !xpWin.isDestroyed() && xpWanted && gameFront()) xpWin.showInactive(); });
@@ -1107,22 +1108,51 @@ function toggleCampaign(force = false) {
   if (campWanted) campWin.showInactive(); else campWin.hide();
   watchGameFront();
 }
-// The guide and the XP warning are drawn only while the game (or one of them) is the active window: switch to
-// anything else and they step aside, back to the game and they are there again.
+// The guide and the XP warning stay on the game, as PoE Overlay II's do: shown while the game can be seen (it is
+// the active window, or the active window is on another monitor), hidden when it is minimised or covered, and
+// kept at their place on the game's window when it moves.
 let campWanted = false;
 let xpWanted = false;
 let frontTimer = null;
-function gameFront() {
-  const f = require('./foreground').poeInFront();
-  if (f !== false) return true; // in front, or can't be told (then always shown)
+const toDip = (r) => (r && typeof screen.screenToDipRect === 'function' ? screen.screenToDipRect(null, r) : r);
+function gameView() {
+  const fg = require('./foreground');
+  const front = fg.poeInFront();
+  if (front === null) return { shown: true, poe: null }; // can't be told: always shown
+  const poe = toDip(fg.poeRect()); // null: not running or minimised
+  if (front) return { shown: true, poe };
   const w = BrowserWindow.getFocusedWindow();
-  return !!w && (w === campWin || w === xpWin);
+  if (w && (w === campWin || w === xpWin)) return { shown: true, poe };
+  if (!poe) return { shown: false, poe };
+  const other = toDip(fg.frontRect());
+  if (!other) return { shown: true, poe };
+  const mid = (r) => ({ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) });
+  return { shown: screen.getDisplayNearestPoint(mid(poe)).id !== screen.getDisplayNearestPoint(mid(other)).id, poe };
+}
+function gameFront() { return gameView().shown; }
+// where each sits on the game's window (from its top left), set by dragging it; kept across restarts
+const STICK = { camp: { key: 'campaignOffset', def: () => ({ x: 12, y: 120 }) }, xp: { key: 'xpWarnOffset', def: (poe) => ({ x: Math.round(poe.width / 2 - 190), y: 70 }) } };
+let lastPoe = null;
+let sticking = false;
+function stickTo(w, which, poe) {
+  if (!poe || !w || w.isDestroyed()) return;
+  const off = services.settings.get(STICK[which].key) || STICK[which].def(poe);
+  const x = Math.round(poe.x + off.x), y = Math.round(poe.y + off.y);
+  const b = w.getBounds();
+  if (Math.abs(b.x - x) > 1 || Math.abs(b.y - y) > 1) { sticking = true; w.setPosition(x, y); sticking = false; }
+}
+// a move you made (not one of ours): its new place on the game's window
+function stickMoved(w, which) {
+  if (sticking || !lastPoe || !w || w.isDestroyed()) return;
+  const b = w.getBounds();
+  services.settings.set(STICK[which].key, { x: b.x - lastPoe.x, y: b.y - lastPoe.y });
 }
 function frontTick() {
-  const front = gameFront();
-  for (const [w, want] of [[campWin, campWanted], [xpWin, xpWanted]]) {
+  const v = gameView();
+  if (v.poe) lastPoe = v.poe;
+  for (const [w, want, which] of [[campWin, campWanted, 'camp'], [xpWin, xpWanted, 'xp']]) {
     if (!w || w.isDestroyed()) continue;
-    if (want && front) { if (!w.isVisible()) w.showInactive(); } else if (w.isVisible()) w.hide();
+    if (want && v.shown) { stickTo(w, which, v.poe); if (!w.isVisible()) w.showInactive(); } else if (w.isVisible()) w.hide();
   }
   if (!campWanted && !xpWanted) { clearInterval(frontTimer); frontTimer = null; }
 }

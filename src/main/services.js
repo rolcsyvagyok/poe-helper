@@ -53,6 +53,8 @@ const DEFAULT_SETTINGS = {
   clientLogPath2: '', // PoE2's Client.txt (empty: looked for in the usual install folders)
   campaign2: null, // campaign guide: { at: your position in the route, here: the zone you are in }
   campaignPanelBounds: null,
+  campaignOffset: null, // where the guide sits on the game's window, from its top left
+  xpWarnOffset: null,
   campaignOpacity: 1,
   campaignCompact: true, // the overlay shows only what you need: no travel steps, tips or visual cues
   clipboardMode: true, // pop the overlay when you Ctrl+C an item in game
@@ -855,7 +857,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // What a fresh install has, except what is yours and not a choice about looks or behaviour: your
   // account and session, league, the filter you picked, your history and net worth, saved themes, the
   // game sound copies, the lab pages, and the one-time upgrades that already ran.
-  const RESET_KEEPS = ['game', 'league2', 'accountName', 'sessionEnc', 'contact', 'leagueOverride', 'labLast', 'labFavorite', 'labPages', 'labIndex', 'labOverlayBounds', 'clientLogPath2', 'campaign2', 'campaignPanelBounds', 'xpWarnBounds',
+  const RESET_KEEPS = ['game', 'league2', 'accountName', 'sessionEnc', 'contact', 'leagueOverride', 'labLast', 'labFavorite', 'labPages', 'labIndex', 'labOverlayBounds', 'clientLogPath2', 'campaign2', 'campaignPanelBounds', 'xpWarnBounds', 'campaignOffset', 'xpWarnOffset',
     'gameSounds', 'gameDir', 'versionSeen', 'notesShownFor', 'forcedNames', 'startWithWindows', 'dailyGggBudget', 'rateSafety', 'ninjaBaseUrl', 'ninjaTtlMin',
     'clientLogPath', 'selectedTabs', 'selectedTabIds', 'filterDir', 'baseFilter', 'baseFilterName', 'history', 'designerThemes', 'themes', 'priceReviewLog', 'trayHintShown',
     'economyRetired', 'gigaRestoreV1', 'tinkToGame6', 'gigaLookV3', 'bigBeltsLookV2', 't1BorderText', 'ranksV1', 'ranksV2', 'ranksV3', 'ranksV4', 'ownTierFixV1', 'fullLooksV1', 'fbVisibilityV1', 'rareRanksFbV1', 'stackedDesignV1', 'threadsTieredV1', 'myChoiceV1', 'rareThemeV1', 'veiledKindV1', 'midnightV1', 'rareTiersV2', 'rareYellowV1', 'sixSocketWhiteV1', 'clusterDesignV1', 'stackedDeckStacksV1'];

@@ -151,7 +151,7 @@ function gemsJs(slugs) {
   const take = (o) => {
     if (!o || typeof o !== 'object') return;
     if (Array.isArray(o)) { o.forEach(take); return; }
-    if (o.__typename === 'Poe2Gem' && o.slug && !gems[o.slug]) gems[o.slug] = { name: o.name, support: !!o.isSupport, desc: o.mainDescription || '',
+    if (o.__typename === 'Poe2Gem' && o.slug && !gems[o.slug]) gems[o.slug] = { name: o.name, support: !!o.isSupport, tier: o.supportTier ?? null, desc: o.mainDescription || '',
       lines: (o.bakedDescriptions || []).filter(Boolean), tags: (o.gemsTags || []).map((t) => t.backedName).filter(Boolean), iconUrl: o.icon || null };
     for (const v of Object.values(o)) take(v);
   };
