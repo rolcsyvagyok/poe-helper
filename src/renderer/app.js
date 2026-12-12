@@ -1692,6 +1692,17 @@ async function renderSettingsNow() {
               h('button', { class: 'sm', onclick: async () => { const n = await call('font:pick'); if (n) { await window.UI.loadUserFont(); toast(`Item labels now use ${n}`); renderSettings(); } } }, 'Choose font file'),
               st.labelFontPath ? h('button', { class: 'quiet sm', onclick: async () => { await call('font:clear'); toast('Back to the bundled font. Restart the app to see it everywhere.'); renderSettings(); } }, 'Reset') : null),
               'The game uses Fontin SmallCaps. It is free from exljbris.com but can\'t be shipped with this app; download it and pick the .otf file here for an exact match.'))),
+        p2 ? section('Reward prices', 'Reads parts of the game screen (Windows OCR, about once a second while the game is in front) and shows what is there next to it. Mark each area once.',
+          h('div', { class: 'panel stack' }, [
+            ['prices', 'Prices next to the reward list (ritual, rune and other reward panels), from poe.ninja'],
+            ['rumours', 'Island Rumour ratings next to the Atlas rumour list, from the community sheet'],
+            ['chime', 'Chime when the ritual tribute counter is full (4/4)'],
+          ].map(([k, label]) => h('div', { class: 'row', style: { flexWrap: 'nowrap' } },
+            h('span', { style: { flex: 1 } }, toggle(!!st.rewards2?.[k] && !!st.rewards2?.areas?.[k], async (v) => {
+              if (v && !st.rewards2?.areas?.[k]) { toast('Mark the area first'); renderSettings(); return; }
+              await call('rewards2:set', { [k]: v }); renderSettings();
+            }, label)),
+            h('button', { class: 'sm', onclick: async () => { const a = await call('rewards2:pick', k); if (a) toast('Area saved'); renderSettings(); } }, st.rewards2?.areas?.[k] ? 'Mark again' : 'Mark area'))))) : null,
         p2 ? section('Campaign guide', 'Follows the zones you enter and shows their steps over the game.',
           h('div', { class: 'panel stack' },
             hotkeyField('hotkeyCampaign', 'Campaign guide overlay', st, 'Shows the steps of the zone you are in. Press it again (or Esc) to hide.', 'Alt+G'),

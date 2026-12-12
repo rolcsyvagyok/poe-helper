@@ -1,0 +1,71 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const R = require('../src/core/poe2/rewards');
+
+const lists = [
+  { core: { primary: 'divine', rates: { exalted: 200 }, items: [{ id: 'divine', name: 'Divine Orb' }] }, items: [{ id: 'exalted', name: 'Exalted Orb' }, { id: 'chaos', name: 'Chaos Orb' }], lines: [{ id: 'exalted', primaryValue: 0.005 }, { id: 'chaos', primaryValue: 0.05 }] },
+  { core: { primary: 'exalted' }, items: [{ id: 'g20', name: 'Uncut Skill Gem (Level 20)' }, { id: 'g19', name: 'Uncut Skill Gem (Level 19)' }, { id: 'none', name: 'Dead Rune' }], lines: [{ id: 'g20', primaryValue: 300 }, { id: 'g19', primaryValue: 40 }, { id: 'none', primaryValue: null }] },
+];
+
+test('price table: in exalted, whatever the list is priced in', () => {
+  const t = R.priceTable(lists);
+  assert.strictEqual(t.get('divine orb'), 200);
+  assert.strictEqual(t.get('exalted orb'), 1);
+  assert.strictEqual(t.get('chaos orb'), 10);
+  assert.strictEqual(t.get('uncut skill gem level 20'), 300);
+  assert.ok(!t.has('dead rune'), 'no trade data, no price');
+});
+
+test('rows: stack counts in front, behind and in brackets', () => {
+  assert.deepStrictEqual(R.parseRow('3x Chaos Orb'), { name: 'chaos orb', qty: 3 });
+  assert.deepStrictEqual(R.parseRow('Chaos Orb x12'), { name: 'chaos orb', qty: 12 });
+  assert.deepStrictEqual(R.parseRow('Chaos Orb (4)'), { name: 'chaos orb', qty: 4 });
+  assert.deepStrictEqual(R.parseRow('Uncut Skill Gem (Level 20)'), { name: 'uncut skill gem level 20', qty: 1 });
+});
+
+test('gems: by type and level, never a guessed level', () => {
+  assert.strictEqual(R.gemKey('uncut spirit gem level 15'), 'uncut spirit gem level 15');
+  assert.strictEqual(R.gemKey('skill level 20 skyfall'), 'uncut skill gem level 20');
+  assert.strictEqual(R.gemKey('uncut skill gem levei'), '');
+  assert.strictEqual(R.gemKey('chaos orb'), null);
+});
+
+test('priced rows: totals, each, OCR slips, best row, ? for an unreadable gem', () => {
+  const t = R.priceTable(lists);
+  const rows = R.priceRows([
+    { text: '3x Chaos Orb', y: 10 }, { text: 'Divlne Orb', y: 40 }, { text: 'Uncut Skill Gem (Levei 2O)', y: 70 }, { text: 'Uncut Skill Gem (Level 2?)', y: 80 },
+    { text: 'Uncut Skill Gem (Level 20)', y: 100 }, { text: 'Reward', y: 130 }, { text: 'Some random words here', y: 160 },
+  ], t, 200);
+  assert.deepStrictEqual(rows.map((r) => [r.y, r.label, !!r.best]), [[10, '30 ex (10 ex each)', false], [40, '1 div', false], [70, '?', false], [80, '?', false], [100, '1.5 div', true]]);
+});
+
+test('format: exalted under a divine, divines above', () => {
+  assert.strictEqual(R.fmt(0.25, 200), '0.25 ex');
+  assert.strictEqual(R.fmt(4.44, 200), '4.4 ex');
+  assert.strictEqual(R.fmt(150, 200), '150 ex');
+  assert.strictEqual(R.fmt(3000, 200), '15 div');
+  assert.strictEqual(R.fmt(5, null), '5 ex');
+});
+
+test('ritual counter: reads OCR slips, refuses nonsense', () => {
+  assert.deepStrictEqual(R.ritualCounter('4/4'), { n: 4, m: 4 });
+  assert.deepStrictEqual(R.ritualCounter('3l4'), { n: 3, m: 4 });
+  assert.deepStrictEqual(R.ritualCounter('O/3'), { n: 0, m: 3 });
+  assert.strictEqual(R.ritualCounter('4/1'), null);
+  assert.strictEqual(R.ritualCounter('Ritual'), null);
+});
+
+test('chime: once when full twice in a row, again only after a new ritual', () => {
+  const c = R.chimeState();
+  const seq = [{ n: 0, m: 4 }, { n: 3, m: 4 }, { n: 4, m: 4 }, { n: 4, m: 4 }, null, { n: 4, m: 4 }, { n: 4, m: 4 }, { n: 0, m: 3 }, { n: 3, m: 3 }, { n: 3, m: 3 }];
+  assert.deepStrictEqual(seq.map((x) => c.observe(x)), [false, false, false, true, false, false, false, false, false, true]);
+});
+
+test('rumours: the sheet CSV and matching panel lines', () => {
+  const csv = 'Rumor,Map Type,Mods,Rating\nSagas,,,\n"Wild,.Roaming Free",Grazed Praire,Azmeri Spirits,D\nFallen Stars,Moor,Runestones,S+\n,,,\n';
+  const list = R.parseRumourCsv(csv);
+  assert.deepStrictEqual(list.map((r) => r.rumor), ['Wild,.Roaming Free', 'Fallen Stars']);
+  const rows = R.rumourRows([{ text: 'ISLAND RUMOURS', y: 0 }, { text: 'Fa1len Stars', y: 30 }, { text: 'Wild, Roaming Free', y: 60 }], list);
+  assert.deepStrictEqual(rows.map((r) => [r.y, r.label, r.best]), [[30, 'S+ · Moor · Runestones', true], [60, 'D · Grazed Praire · Azmeri Spirits', false]]);
+});

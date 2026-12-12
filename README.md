@@ -6,6 +6,7 @@ A Path of Exile 1 desktop helper with an in-game overlay. It combines a price ch
 
 **PoE1 Helper or PoE2 Helper**
 - The switch under the app's name picks the game. **PoE1** has every page below. **PoE2** is the price check for Path of Exile 2 (more later): the same hotkey and popup, prices from poe.ninja's PoE2 lists in exalted and divine orbs, and the PoE2 trade site's search (runes, desecrated mods, waystone tier, DPS, defences). Its page also takes a pasted item and lets you pick the PoE2 league.
+- PoE2 **reward prices** (Settings → Reward prices): mark the reward list once, and while the game is in front a click-through overlay puts each row's poe.ninja price next to it ("30 ex (10 ex each)", ★ on the best row, ? when an uncut gem's level can't be read). The same overlay shows Island Rumour ratings from the community sheet and can chime when the ritual tribute counter is full. It reads the screen with Windows' own OCR (English game client).
 
 **Price check overlay**
 - Hover an item and press **`Alt+E`** (change it in Settings by pressing the keys you want), or just `Ctrl+C` it with clipboard mode on. The price check pops up next to the item without taking focus from the game, so you can hover the next item and press Alt+E again. Esc or moving the mouse away closes it; once your mouse has been on the popup it stays open until Esc or ✕. Drag it by its top bar and the next popup opens in the same place (Settings resets it); 📌 keeps it open. The overlay shows the poe.ninja price, divine conversion, stack total and how confident the price is.
@@ -93,6 +94,7 @@ A Path of Exile 1 desktop helper with an in-game overlay. It combines a price ch
 | Net worth snapshot | GGG `get-stash-items` | 1 per **selected** tab; reused if you snapshot again within 60 s | N GGG |
 | PoE2 prices | poe.ninja `/poe2/api/economy` (exchange and item lists) | only the lists an item needs, each at most once an hour | 0 GGG |
 | PoE2 leagues, stat and item lists | GGG `/api/trade2/data/…` | leagues every 6 h, the lists at most once a week | ≤3 GGG / week |
+| Island Rumour ratings | the community Google sheet (CSV) | once a day, only while Island Rumours are on | 0 GGG |
 | PoE2 trade search | GGG `/api/trade2/search/poe2/…` (+ `/fetch`) | only when you press **Search** (a unique searches at once) | 1–2 GGG |
 
 Guards on every GGG request:
@@ -197,5 +199,6 @@ The Overview background (`assets/overview-bg.jpg`) is *The Abbey in the Oakwood*
 
 - The price check's search is modelled on [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) (MIT).
 - The Path of Exile 2 price check follows [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT) and [Sidekick](https://github.com/Sidekick-Poe/Sidekick) (MIT) in how it starts a search; its PoE2 test items are from Sidekick's tests. Prices come from poe.ninja's Path of Exile 2 lists.
+- The PoE2 reward overlay is modelled on [Poe Ancients Price Helper](https://github.com/pedro-quiterio/PoeAncientsPriceHelper) (the idea and behaviour; no code taken); the Island Rumour ratings come from the community sheet it uses.
 - Mercenary Warrants are searched the way Awakened PoE Trade does it, with its build and support data (src/core/merc-data.json, made by scripts/build-merc-data.js; MIT).
 - `src/core/special-mod-names.json` (mod names that only a league mechanic, essence or influence gives) comes from [PoE Overlay Community Fork](https://github.com/PoE-Overlay-Community/PoE-Overlay-Community-Fork)'s `mod-icons.json`, MIT License, Copyright (c) 2020 Nicklas Ronge.

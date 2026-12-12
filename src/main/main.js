@@ -794,6 +794,7 @@ function applyFilterWatch() {
 // Discord can share one app window, and then the price check (its own window on top of the game) isn't in
 // it. This window shows the game's part of the screen, popups included, so you share this one instead.
 let streamWin = null;
+let rewards2 = null; // the PoE2 reward overlay (rewards2.js)
 function openStreamWin() {
   if (streamWin && !streamWin.isDestroyed()) { streamWin.show(); streamWin.focus(); return; }
   const b = services.settings.get('streamWinBounds');
@@ -1289,6 +1290,7 @@ function registerIpc() {
     if ('startWithWindows' in clean) applyLoginItem();
     if ('autoSnapshotMin' in clean || 'clientLogPath' in clean) applyAutoSnapshot();
     if (gameSwitched || 'clientLogPath2' in clean) applyCampaignTail();
+    if (gameSwitched) rewards2?.apply();
     if (gameSwitched || 'baseFilter' in clean || 'filterDir' in clean || 'autoWatchFilter' in clean || 'hideFractured' in clean || 'hideSynthesised' in clean) {
       applyFilterWatch();
       if (services.filters.basePath()) { try { services.filters.write(); } catch (e) { log('write after choosing filter', e.message); } }
@@ -2065,6 +2067,9 @@ function registerIpc() {
     shell.showItemInFolder(file);
     return { file, files: files.map((f) => f.name) };
   });
+  handle('rewards2:set', (patch) => rewards2.set(patch));
+  handle('rewards2:pick', (kind) => (['prices', 'chime', 'rumours'].includes(kind) ? rewards2.pick(kind) : null));
+  handle('rewards2:picked', (r) => rewards2.picked(r && { x: +r.x || 0, y: +r.y || 0, width: +r.width || 0, height: +r.height || 0 }));
   handle('lab:get', (a) => services.labLayout(a || {}));
   handle('lab:show', (diff) => { toggleLab(services.LAB_DIFFS.some((d) => d.id === diff) ? diff : services.settings.get('labLast') || 'uber'); return true; });
   handle('lab:hide', () => { labWin?.hide(); return true; });
@@ -2494,6 +2499,8 @@ app.whenReady().then(async () => {
   applyFilterWatch();
   applyAutoTier();
   startTradeWatch();
+  rewards2 = require('./rewards2').createRewards2({ services, log });
+  rewards2.apply();
   // which league is running: GGG's list knows a new one at once (1 request now and every 3 hours)
   const leagueCheck = () => services.refreshLeague().then((r) => { if (r.changed) { notify(`New league: PoE Helper now uses ${r.league}.`); } }).catch((e) => log('league check', e.message));
   setTimeout(leagueCheck, 5000);

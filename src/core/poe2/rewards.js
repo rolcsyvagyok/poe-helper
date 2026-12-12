@@ -1,0 +1,157 @@
+'use strict';
+/* PoE2 reward overlay (after Poe Ancients Price Helper, github.com/pedro-quiterio/PoeAncientsPriceHelper):
+   lines read off the screen by OCR become priced rows, the ritual tribute counter, and Island Rumour ratings.
+   Pure logic only; the screen reading and the window are in main.js. */
+
+// the poe.ninja PoE2 exchange lists reward panels draw from
+const REWARD_LISTS = ['Currency', 'Runes', 'Expedition', 'Verisium', 'UncutGems', 'Ritual'];
+
+const norm = (s) => String(s || '').toLowerCase().replace(/[’']/g, '').replace(/×/g, 'x').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+
+/** { normalized name: price in exalted } from poe.ninja exchange lists ({ core, items, lines }). */
+function priceTable(lists) {
+  const t = new Map();
+  for (const list of lists) {
+    if (!list) continue;
+    const core = list.core || {};
+    const rate = !core.primary || core.primary === 'exalted' ? 1 : Number(core.rates?.exalted);
+    if (!(rate > 0)) continue;
+    const byId = new Map((list.lines || []).map((l) => [l.id, l]));
+    for (const it of [...(core.items || []), ...(list.items || [])]) {
+      const v = it.id === core.primary ? 1 : Number(byId.get(it.id)?.primaryValue);
+      if (Number.isFinite(v) && v > 0 && !t.has(norm(it.name))) t.set(norm(it.name), v * rate);
+    }
+  }
+  return t;
+}
+
+/** One OCR'd row: { name, qty }. Reads "3x Exalted Orb", "Exalted Orb x3" and "Exalted Orb (3)". */
+function parseRow(text) {
+  let s = norm(text);
+  let qty = 1;
+  let m = s.match(/^(\d{1,4}) ?x (.+)$/);
+  if (m) { qty = +m[1]; s = m[2]; } else if ((m = s.match(/^(.+?) x ?(\d{1,4})$/))) { qty = +m[2]; s = m[1]; } else if ((m = String(text).match(/^(.+?)\s*\((\d{1,4})\)\s*$/)) && !/level/i.test(m[1] + text)) { qty = +m[2]; s = norm(m[1]); }
+  return { name: s, qty: qty || 1 };
+}
+
+/** An uncut gem's price name: "Uncut Skill Gem (Level 20)" or the rune panel's "Skill Level 20: Skyfall".
+    null: not a gem. '': a gem whose level can't be read (a wrong level can be worth several times more). */
+function gemKey(name) {
+  if (/\bgem\b/.test(name)) {
+    const type = name.match(/\b(skill|spirit|support)\b/);
+    if (!type) return null;
+    const lvl = name.match(/\blevel (\d{1,2})\b/);
+    return lvl ? `uncut ${type[1]} gem level ${lvl[1]}` : '';
+  }
+  const rune = name.match(/\bskill level (\d{1,2})\b/);
+  return rune ? `uncut skill gem level ${rune[1]}` : null;
+}
+
+function levenshtein(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+/** The closest name in `names` (an iterable) by letters, if it is close enough (about 2 slips in 12 letters). */
+function closest(name, names, min = 0.84) {
+  let best = null; let score = min;
+  for (const k of names) {
+    if (Math.abs(k.length - name.length) > 3) continue;
+    const s = 1 - levenshtein(name, k) / Math.max(name.length, k.length);
+    if (s > score) { score = s; best = k; }
+  }
+  return best;
+}
+
+/** "12 ex", "0.4 ex", "1.5 div" (from a Divine Orb's worth in exalted). */
+function fmt(ex, divineEx) {
+  if (divineEx > 0 && ex >= divineEx) { const d = ex / divineEx; return `${d >= 10 ? Math.round(d) : +d.toFixed(1)} div`; }
+  return `${ex >= 10 ? Math.round(ex) : ex >= 1 ? +ex.toFixed(1) : +ex.toFixed(2)} ex`;
+}
+
+/** OCR lines ({ text, x, y, w, h }) -> priced rows { y, h, x, w, name, label, ex, best }. Lines that aren't an
+    item are left out; a gem whose level can't be read shows "?". */
+function priceRows(lines, table, divineEx) {
+  const rows = [];
+  for (const l of lines || []) {
+    const { name, qty } = parseRow(l.text);
+    if (name.length < 3) continue;
+    // a level with a misread letter stuck to it ("Level 1?") may be 19: not guessed
+    const gem = gemKey(name) !== null && /level\s*\d{1,2}[^\d\s)\]:]/i.test(l.text) ? '' : gemKey(name);
+    let key = gem || (table.has(name) ? name : null);
+    if (gem === null && !key) key = closest(name, table.keys());
+    const row = { y: l.y, h: l.h, x: l.x, w: l.w, name: key || name, qty, ex: null, label: '?' };
+    if (gem === '' || (key && !table.has(key))) { if (gem !== null) rows.push(row); continue; }
+    if (!key) continue;
+    row.ex = table.get(key) * qty;
+    row.label = qty > 1 ? `${fmt(row.ex, divineEx)} (${fmt(row.ex / qty, divineEx)} each)` : fmt(row.ex, divineEx);
+    rows.push(row);
+  }
+  const priced = rows.filter((r) => r.ex != null);
+  if (priced.length > 1) priced.reduce((a, b) => (b.ex > a.ex ? b : a)).best = true;
+  return rows;
+}
+
+// ---------- ritual tribute counter ----------
+/** "4/4" -> { n: 4, m: 4 }, tolerant of the OCR slips on the small font (/ read as 1, l, I, |; O for 0). */
+function ritualCounter(text) {
+  const s = String(text || '').toUpperCase().replace(/O/g, '0');
+  for (const m of s.matchAll(/(\d)\s*[/1IL|7\\]\s*(\d)/g)) {
+    const n = +m[1]; const t = +m[2];
+    if (t >= 1 && n <= t) return { n, m: t };
+  }
+  return null;
+}
+/** Chimes once per ritual: when the counter has read full twice in a row. Arms again only on "0/M" (a new
+    ritual), so the counter blinking away and back doesn't chime twice. */
+function chimeState() {
+  let armed = true; let streak = 0;
+  return {
+    observe(c) {
+      if (!c) { streak = 0; return false; }
+      if (c.n === 0) { armed = true; streak = 0; return false; }
+      if (c.n !== c.m) { streak = 0; return false; }
+      streak++;
+      if (armed && streak >= 2) { armed = false; return true; }
+      return false;
+    },
+  };
+}
+
+// ---------- Island Rumours ----------
+/** The community sheet's CSV (Rumor, Map Type, Mods, Rating) -> [{ rumor, mapType, mods, rating }]. */
+function parseRumourCsv(csv) {
+  const out = [];
+  for (const line of String(csv || '').split(/\r?\n/)) {
+    const f = []; let cur = ''; let q = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (q) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; } else if (c === '"') q = true; else if (c === ',') { f.push(cur); cur = ''; } else cur += c;
+    }
+    f.push(cur);
+    const [rumor, mapType, mods, rating] = f.map((x) => (x || '').trim());
+    if (f.length < 4 || !rumor || !rating || /^rumou?r$/i.test(rumor)) continue;
+    out.push({ rumor, mapType, mods, rating });
+  }
+  return out;
+}
+/** OCR lines of the rumour panel -> rows { y, h, x, w, label, best } for the lines that are a known rumour. */
+function rumourRows(lines, rumours) {
+  const byName = new Map(rumours.map((r) => [norm(r.rumor), r]));
+  const rows = [];
+  for (const l of lines || []) {
+    const n = norm(l.text);
+    if (n.length < 4) continue;
+    const k = byName.has(n) ? n : closest(n, byName.keys(), 0.8);
+    if (!k) continue;
+    const r = byName.get(k);
+    rows.push({ y: l.y, h: l.h, x: l.x, w: l.w, label: `${r.rating} · ${r.mapType}${r.mods ? ` · ${r.mods}` : ''}`, best: /^S/.test(r.rating) });
+  }
+  return rows;
+}
+
+module.exports = { REWARD_LISTS, norm, priceTable, parseRow, gemKey, levenshtein, closest, fmt, priceRows, ritualCounter, chimeState, parseRumourCsv, rumourRows };
