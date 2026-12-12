@@ -988,7 +988,7 @@ function campaignLogPath() {
 // where you are: at = your position in the route, here = the zone you are in (a town or side zone may not move you)
 function campaignWhere() {
   const st = services.settings.get('campaign2') || {};
-  return { at: Math.min(st.at ?? 0, campaign2.ZONES.length - 1), here: st.here || '', areaLvl: st.areaLvl || null, charLvl: st.charLvl || null, xp: st.charLvl && st.areaLvl ? campaign2.xpShare(st.charLvl, st.areaLvl) : null, file: campaignLogPath(), following: !!campTail, opacity: services.settings.get('campaignOpacity') || 1, compact: !!services.settings.get('campaignCompact') };
+  return { at: Math.min(st.at ?? 0, campaign2.ZONES.length - 1), here: st.here || '', areaLvl: st.areaLvl || null, charLvl: st.charLvl || null, xp: st.charLvl && st.areaLvl ? campaign2.xpShare(st.charLvl, st.areaLvl) : null, file: campaignLogPath(), following: !!campTail, opacity: services.settings.get('campaignOpacity') || 1, compact: !!services.settings.get('campaignCompact'), folded: !!services.settings.get('campaignFolded') };
 }
 function campaignSave(patch) {
   services.settings.set('campaign2', { ...(services.settings.get('campaign2') || {}), ...patch });
@@ -1048,7 +1048,7 @@ function createCampaignWin() {
   const b = services.settings.get('campaignPanelBounds');
   const area = screen.getPrimaryDisplay().workArea;
   // a small panel (top left by default); its height follows what it shows (campaign:fit)
-  const w = b?.width || 320;
+  const w = b?.width || 280;
   campWin = new BrowserWindow({
     width: w, height: b?.height || 200,
     x: b?.x ?? area.x + 12, y: b?.y ?? area.y + 120,
@@ -1073,7 +1073,9 @@ let xpWin = null;
 let xpDismissed = '';
 function updateXpWarn(s) {
   const key = s.following && s.xp && s.xp.share < 1 ? [s.here, s.charLvl, s.areaLvl].join('|') : '';
-  if (!key || key === xpDismissed) { if (xpWin && !xpWin.isDestroyed()) xpWin.hide(); return; }
+  xpWanted = !!key && key !== xpDismissed;
+  if (!xpWanted) { if (xpWin && !xpWin.isDestroyed()) xpWin.hide(); return; }
+  watchGameFront();
   if (!xpWin || xpWin.isDestroyed()) {
     const b = services.settings.get('xpWarnBounds');
     const area = screen.getPrimaryDisplay().workArea;
@@ -1093,17 +1095,38 @@ function updateXpWarn(s) {
     xpWin.on('move', save);
     xpWin.on('resize', save);
     xpWin.on('closed', () => { xpWin = null; });
-    xpWin.webContents.once('did-finish-load', () => { if (xpWin && !xpWin.isDestroyed()) xpWin.showInactive(); });
+    xpWin.webContents.once('did-finish-load', () => { if (xpWin && !xpWin.isDestroyed() && xpWanted && gameFront()) xpWin.showInactive(); });
     return;
   }
-  if (!xpWin.isVisible()) xpWin.showInactive();
+  if (!xpWin.isVisible() && gameFront()) xpWin.showInactive();
 }
 /** Hotkey: shown -> hide; hidden -> show, without taking the game's keyboard focus. */
 function toggleCampaign(force = false) {
   if (!campWin || campWin.isDestroyed()) createCampaignWin();
-  if (!force && campWin.isVisible()) { campWin.hide(); return; }
-  campWin.showInactive();
+  campWanted = force || !campWanted;
+  if (campWanted) campWin.showInactive(); else campWin.hide();
+  watchGameFront();
 }
+// The guide and the XP warning are drawn only while the game (or one of them) is the active window: switch to
+// anything else and they step aside, back to the game and they are there again.
+let campWanted = false;
+let xpWanted = false;
+let frontTimer = null;
+function gameFront() {
+  const f = require('./foreground').poeInFront();
+  if (f !== false) return true; // in front, or can't be told (then always shown)
+  const w = BrowserWindow.getFocusedWindow();
+  return !!w && (w === campWin || w === xpWin);
+}
+function frontTick() {
+  const front = gameFront();
+  for (const [w, want] of [[campWin, campWanted], [xpWin, xpWanted]]) {
+    if (!w || w.isDestroyed()) continue;
+    if (want && front) { if (!w.isVisible()) w.showInactive(); } else if (w.isVisible()) w.hide();
+  }
+  if (!campWanted && !xpWanted) { clearInterval(frontTimer); frontTimer = null; }
+}
+function watchGameFront() { if (!frontTimer && (campWanted || xpWanted)) frontTimer = setInterval(frontTick, 400); }
 
 let loginWin = null;
 function loginForSession() {
@@ -1997,8 +2020,9 @@ function registerIpc() {
   handle('campaign:goto', (i) => { const n = Number(i); if (!(n >= 0 && n < campaign2.ZONES.length)) throw new Error('No such zone'); return campaignSave({ at: n }); });
   handle('campaign:reset', () => campaignSave({ at: 0, here: '' }));
   handle('campaign:show', () => { toggleCampaign(true); return true; });
-  handle('campaign:hide', () => { campWin?.hide(); return true; });
-  handle('campaign:xpHide', () => { const s = campaignWhere(); xpDismissed = [s.here, s.charLvl, s.areaLvl].join('|'); xpWin?.hide(); return true; });
+  handle('campaign:hide', () => { campWanted = false; campWin?.hide(); return true; });
+  handle('campaign:fold', (on) => { services.settings.set('campaignFolded', !!on); return campaignSave({}); });
+  handle('campaign:xpHide', () => { const s = campaignWhere(); xpDismissed = [s.here, s.charLvl, s.areaLvl].join('|'); xpWanted = false; xpWin?.hide(); return true; });
   handle('campaign:xpFit', (px) => {
     if (!xpWin || xpWin.isDestroyed()) return false;
     const { x, y, width } = xpWin.getBounds();

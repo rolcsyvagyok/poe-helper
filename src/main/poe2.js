@@ -75,7 +75,7 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     }
     for (const m of r.mods) if (m.unmatched) log(`poe2 ${m.group} not matched`, JSON.stringify(m.text));
     const autoSearch = settings.get('tradeAutoSearch') !== false && item.rarity === 'Unique' && !item.flags?.unidentified;
-    return { mods: r.mods, props: r.props, presets: null, kind: r.kind, autoSearch, uniqueChoices: null, status: settings.get('tradeStatus') || 'securable', game: 'poe2' };
+    return { mods: r.mods, props: r.props, presets: r.presets, kind: r.kind, autoSearch, uniqueChoices: null, status: settings.get('tradeStatus') || 'securable', game: 'poe2' };
   }
   async function rates(league) {
     const divineEx = await ninja2.divineInEx(league).catch(() => null);

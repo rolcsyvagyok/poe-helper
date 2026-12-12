@@ -12,7 +12,7 @@ const CATEGORY = {
   Amulets: 'accessory.amulet', Rings: 'accessory.ring', Belts: 'accessory.belt',
   'Body Armours': 'armour.chest', Boots: 'armour.boots', Gloves: 'armour.gloves', Helmets: 'armour.helmet',
   Shields: 'armour.shield', Bucklers: 'armour.buckler', Foci: 'armour.focus', Quivers: 'armour.quiver',
-  Bows: 'weapon.bow', Crossbows: 'weapon.crossbow', Wands: 'weapon.wand', Staves: 'weapon.staff', Quarterstaves: 'weapon.warstaff',
+  Bows: 'weapon.bow', Crossbows: 'weapon.crossbow', Traps: 'weapon.trap', Wands: 'weapon.wand', Staves: 'weapon.staff', Quarterstaves: 'weapon.warstaff',
   Sceptres: 'weapon.sceptre', Spears: 'weapon.spear', Flails: 'weapon.flail', Talismans: 'weapon.talisman', Claws: 'weapon.claw',
   Daggers: 'weapon.dagger', 'One Hand Axes': 'weapon.oneaxe', 'One Hand Maces': 'weapon.onemace', 'One Hand Swords': 'weapon.onesword',
   'Two Hand Axes': 'weapon.twoaxe', 'Two Hand Maces': 'weapon.twomace', 'Two Hand Swords': 'weapon.twosword', 'Fishing Rods': 'weapon.rod',
@@ -177,7 +177,29 @@ function resistParts(line) {
  * The search the popup starts with: every mod as a row (tick, min, max), totals, and the item's properties.
  * opts.tolerance: how much lower than the item's own roll the min starts (0.1 = 10%)
  */
+/**
+ * The price check's searches, as PoE Overlay II offers them: Quick price (your tolerance), Broad (10% lower mins) and
+ * Crafting base (the same base and item level, fractured mods only). { mods, props, kind, presets } where mods and
+ * props are the active preset's; presets is null for items with nothing to choose (uniques, currency, waystones).
+ */
 function prepareSearch2(stats, item, { tolerance = 0.1 } = {}) {
+  const quick = searchAt(stats, item, tolerance);
+  const gear = !!item.category && (WEAPON.test(item.category) || /^armour|^accessory|^jewel|^flask/.test(item.category));
+  if (!gear || item.rarity === 'Unique' || !['Normal', 'Magic', 'Rare'].includes(item.rarity)) return { ...quick, presets: null };
+  const broad = searchAt(stats, item, Math.min(0.9, tolerance + 0.1));
+  const base = searchAt(stats, item, tolerance);
+  for (const m of base.mods) { m.enabled = !m.unmatched && m.group === 'fractured'; if (m.enabled) m.hidden = false; } // (no DPS here to fold it into)
+  if (base.props.base) base.props.base.on = true;
+  if (base.props.ilvl) base.props.ilvl.on = true;
+  if (base.props.quality) base.props.quality.on = false;
+  if (base.props.dps) { base.props.dps.on = false; for (const k of Object.values(base.props.dps.kinds)) k.on = false; }
+  for (const d of base.props.defence || []) d.on = false;
+  const active = item.rarity === 'Rare' ? 'quick' : 'base';
+  const presets = { active, quick: { mods: quick.mods, props: quick.props }, broad: { mods: broad.mods, props: broad.props }, base: { mods: base.mods, props: base.props } };
+  return { mods: presets[active].mods, props: presets[active].props, kind: quick.kind, presets };
+}
+
+function searchAt(stats, item, tolerance) {
   const idx = indexStats(stats);
   const unique = item.rarity === 'Unique';
   const gear = !!item.category && (WEAPON.test(item.category) || /^armour|^accessory|^jewel|^flask/.test(item.category));
@@ -198,6 +220,13 @@ function prepareSearch2(stats, item, { tolerance = 0.1 } = {}) {
       rows.push({ id: hit.ids[0], ids: hit.ids, text: line, statText: hit.statText, value: hit.value, display: hit.value, negate: hit.negate, min: minOf(hit.value), max: maxOf(hit.value), type: group, group, enabled: false, meta });
     });
   }
+  // a fractured mod can also be searched fractured or not, as a plain mod (the trade site's explicit stat counts both)
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (r.group !== 'fractured' || r.unmatched) continue;
+    const hit = matchLine(idx, 'explicit', r.text);
+    if (hit) rows.splice(i + 1, 0, { ...r, id: hit.ids[0], ids: hit.ids, statText: hit.statText, type: 'explicit', group: 'explicit', fracAny: true });
+  }
   // desecrated mods are prefixes and suffixes like the rest: listed with them, marked, searched as desecrated
   for (const r of rows) if (r.group === 'desecrated') { r.group = 'explicit'; r.desecrated = true; r.text = `${r.text} (desecrated)`; }
   // a tablet's uses left
@@ -211,6 +240,7 @@ function prepareSearch2(stats, item, { tolerance = 0.1 } = {}) {
     // uniques are found by name; a waystone by its tier (its mods are what makes it harder, not what sells it)
     if (unique || item.category === 'map.waystone') { r.enabled = false; continue; }
     // (attribute requirements and light radius don't set a price)
+    if (r.fracAny) continue;
     if (['explicit', 'fractured', 'desecrated'].includes(r.group) && !/attribute requirements|light radius|^# to accuracy rating$/i.test(r.statText || '')) r.enabled = true;
     if (r.group === 'implicit' && !gear) r.enabled = true;
   }
@@ -238,6 +268,22 @@ function prepareSearch2(stats, item, { tolerance = 0.1 } = {}) {
       total('pseudo.pseudo_total_elemental_resistance', `+${ele}% total Elemental Resistance`, ele, resRows.filter((r) => !/chaos/i.test(r.text) || /fire|cold|lightning/i.test(r.text)), ele > 0);
       if (res.chaos) total(RES.chaos, `+${res.chaos}% total to Chaos Resistance`, res.chaos, resRows.filter((r) => /chaos/i.test(r.text)), true);
     }
+    // attributes: each one's total and all of them together ("+10 to Intelligence" + "+6 to Dexterity" = 16)
+    const attr = { strength: 0, dexterity: 0, intelligence: 0 };
+    const attrRows = [];
+    for (const r of rows) {
+      if (r.unmatched || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group)) continue;
+      const m = /^[+]?(\d+) to (all Attributes|Strength|Dexterity|Intelligence)(?: and (Strength|Dexterity|Intelligence))?$/i.exec(r.text.trim());
+      if (!m) continue;
+      const names = /^all/i.test(m[2]) ? Object.keys(attr) : [m[2], m[3]].filter(Boolean).map((x) => x.toLowerCase());
+      for (const k of names) attr[k] += Number(m[1]);
+      attrRows.push(r);
+    }
+    if (attrRows.length) {
+      for (const k of Object.keys(attr)) if (attr[k]) total(`pseudo.pseudo_total_${k}`, `+${attr[k]} total to ${k[0].toUpperCase() + k.slice(1)}`, attr[k], attrRows, false);
+      const all = attr.strength + attr.dexterity + attr.intelligence;
+      if (Object.values(attr).filter(Boolean).length > 1) total('pseudo.pseudo_total_attributes', `+${all} total to Attributes`, all, attrRows, false);
+    }
     if (lifeRows.length) total('pseudo.pseudo_total_life', `+${life} total maximum Life`, life, lifeRows, true);
     if (manaRows.length > 1) total('pseudo.pseudo_total_mana', `+${mana} total maximum Mana`, mana, manaRows, true);
   }
@@ -264,7 +310,12 @@ function prepareSearch2(stats, item, { tolerance = 0.1 } = {}) {
       ...(goodEle ? { ele: { on: goodEle && dps.edps > dps.pdps, min: Math.floor(dps.edps * (1 - tolerance)) } } : {}),
       total: { on: false, min: Math.floor(dps.dps * (1 - tolerance)) } } };
     props.dps.on = Object.values(props.dps.kinds).some((k) => k.on);
-    for (const r of rows) if (/^adds # to # (physical|fire|cold|lightning|chaos) damage$|^#% increased physical damage$|^#% increased attack speed$/i.test(String(r.statText || '').replace(/\s*\(local\)$/i, ''))) { r.enabled = false; r.hidden = true; }
+    // the weapon's own critical hit chance and attack speed (with its mods counted in), not ticked to start
+    const pn = (k) => Number(/([\d.]+)/.exec((item.properties || {})[k] || '')?.[1]) || null;
+    const crit = pn('Critical Hit Chance');
+    if (crit) props.crit = { on: false, min: crit, max: null, show: true };
+    if (dps.aps) props.aps = { on: false, min: dps.aps, max: null, show: true };
+    for (const r of rows) if (/^adds # to # (physical|fire|cold|lightning|chaos) damage$|^#% increased physical damage$|^#% increased attack speed$/i.test(String(r.statText || '').replace(/\s*\(local\)$/i, ''))) { r.enabled = false; r.hidden = !r.fracAny; }
   }
   // armour: its own armour / evasion / energy shield; the local defence mods are counted in them
   if (armour && !unique) {
@@ -301,6 +352,8 @@ function buildQuery2(item, mods, props = {}, { status = 'securable' } = {}) {
   if (props.quality?.on) set('type_filters', 'quality', range(props.quality));
   if (props.runeSockets?.on) set('equipment_filters', 'rune_sockets', range(props.runeSockets));
   if (props.spirit?.on) set('equipment_filters', 'spirit', range(props.spirit));
+  if (props.crit?.on) set('equipment_filters', 'crit', range(props.crit));
+  if (props.aps?.on) set('equipment_filters', 'aps', range(props.aps));
   if (props.gemLevel?.on) set('misc_filters', 'gem_level', range(props.gemLevel));
   if (props.gemSockets?.on) set('misc_filters', 'gem_sockets', range(props.gemSockets));
   if (props.mapTier?.on) set('map_filters', 'map_tier', range(props.mapTier));

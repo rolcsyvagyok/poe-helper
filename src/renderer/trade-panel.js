@@ -106,7 +106,7 @@ function renderPanel(box, prep, { text, divine, onFit }) {
     // a fractured mod in the game's fractured colour, with a mark so it doesn't rest on colour alone
     const frac = m.group === 'fractured';
     const row = h('div', { class: 'tp-mod' + (m.enabled ? ' on' : '') + (m.unmatched ? ' unmatched' : '') + (frac ? ' fractured' : '') + (m.foulborn ? ' foulborn' : '') + (m.key ? ' key' : '') + (m.mercSupport ? ' tp-sub' : ''), title: m.unmatched ? 'This mod can\'t be searched on the trade site' : frac ? `Fractured mod: ${m.statText || m.text}` : m.statText || '' },
-      h('label', { class: 'tp-mod-main' }, cb, tierBadge(m), h('span', { class: 'tp-text' }, m.text, frac ? h('span', { class: 'tp-frac' }, 'fractured') : null, m.foulborn ? h('span', { class: 'tp-foulmark' }, 'Foulborn') : null, m.key ? h('span', { class: 'tp-keymark', title: 'More monster life means a bigger reward: this sets the price as much as the reward does' }, '★ raises the reward') : null)),
+      h('label', { class: 'tp-mod-main' }, cb, tierBadge(m), h('span', { class: 'tp-text' }, m.text, frac ? h('span', { class: 'tp-frac' }, 'fractured') : null, m.fracAny ? h('span', { class: 'tp-frac any', title: 'The same mod, fractured or not' }, 'fractured or not') : null, m.foulborn ? h('span', { class: 'tp-foulmark' }, 'Foulborn') : null, m.key ? h('span', { class: 'tp-keymark', title: 'More monster life means a bigger reward: this sets the price as much as the reward does' }, '★ raises the reward') : null)),
       field('min', 'min'),
       h('span', { class: 'tp-dash' }, m.unmatched || m.display == null ? '' : '–'),
       field('max', 'max'));
@@ -270,6 +270,8 @@ function renderPanel(box, prep, { text, divine, onFit }) {
   if (props.priceless !== undefined && props.heist !== undefined || props.priceless) {
     propRows.push(h('div', { class: 'tp-mod' + (props.priceless ? ' on' : '') }, h('label', { class: 'tp-mod-main' }, h('input', { type: 'checkbox', checked: !!props.priceless, onchange: (e) => { props.priceless = e.target.checked; } }), h('span', { class: 'tp-text' }, 'Priceless target'))));
   }
+  rangeRow('crit', 'Critical Hit Chance (%)', { top: true });
+  rangeRow('aps', 'Attacks per second', { top: true });
   rangeRow('links', 'Linked sockets');
   rangeRow('quality', 'Quality');
   rangeRow('gemLevel', 'Gem level');
@@ -429,10 +431,16 @@ function renderPanel(box, prep, { text, divine, onFit }) {
         h('div', { class: 'small faint' }, 'Pick one to see its prices.'));
     })()
     : null;
-  // (the "Search as: finished item / crafting base" choice is gone: the price check searches the finished item)
+  // PoE2: three ways to search, as PoE Overlay II has them; each keeps its own ticks and values
+  const PRESETS = [['base', 'Crafting base', 'The same base and item level, with its fractured mods: what the item is worth to craft on'], ['quick', 'Quick price', 'The mods that set the price, at your own roll'], ['broad', 'Broad (−10%)', 'The same mods, 10% lower: more results for a rough price']];
+  const presetRow = prep.game === 'poe2' && prep.presets ? h('div', { class: 'tp-presets', role: 'group', 'aria-label': 'Search as' },
+    PRESETS.map(([k, label, tip]) => h('button', { class: 'sm' + (prep.presets.active === k ? ' on' : ''), 'aria-pressed': String(prep.presets.active === k), title: tip,
+      onclick: () => { if (prep.presets.active === k) return; prep.presets.active = k; prep.mods = prep.presets[k].mods; prep.props = prep.presets[k].props; mountAgain(); } },
+    prep.presets.active === k ? '◆ ' : '◇ ', label))) : null;
   mount(box,
     h('div', { class: 'tp' },
       which,
+      presetRow,
       // the results first: they are what you search for, seen without scrolling past the mods
       results,
       topRows.length ? h('div', { class: 'tp-group tp-top' }, topRows) : null,

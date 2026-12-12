@@ -47,22 +47,23 @@
     const lv = levelInfo(st);
     const btn = (label, title, onclick, extra = {}) => h('button', { class: 'sm quiet', title, 'aria-label': title, onclick, ...extra }, label);
     mount(root,
-      h('div', { class: 'cb-title drag' },
-        h('span', { class: 'small muted' }, 'Campaign guide'), h('span', { class: 'spacer' }),
+      // the title bar is the zone: folded, it is all there is (double-click it, or ▾ / ▸)
+      h('div', { class: 'cb-title drag', ondblclick: () => call('campaign:fold', !st.folded) },
+        h('button', { class: 'sm quiet nodrag cb-fold', title: st.folded ? 'Unfold' : 'Fold to this line', 'aria-label': st.folded ? 'Unfold the guide' : 'Fold the guide', 'aria-expanded': String(!st.folded), onclick: () => call('campaign:fold', !st.folded) }, st.folded ? '▸' : '▾'),
+        h('b', { class: 'cb-zone', title: z.zone }, z.zone), lv.badge,
         h('div', { class: 'cb-ctrl nodrag' },
           btn('‹', 'Back one zone', () => call('campaign:goto', st.at - 1), { disabled: st.at <= 0 }),
           btn('›', 'On one zone', () => call('campaign:goto', st.at + 1), { disabled: !next }),
           btn(st.compact ? '☰' : '–', st.compact ? 'Show every step, tips and visual cues' : 'Only what you need', () => call('campaign:compact', !st.compact), { 'aria-pressed': String(!st.compact) }),
           h('input', { class: 'lab-op', type: 'range', min: 30, max: 100, value: Math.round(st.opacity * 100), title: 'See-through', 'aria-label': 'Opacity', oninput: (e) => call('campaign:opacity', e.target.value / 100) }),
           btn('✕', 'Hide (Esc)', () => call('campaign:hide')))),
-      h('div', { class: 'cb-body' },
-        h('div', { class: 'cb-head' }, h('b', { class: 'cb-zone' }, z.zone), lv.badge),
+      st.folded ? null : h('div', { class: 'cb-body' },
         h('div', { class: 'small muted' }, [`Act ${z.act}`, st.areaLvl ? `Monster level ${st.areaLvl}` : z.lvl ? `Lvl ${z.lvl}` : null].filter(Boolean).join(' · ')),
         elsewhere ? h('div', { class: 'small muted' }, `In ${st.here} · then:`) : null,
         h('div', { class: 'cb-steps' }, steps.length ? steps.map(step) : h('span', { class: 'small muted' }, 'Nothing to do here: go on.')),
         st.compact || !z.notes.length ? null : h('div', { class: 'cb-notes' }, z.notes.map(note)),
         h('div', { class: 'cb-next small muted' }, next ? ['Next: ', h('b', {}, next.zone)] : 'End of the guide')),
-      followNote(st));
+      st.folded ? null : followNote(st));
     requestAnimationFrame(() => call('campaign:fit', Math.ceil(root.scrollHeight)).catch(() => {}));
   }
 

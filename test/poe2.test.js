@@ -103,3 +103,34 @@ test('poe2: listings in exalted orbs', () => {
   ] }, { divineEx: 140 });
   assert.deepEqual([r.min, r.prices[0].currency, r.prices[1].currency], [50, 'div', 'ex']);
 });
+
+test('poe2 trade: traps are weapons; attribute totals; Crafting base / Quick price / Broad', () => {
+  const S = { result: [...STATS.result, { id: 'fractured', entries: [E('fractured.stat_phys', '#% increased Physical Damage')] },
+    { id: 'explicit', entries: [E('explicit.stat_dex', '# to Dexterity'), E('explicit.stat_acc', '# to Accuracy Rating')] }] };
+  const text = ['Item Class: Traps', 'Rarity: Rare', 'Gale Material', 'Urn Trap', '--------', 'Physical Damage: 22-41', 'Attacks per Second: 1.84', '--------',
+    'Item Level: 17', '--------', '91% increased Physical Damage (fractured)', '+10 to Intelligence', '+6 to Dexterity', '+22 to Accuracy Rating'].join('\n');
+  const it = T2.parseItem2(text);
+  assert.strictEqual(it.category, 'weapon.trap');
+  const r = T2.prepareSearch2(S, it, { tolerance: 0 });
+  assert.strictEqual(r.presets.active, 'quick');
+  assert.strictEqual(r.mods, r.presets.quick.mods);
+  const on = (P) => P.mods.filter((m) => m.enabled).map((m) => m.text);
+  assert.deepStrictEqual(on(r.presets.quick), ['+10 to Intelligence', '+6 to Dexterity']);
+  assert.strictEqual(r.presets.quick.props.dps.kinds.phys.on, true);
+  assert.strictEqual(r.presets.broad.mods.find((m) => m.text === '+10 to Intelligence').min, 9);
+  assert.deepStrictEqual(on(r.presets.base), ['91% increased Physical Damage']);
+  assert.ok(!r.presets.base.mods.find((m) => m.enabled).hidden);
+  assert.deepStrictEqual([r.presets.base.props.ilvl.on, r.presets.base.props.dps.on], [true, false]);
+  assert.deepStrictEqual(r.mods.filter((m) => m.group === 'pseudo').map((m) => [m.id, m.value, m.enabled]), [
+    ['pseudo.pseudo_total_dexterity', 6, false], ['pseudo.pseudo_total_intelligence', 10, false], ['pseudo.pseudo_total_attributes', 16, false]]);
+  // the fractured mod again, fractured or not (the explicit stat), never ticked to start
+  const any = r.mods.find((m) => m.fracAny);
+  assert.deepStrictEqual([any.id, any.text, any.enabled, !!any.hidden], ['explicit.stat_phys', '91% increased Physical Damage', false, false]);
+  assert.strictEqual(r.presets.base.mods.find((m) => m.fracAny).enabled, false);
+  // the weapon's own crit and attack speed, searched when ticked
+  assert.deepStrictEqual([r.props.aps.min, r.props.aps.on], [1.84, false]);
+  const q = T2.buildQuery2(it, r.mods, { ...r.props, aps: { ...r.props.aps, on: true } });
+  assert.deepStrictEqual(q.query.filters.equipment_filters.filters.aps, { min: 1.84 });
+  // a unique has nothing to choose
+  assert.strictEqual(T2.prepareSearch2(S, { ...it, rarity: 'Unique' }).presets, null);
+});

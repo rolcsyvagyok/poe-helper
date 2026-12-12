@@ -729,22 +729,21 @@ td > .cj-cell { width: 100%; }
 .camp-note.k-cue b { color: var(--accent); }
 /* the in-game panel */
 .camp-banner { display: flex; flex-direction: column; background: var(--surface); }
-.cb-title { display: flex; align-items: center; gap: 6px; padding: 1px 2px 1px 10px; background: var(--ink); border-bottom: 1px solid var(--line-soft); -webkit-app-region: drag; }
+.cb-title { display: flex; align-items: center; gap: 5px; padding: 1px 2px; white-space: nowrap; background: var(--ink); border-bottom: 1px solid var(--line-soft); -webkit-app-region: drag; }
 .cb-title button, .cb-title input { -webkit-app-region: no-drag; }
 .cb-ctrl { flex: none; display: flex; align-items: center; gap: 0; }
-.cb-ctrl button.sm { padding: 0 6px; min-height: 20px; height: 20px; font-size: 12px; }
-.cb-ctrl .lab-op { width: 44px; height: 12px; margin: 0 4px; }
-.cb-body { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px 8px; font-size: 13px; line-height: 1.35; }
-.cb-head { display: flex; align-items: center; gap: 8px; }
-.cb-zone { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cb-lv { flex: none; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 700; border: 1px solid; cursor: help; }
+.cb-ctrl button.sm, .cb-fold.sm { padding: 0 5px; min-height: 20px; height: 20px; font-size: 11px; }
+.cb-ctrl .lab-op { width: 36px; height: 10px; margin: 0 3px; }
+.cb-body { display: flex; flex-direction: column; gap: 3px; padding: 4px 8px 6px; font-size: 12px; line-height: 1.3; }
+.cb-zone { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-lv { flex: none; padding: 0 5px; border-radius: 4px; font-size: 11px; font-weight: 700; border: 1px solid; cursor: help; }
 .cb-lv.ok { color: var(--good); border-color: var(--good); }
 .cb-lv.bad { color: var(--bad); border-color: var(--bad); }
 .cb-warn { padding: 3px 7px; border-left: 3px solid var(--bad); background: #ff8a3d14; color: var(--bad); font-size: 12px; }
 .cb-steps { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
-.cb-steps .camp-step { gap: 6px; }
-.cb-steps .camp-reward { font-size: 11px; padding: 0 5px; margin: 1px 3px 1px 0; }
-.cb-next { padding-top: 4px; border-top: 1px solid var(--line-soft); }
+.cb-steps .camp-step { gap: 5px; }
+.cb-steps .camp-reward { font-size: 10px; padding: 0 4px; margin: 1px 2px 1px 0; }
+.cb-next { padding-top: 3px; font-size: 11px; border-top: 1px solid var(--line-soft); }
 .cb-next b { color: var(--text); font-weight: 600; }
 .cb-notes { display: flex; flex-direction: column; gap: 2px; }
 .cb-notes .camp-note { padding-left: 0; }
@@ -1849,6 +1848,7 @@ html[data-ui-theme="midnight"] .fb-editor { background: #0f0f12; }
 .tp-mod.fractured .tp-text { color: #a29162; }
 .tp-mod.fractured.on .tp-text { color: #c8b47a; }
 .tp-frac { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid #a2916280; border-radius: 3px; font-size: 10.5px; line-height: 15px; color: #a29162; vertical-align: 1px; }
+.tp-frac.any { border-style: dashed; border-color: var(--line); color: var(--muted); }
 
 /* WealthyExile: the stash tab bar on top; it filters the whole page */
 .nw-items-grid.one { grid-template-columns: minmax(0, 1fr); }
@@ -1863,6 +1863,8 @@ html[data-ui-theme="midnight"] .fb-editor { background: #0f0f12; }
 .nw-tabchip.on .v { color: var(--muted); }
 
 /* price check: which unique an unidentified one is */
+.tp-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.tp-presets button.on { border-color: var(--accent); color: var(--text); background: var(--raised); }
 .tp-which { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 .tp-which.one { grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
 .tp-which-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }

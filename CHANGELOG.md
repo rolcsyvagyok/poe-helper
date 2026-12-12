@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.199 - 2026-12-12
+
+* [Price check] PoE2: choose Crafting base, Quick price or Broad (−10%) at the top of the trade panel. Traps are priced as weapons (DPS, crit, attack speed), attribute totals are shown, and a fractured mod can also be searched fractured or not.
+* [Campaign] PoE2: the campaign guide is smaller, folds to one line, and only shows while the game is the active window.
+
 ## 1.0.198 - 2026-12-12
 
 * [Campaign] PoE2: the campaign guide is now a compact panel, finds your game on any drive, and starts at the zone you are in.
