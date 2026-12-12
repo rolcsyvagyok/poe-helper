@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.204 - 2026-12-13
+
+* [Price check] PoE2: a physical weapon shows the most physical DPS it can reach, with 20% quality and an Iron Rune in each socket it can have.
+* [Price check] PoE2: a magic item now searches magic items, with its mods ticked.
+
 ## 1.0.203 - 2026-12-12
 
 * [Loot filter] PoE2: tier items by their poe.ninja price, like FilterBlade. On Currency, Emotions, Catalysts, Omens, Essences and Socketables, "Set category prices" shows a price for each tier in exalted or divines and what would move; Apply moves them.
