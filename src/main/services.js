@@ -3241,24 +3241,29 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const view = tierViewNow();
     if (!view) throw new Error('Choose your filter first.');
     const cfg = reviewCfg();
-    const league = await getLeague();
+    // PoE2: poe.ninja's PoE2 lists, prices in exalted (the "chaos" fields hold exalted there)
+    const p2 = gameNow() === 'poe2';
+    const league = p2 ? await poe2.getLeague() : await getLeague();
     const out = [];
     const knownAll = new Set(view.types.flatMap((t) => t.tiers.flatMap((x) => x.bases.map((b) => b.toLowerCase()))));
-    const units = await currencyUnits(league);
+    const units = p2 ? await poe2Units(league) : await currencyUnits(league);
     for (const t of view.types) {
       if (types && !types.includes(t.type)) continue;
-      const cats = tierPricing.categoriesForType(t.type);
+      if (p2 && !PRICED2_TYPES.test(t.type)) continue;
+      const cats = p2 ? require('../core/poe2/ninja2').listsForType2(t.type) : tierPricing.categoriesForType(t.type);
       if (!cats.length) continue;
-      const catCfg = { ...(cfg.categories[t.type] || {}), ...(overrides[t.type] || {}) };
-      const enabled = catCfg.enabled ?? DEFAULT_REVIEW_TYPES.includes(t.type);
+      const saved = cfg.categories[t.type] || {};
+      const catCfg = { ...saved, ...(overrides[t.type] || {}) };
+      const enabled = catCfg.enabled ?? (p2 ? DEFAULT_REVIEW_TYPES2 : DEFAULT_REVIEW_TYPES).includes(t.type);
       const data = {};
-      for (const c of cats) {
+      if (p2) Object.assign(data, (await poe2.tierPriceData(t.type).catch((e) => { log('price review', t.type, e.message); return null; }))?.data || {});
+      else for (const c of cats) {
         try { data[c] = await ninja.category(league, c); } catch (e) { log('price review', c, e.message); }
       }
       // thresholds are typed in the category's unit ("worth at least 2 divine"); the plan works in chaos
       // each threshold is typed with its own unit ("200c", "1 div", "0.5 ex"); a bare number uses the
       // category's old unit setting, else chaos
-      const unit = units[catCfg.unit] ? catCfg.unit : 'chaos';
+      const unit = units[catCfg.unit] ? catCfg.unit : p2 ? 'exalted' : 'chaos';
       const thresholds = {};
       for (const [k, v] of Object.entries(catCfg.thresholds || {})) {
         const c = parsePrice(v, units, unit);
@@ -3274,7 +3279,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
         movedFrom: Object.fromEntries(Object.entries(view.moved || {}).filter(([k, v]) => v && k.startsWith(`${t.type}\t`)).map(([k, v]) => [k.slice(t.type.length + 1), v])),
       });
       if (plan.tiers.length < 2) continue; // nothing to tier (all special or unpriced)
-      const ages = cats.map((c) => ninja.cachedAge(league, c)).filter((x) => x != null);
+      const ages = p2 ? [] : cats.map((c) => ninja.cachedAge(league, c)).filter((x) => x != null);
       // hourly auto-update is set per category (the old all-categories switch still counts)
       const auto = catCfg.auto === true || (catCfg.auto == null && !!cfg.auto && enabled);
       out.push({ type: t.type, label: t.label, enabled, auto, rest: catCfg.rest || 'keep', unit, raw: catCfg.thresholds || {}, ageMs: ages.length ? Math.max(...ages) : null, tierLooks: Object.fromEntries(t.tiers.map((x) => [x.tier, x.style])), ...plan, prices: undefined });
@@ -3292,6 +3297,18 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const u = !m[2] ? defaultUnit : /^c/i.test(m[2]) ? 'chaos' : /^d/i.test(m[2]) ? 'divine' : 'exalted';
     if (!units[u]) return null;
     return n * units[u];
+  }
+
+  // PoE2: the pages FilterBlade tiers by price (coin icon). No default prices: FilterBlade's (S from 300 ex)
+  // would put a Divine Orb in B; empty boxes use what each tier's items cost now.
+  const PRICED2_TYPES = /^(currency(->(emotions|catalysts|omen|essence))?|sockets->general|fragments->generic|uniques)$/;
+  const DEFAULT_REVIEW_TYPES2 = ['currency', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence', 'sockets->general'];
+  /** PoE2 units in exalted: one exalted, and a divine's worth. */
+  async function poe2Units(league) {
+    const units = { exalted: 1 };
+    const div = await poe2.ninja2.divineInEx(league).catch(() => null);
+    if (div > 0) units.divine = div;
+    return units;
   }
 
   /** Chaos value of one of each unit thresholds can be typed in. */
@@ -3389,12 +3406,12 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   }
   async function autoTierRun() {
     const cfg = reviewCfg();
-    if (gameNow() === 'poe2' || !autoTierWanted() || !filters.basePath()) return [];
+    if (!autoTierWanted() || !filters.basePath()) return [];
     const r = await priceReview();
     const moves = r.categories.filter((c) => c.auto).flatMap((c) => c.moves.map((m) => ({ ...m, type: c.type })));
     // cluster jewels by price (Loot filter → Cluster jewels), in the same run and the same undo
     let cm = [];
-    try { cm = (await clusterAutoRun({ write: !moves.length }))?.moves || []; } catch (e) { log('cluster auto', e.message); }
+    if (gameNow() !== 'poe2') try { cm = (await clusterAutoRun({ write: !moves.length }))?.moves || []; } catch (e) { log('cluster auto', e.message); }
     if (moves.length || cm.length) applyReviewMoves([...moves, ...cm], { auto: true });
     return [...moves, ...cm];
   }

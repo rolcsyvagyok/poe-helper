@@ -738,7 +738,7 @@ function applyAutoTier() {
     try {
       const moves = await services.autoTierRun();
       if (moves.length) {
-        notify(`Auto-tier moved ${moves.length} item${moves.length === 1 ? '' : 's'} to match current prices. Undo it on the Price review tab.`);
+        notify(`Auto-tier moved ${moves.length} item${moves.length === 1 ? '' : 's'} to match current prices. Undo it on the Loot filter page.`);
         mainWin?.webContents.send('filter:rebuilt');
       }
     } catch (e) { log('auto-tier', e.message); }

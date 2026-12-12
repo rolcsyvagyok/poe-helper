@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.203 - 2026-12-12
+
+* [Loot filter] PoE2: tier items by their poe.ninja price, like FilterBlade. On Currency, Emotions, Catalysts, Omens, Essences and Socketables, "Set category prices" shows a price for each tier in exalted or divines and what would move; Apply moves them.
+* [Loot filter] PoE2: tick Auto-update on a price page to re-tier it every hour. What moved is shown on the Loot filter page, with Undo.
+- Empty price boxes use what each tier's items cost now, so a Divine Orb stays in S.
+- Fragments and uniques can be tiered by price too; they are off until you switch them on.
+
 ## 1.0.202 - 2026-12-12
 
 * [Loot filter] PoE2: rare rank pages only switch rules on or off and change their look. Which bases are in a rank is set in Control Tiering, and every rule that copies a rank (rares and magic items by item tier, normal and magic items) now follows it too.

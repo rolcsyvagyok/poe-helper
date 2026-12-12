@@ -3359,18 +3359,20 @@ async function renderReview(body, { only = null, popup = false } = {}) {
     const open = FB.reviewOpen.has(c.type) || (c.moves.length > 0 && c.moves.length <= 12 && !FB.reviewOpen.has('!' + c.type));
     const allSel = c.moves.length && c.moves.every((m) => FB.reviewSel.has(selKey(c.type, m.base)));
     const look = (tier) => c.tierLooks?.[tier] || {};
-    const tname = (tier) => tierName({ tier });
+    const tname = (tier) => (isP2() && ruleName2(c.type, { tier })) || tierName({ tier });
 
     // FilterBlade-style table: one row per tier, Include, and "Over [ ] c or [ ] div". Saved as "200c" or
     // "1 div"; older values like "0.5 ex" or a bare number (the unit this category used before) still work.
     const units = r.units || { chaos: 1 };
-    const oldUnit = units[c.unit] ? c.unit : 'chaos';
+    // PoE2 prices are in exalted: the small unit there is ex, not c
+    const small = isP2() ? 'exalted' : 'chaos', sm = isP2() ? ' ex' : 'c', smWord = isP2() ? 'exalted' : 'chaos';
+    const oldUnit = units[c.unit] ? c.unit : small;
     const short = (n) => (n >= 100 ? Math.round(n) : n >= 10 ? +n.toFixed(1) : n >= 1 ? +n.toFixed(2) : +n.toPrecision(2));
     /** chaos -> "1.2 div" from a divine up, else "34c" */
     const fmtU = (chaos) => {
       if (chaos == null) return '';
       if (units.divine && chaos >= units.divine * 0.95) return `${short(chaos / units.divine)} div`;
-      return `${short(chaos)}c`;
+      return `${short(chaos)}${sm}`;
     };
     /** what you typed, shown back with its unit */
     const shownRaw = (v) => (v == null || v === '' ? '' : typeof v === 'number' ? (oldUnit === 'chaos' ? `${v}c` : `${v} ${oldUnit === 'divine' ? 'div' : 'ex'}`) : String(v));
@@ -3388,18 +3390,18 @@ async function renderReview(body, { only = null, popup = false } = {}) {
       const raw = shownRaw(c.raw?.[t.tier]);
       const m = PRICE.exec(raw || '');
       const rawNum = m ? Number(m[1].replace(',', '.')) : null;
-      const rawUnit = !m ? null : !m[2] || /^c/i.test(m[2]) ? 'chaos' : /^d/i.test(m[2]) ? 'divine' : 'exalted';
+      const rawUnit = !m ? null : !m[2] ? small : /^c/i.test(m[2]) ? 'chaos' : /^d/i.test(m[2]) ? 'divine' : 'exalted';
       const rawChaos = rawNum == null ? null : rawNum * (units[rawUnit] || 1);
       const box = (unit) => {
         const typed = rawUnit === unit;
-        const conv = rawChaos == null || typed ? null : unit === 'chaos' ? short(rawChaos) : units.divine ? short(rawChaos / units.divine) : null;
-        const sugg = t.suggested == null ? '' : unit === 'chaos' ? String(short(t.suggested)) : units.divine ? String(short(t.suggested / units.divine)) : '';
+        const conv = rawChaos == null || typed ? null : unit === small ? short(rawChaos) : units.divine ? short(rawChaos / units.divine) : null;
+        const sugg = t.suggested == null ? '' : unit === small ? String(short(t.suggested)) : units.divine ? String(short(t.suggested / units.divine)) : '';
         const inp = h('input', {
           type: 'text', inputmode: 'decimal', class: 'rv-th' + (typed ? ' typed' : conv != null ? ' derived' : ''),
           value: typed ? String(rawNum) : conv != null ? String(conv) : '', placeholder: sugg,
           disabled: !t.included || (unit === 'divine' && !units.divine),
-          'aria-label': `${tname(t.tier)}: worth over, in ${unit === 'chaos' ? 'chaos' : 'divines'}`,
-          title: unit === 'chaos' ? 'Price in chaos. Leave both boxes empty to use the suggestion.' : units.divine ? `Price in divines (1 div is ${Math.round(units.divine)}c today).` : 'No Divine Orb price from poe.ninja yet.',
+          'aria-label': `${tname(t.tier)}: worth over, in ${unit === small ? smWord : 'divines'}`,
+          title: unit === small ? `Price in ${smWord}. Leave both boxes empty to use the suggestion.` : units.divine ? `Price in divines (1 div is ${Math.round(units.divine)}${sm} today).` : 'No Divine Orb price from poe.ninja yet.',
           style: { width: '64px' },
         });
         const save = () => {
@@ -3407,7 +3409,7 @@ async function renderReview(body, { only = null, popup = false } = {}) {
           const th = { ...(catCfg().thresholds || {}) };
           if (!v) delete th[t.tier];
           else if (!/^\d+(\.\d+)?$/.test(v)) { inp.classList.add('bad-input'); return toast('Type a number, like 200 or 1.5.', true); }
-          else th[t.tier] = unit === 'chaos' ? `${v}c` : `${v} div`;
+          else th[t.tier] = unit === small ? `${v}${sm}` : `${v} div`;
           inp.classList.remove('bad-input');
           saveCat({ thresholds: th });
         };
@@ -3417,7 +3419,7 @@ async function renderReview(body, { only = null, popup = false } = {}) {
         return inp;
       };
       const thBoxes = h('span', { class: 'row small rv-ths', style: { gap: '5px', flexWrap: 'nowrap' } },
-        h('span', { class: 'muted' }, 'Over'), box('chaos'), h('span', { class: 'muted' }, 'c'), h('span', { class: 'faint' }, 'or'), box('divine'), h('span', { class: 'muted' }, 'div'));
+        h('span', { class: 'muted' }, 'Over'), box(small), h('span', { class: 'muted' }, sm.trim()), h('span', { class: 'faint' }, 'or'), box('divine'), h('span', { class: 'muted' }, 'div'));
       const inc = h('input', { type: 'checkbox', checked: t.included, 'aria-label': `Include ${tname(t.tier)}`, onchange: (e) => saveCat({ include: { ...(catCfg().include || {}), [t.tier]: e.target.checked } }) });
       return h('tr', { class: t.included ? '' : 'rv-excluded' },
         h('td', {}, dropLabel(tname(t.tier), look(t.tier), { scale: 0.6, hidden: t.action === 'Hide' })),
@@ -3433,8 +3435,8 @@ async function renderReview(body, { only = null, popup = false } = {}) {
       h('td', { colspan: 3, class: 'small muted' }, c.rest === 'hide' ? 'Hidden in game (moved to your hidden tier)' : 'Left in whatever tier it is in now')));
     const thresholds = h('div', {},
       h('div', { class: 'row small', style: { marginBottom: '6px' } },
-        h('span', { class: 'muted' }, 'Type each price in chaos or in divines; the box you typed in last counts.'),
-        units.divine ? h('span', { class: 'faint' }, `poe.ninja now: 1 divine = ${Math.round(units.divine)}c${units.exalted ? `, 1 exalted = ${+units.exalted.toFixed(1)}c` : ''}`) : null),
+        h('span', { class: 'muted' }, `Type each price in ${smWord} or in divines; the box you typed in last counts.`),
+        units.divine ? h('span', { class: 'faint' }, `poe.ninja now: 1 divine = ${Math.round(units.divine)}${sm}${units.exalted && !isP2() ? `, 1 exalted = ${+units.exalted.toFixed(1)}c` : ''}`) : null),
       h('table', { class: 'rv-table' }, h('thead', {}, h('tr', {}, h('th', {}, 'Tier'), h('th', {}, 'Include'), h('th', {}, 'Threshold'), h('th', {}), h('th', {}))), h('tbody', {}, tierRows)),
       h('div', { class: 'small faint', style: { marginTop: '6px' } }, 'Each item goes to the highest included tier it is worth. Leave a threshold empty to use the suggested value, halfway between neighbouring tiers.'));
 
