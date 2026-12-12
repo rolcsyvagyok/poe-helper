@@ -17,7 +17,8 @@ const STATS = { result: [
     E('explicit.stat_attr', '#% increased Attribute Requirements'), E('explicit.stat_proj', '# to Level of all Projectile Skills'), E('explicit.stat_leech', 'Leeches #% of Physical Damage as Mana'),
     E('explicit.stat_ms', '#% increased Movement Speed'), E('explicit.stat_es', '#% increased Energy Shield'), E('explicit.stat_fes', '# to maximum Energy Shield (Local)'), E('explicit.stat_fes2', '# to maximum Energy Shield'),
     E('explicit.stat_fire', '#% to Fire Resistance'), E('explicit.stat_light', '#% to Lightning Resistance'), E('explicit.stat_mana', '# to maximum Mana'), E('explicit.stat_int', '# to Intelligence'),
-    E('explicit.stat_spirit1', '# to Spirit'), E('explicit.stat_spirit2', '# to Spirit')] },
+    E('explicit.stat_spirit1', '# to Spirit'), E('explicit.stat_spirit2', '# to Spirit'),
+    E('explicit.stat_manakill_jewel', 'Recover #% of maximum Mana on Kill (Jewel)'), E('explicit.stat_manakill', 'Recover #% of maximum Mana on Kill')] },
   { id: 'desecrated', entries: [E('desecrated.stat_fes', '# to maximum Energy Shield (Local)')] },
   { id: 'rune', entries: [E('rune.stat_phys', '#% increased Physical Damage'), E('rune.stat_aees', '#% increased Armour, Evasion and Energy Shield')] },
   { id: 'crafted', entries: [E('crafted.stat_spirit', '# to Spirit')] },
@@ -149,4 +150,10 @@ test('a magic item searches magic items, with its mods', () => {
   const s = T2.prepareSearch2([], item);
   assert.equal(s.presets.active, 'quick');
   assert.deepEqual(T2.buildQuery2(item, s.mods, s.props).query.filters.type_filters.filters.rarity, { option: 'magic' });
+});
+
+test('poe2: a jewel mod searches the site\'s (Jewel) stat, other items the plain one', () => {
+  const ids = (category) => T2.prepareSearch2(STATS, { category, rarity: 'Rare', mods: { explicit: ['Recover 1% of maximum Mana on Kill'] }, modMeta: {} }).mods.find((m) => /Mana on Kill/.test(m.text)).ids;
+  assert.deepEqual(ids('jewel'), ['explicit.stat_manakill_jewel']);
+  assert.deepEqual(ids('accessory.ring'), ['explicit.stat_manakill']);
 });

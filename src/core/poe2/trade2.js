@@ -150,13 +150,22 @@ const SWAPS = [['reduced', 'increased'], ['less', 'more'], ['increased', 'reduce
 // "Has 2 Charm Slots" and "Has # Charm Slot": both kept without a plural s
 const one = (t) => t.replace(/\b(\w{3,}?)(?:ies)\b/g, '$1y').replace(/\b(\w{3,}?[^s])s\b/g, '$1');
 
+// a stat only for one kind of item: "Recover #% of maximum Mana on Kill (Jewel)" next to the plain one
+const SCOPE = /\s*\((jewel|charm|flask|tablets|weapons|armour)\)\s*$/i;
+const SCOPE_FITS = { jewel: (c) => /^jewel/.test(c), charm: (c) => c === 'flask.charm', flask: (c) => /^flask\.(life|mana)$/.test(c), tablets: (c) => c === 'map.tablet', weapons: (c) => WEAPON.test(c), armour: (c) => ARMOUR.test(c) };
+/** true: the stat is for this kind of item; false: for another kind; null: for any item */
+function scopeFits(text, category) {
+  const m = SCOPE.exec(String(text));
+  return m ? SCOPE_FITS[m[1].toLowerCase()](String(category || '')) : null;
+}
+
 /** stats (the trade site's list) -> { group -> Map(template -> [entries]) } */
 function indexStats(stats) {
   const idx = {};
   for (const g of stats?.result || []) {
     for (const e of g.entries || []) {
       const group = String(e.id).split('.')[0];
-      const plain = norm(String(e.text).replace(/\s*\((local|global)\)\s*$/i, '').replace(/[+]#/g, '#'));
+      const plain = norm(String(e.text).replace(/\s*\((local|global)\)\s*$/i, '').replace(SCOPE, '').replace(/[+]#/g, '#'));
       (idx[group] ||= new Map());
       for (const key of new Set([plain, one(plain)])) {
         const list = idx[group].get(key) || [];
@@ -169,7 +178,7 @@ function indexStats(stats) {
 }
 
 /** The trade stat(s) for a mod line in a group, with its value: { ids, statText, value, negate } or null */
-function matchLine(idx, group, line) {
+function matchLine(idx, group, line, category = '') {
   const map = idx[group] || idx.explicit;
   if (!map) return null;
   const { t, values } = templateOf(line);
@@ -179,6 +188,10 @@ function matchLine(idx, group, line) {
   // a line with no number ("Cannot be Stunned") or a fixed number in the stat ("1 Added Passive Skill…")
   if (!hit) hit = get(norm(line));
   if (!hit) return null;
+  // the stat for this kind of item if the site has one, else the plain one
+  const fit = hit.filter((e) => scopeFits(e.text, category) === true);
+  const any = hit.filter((e) => scopeFits(e.text, category) === null);
+  hit = fit.length ? fit : any.length ? any : hit;
   const value = values.length ? (values.length >= 2 && /adds # to #/.test(t) ? (values[0] + values[1]) / 2 : values[0]) : null;
   return { ids: [...new Set(hit.map((e) => e.id))], statText: hit[0].text, value: value == null ? null : (neg ? -value : value), negate: neg };
 }
@@ -239,7 +252,7 @@ function searchAt(stats, item, tolerance) {
     (item.mods?.[kind] || []).forEach((line, i) => {
       const meta = item.modMeta?.[kind]?.[i] || null;
       // a waystone's and a tablet's mods are its explicit mods; sanctum relics list theirs as "sanctum"
-      const hit = matchLine(idx, group, line) || (item.category === 'sanctum.relic' ? matchLine(idx, 'sanctum', line) : null);
+      const hit = matchLine(idx, group, line, item.category) || (item.category === 'sanctum.relic' ? matchLine(idx, 'sanctum', line) : null);
       if (!hit) { rows.push({ id: null, ids: [], text: line, type: group, group, enabled: false, unmatched: true, meta }); return; }
       rows.push({ id: hit.ids[0], ids: hit.ids, text: line, statText: hit.statText, value: hit.value, display: hit.value, negate: hit.negate, min: minOf(hit.value), max: maxOf(hit.value), type: group, group, enabled: false, meta });
     });
@@ -248,7 +261,7 @@ function searchAt(stats, item, tolerance) {
   for (let i = rows.length - 1; i >= 0; i--) {
     const r = rows[i];
     if (r.group !== 'fractured' || r.unmatched) continue;
-    const hit = matchLine(idx, 'explicit', r.text);
+    const hit = matchLine(idx, 'explicit', r.text, item.category);
     if (hit) rows.splice(i + 1, 0, { ...r, id: hit.ids[0], ids: hit.ids, statText: hit.statText, type: 'explicit', group: 'explicit', fracAny: true });
   }
   // desecrated mods are prefixes and suffixes like the rest: listed with them, marked, searched as desecrated
