@@ -134,3 +134,19 @@ test('poe2 trade: traps are weapons; attribute totals; Crafting base / Quick pri
   // a unique has nothing to choose
   assert.strictEqual(T2.prepareSearch2(S, { ...it, rarity: 'Unique' }).presets, null);
 });
+
+test('a phys weapon shows its most physical DPS: 20% quality and an Iron Rune in each socket', () => {
+  const raw = T2.prepareSearch2([], T2.parseItem2(fx('trap-rare'))).props.dps.values;
+  assert.equal(raw.phys, 259.3);
+  assert.equal(raw.physMax, 361.4);
+  assert.equal(raw.physMaxRunes, 2);
+  // already Q20 with two 18% runes: nothing more to get
+  assert.equal(T2.prepareSearch2([], T2.parseItem2(fx('trap-finished'))).props.dps.values.physMax, undefined);
+});
+
+test('a magic item searches magic items, with its mods', () => {
+  const item = T2.parseItem2(fx('amulet-magic'));
+  const s = T2.prepareSearch2([], item);
+  assert.equal(s.presets.active, 'quick');
+  assert.deepEqual(T2.buildQuery2(item, s.mods, s.props).query.filters.type_filters.filters.rarity, { option: 'magic' });
+});

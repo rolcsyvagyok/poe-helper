@@ -1,0 +1,15 @@
+Item Class: Amulets
+Rarity: Magic
+Indomitable Gold Amulet of Shrapnel
+--------
+Requires: Level 52
+--------
+Item Level: 68
+--------
+{ Implicit Modifier }
+15(12-20)% increased Rarity of Items found
+--------
+{ Prefix Modifier "Indomitable" (Tier: 2) — Energy Shield }
+43(39-44)% increased maximum Energy Shield
+{ Suffix Modifier "of Shrapnel" (Tier: 2) }
++2 to Level of all Trap Skills

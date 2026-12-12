@@ -1,0 +1,27 @@
+Item Class: Traps
+Rarity: Rare
+Vengeance Contraption
+Refined Trap
+--------
+Physical Damage: 118-187 (augmented)
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.70
+--------
+Requires: Level 61, 40 (augmented) Dex, 48 (augmented) Int
+--------
+Item Level: 69
+--------
+{ Implicit Modifier }
++1 to Trap Limit
+--------
+Grants Skill: Shrapnel Trap
+--------
+{ Prefix Modifier "Wicked" (Tier: 6) — Damage, Physical, Attack }
+77(65-84)% increased Physical Damage
+{ Prefix Modifier "Champion's" (Tier: 4) — Damage, Physical, Attack }
+46(45-54)% increased Physical Damage
++102(98-123) to Accuracy Rating
+{ Prefix Modifier "Gleaming" (Tier: 5) — Damage, Physical, Attack }
+Adds 17(13-20) to 25(23-34) Physical Damage
+{ Suffix Modifier "of the Talented" (Tier: 3) }
+25% reduced Attribute Requirements

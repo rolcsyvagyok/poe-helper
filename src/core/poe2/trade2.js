@@ -114,6 +114,30 @@ function weaponDps2(item) {
   return { pdps: r(phys * aps), edps: r(ele * aps), cdps: r(chaos * aps), dps: r((phys + ele + chaos) * aps), aps };
 }
 
+// the most physical DPS the weapon can reach: 20% quality and an Iron Rune (18%) in every socket it can have.
+// PoE2 weapon quality is its own multiplier: (base + flat) × (1 + increased%) × (1 + quality%).
+const IRON_RUNE = 18;
+let baseExtras;
+function maxPhys2(item, pdps) {
+  if (!pdps) return null;
+  const incOf = (lines) => (lines || []).reduce((t, l) => t + (Number(/^(\d+)% increased Physical Damage$/i.exec(String(l).trim())?.[1]) || 0), 0);
+  const m = item.mods || {};
+  const inc = incOf([...(m.explicit || []), ...(m.crafted || []), ...(m.fractured || []), ...(m.desecrated || [])]);
+  const runeNow = incOf(m.rune), q = item.quality || 0;
+  const corrupted = !!item.flags?.corrupted;
+  // sockets: 2 on two-handed weapons, 1 on one-handed, more on a few bases; a corrupted item keeps what it has
+  if (!baseExtras) baseExtras = new Map(require('./bases2.json').bases.map((b) => [b[0], { two: /TwoHandWeapons/.test(b[4] || ''), lines: b[6] || [] }]));
+  const b = baseExtras.get(item.baseType);
+  const lines = (b?.lines || []).join('\n');
+  let sockets = Number(/Has (\d+) Sockets/.exec(lines)?.[1]) || ((b ? b.two : /^(Two Hand|Bows|Crossbows|Quarterstaves|Staves|Traps)/.test(item.itemClass || '')) ? 2 : 1);
+  if (/\+1 to maximum Sockets/.test(lines)) sockets++;
+  sockets = corrupted ? item.runeSockets || 0 : Math.max(sockets, item.runeSockets || 0);
+  const qMax = corrupted ? q : Math.max(q, 20);
+  const now = (1 + (inc + runeNow) / 100) * (1 + q / 100);
+  const best = (1 + (inc + sockets * IRON_RUNE) / 100) * (1 + qMax / 100);
+  return { pdps: Math.round(pdps / now * best * 10) / 10, runes: sockets, quality: qMax };
+}
+
 // ---------- stats ----------
 // a mod line as a template: numbers become "#", the numbers kept ("+42% to Fire Resistance" -> "#% to fire resistance", [42])
 function templateOf(line) {
@@ -194,7 +218,7 @@ function prepareSearch2(stats, item, { tolerance = 0.1 } = {}) {
   if (base.props.quality) base.props.quality.on = false;
   if (base.props.dps) { base.props.dps.on = false; for (const k of Object.values(base.props.dps.kinds)) k.on = false; }
   for (const d of base.props.defence || []) d.on = false;
-  const active = item.rarity === 'Rare' ? 'quick' : 'base';
+  const active = item.rarity === 'Normal' ? 'base' : 'quick';
   const presets = { active, quick: { mods: quick.mods, props: quick.props }, broad: { mods: broad.mods, props: broad.props }, base: { mods: base.mods, props: base.props } };
   return { mods: presets[active].mods, props: presets[active].props, kind: quick.kind, presets };
 }
@@ -310,6 +334,8 @@ function searchAt(stats, item, tolerance) {
       ...(goodEle ? { ele: { on: goodEle && dps.edps > dps.pdps, min: Math.floor(dps.edps * (1 - tolerance)) } } : {}),
       total: { on: false, min: Math.floor(dps.dps * (1 - tolerance)) } } };
     props.dps.on = Object.values(props.dps.kinds).some((k) => k.on);
+    const best = maxPhys2(item, dps.pdps);
+    if (best && best.pdps > dps.pdps + 0.5) Object.assign(props.dps.values, { physMax: best.pdps, physMaxRunes: best.runes, physMaxQ: best.quality });
     // the weapon's own critical hit chance and attack speed (with its mods counted in), not ticked to start
     const pn = (k) => Number(/([\d.]+)/.exec((item.properties || {})[k] || '')?.[1]) || null;
     const crit = pn('Critical Hit Chance');
@@ -346,7 +372,8 @@ function buildQuery2(item, mods, props = {}, { status = 'securable' } = {}) {
   else if (item.baseType) q.type = item.baseType;
   if (item.category) set('type_filters', 'category', { option: item.category });
   if (item.rarity === 'Unique') set('type_filters', 'rarity', { option: 'unique' });
-  else if (['Rare', 'Magic', 'Normal'].includes(item.rarity) && item.category) set('type_filters', 'rarity', { option: 'nonunique' });
+  else if (item.rarity === 'Magic' && item.category) set('type_filters', 'rarity', { option: 'magic' });
+  else if (['Rare', 'Normal'].includes(item.rarity) && item.category) set('type_filters', 'rarity', { option: 'nonunique' });
   const range = (p) => ({ ...(p.min != null ? { min: p.min } : {}), ...(p.max != null ? { max: p.max } : {}) });
   if (props.ilvl?.on) set('type_filters', 'ilvl', range(props.ilvl));
   if (props.quality?.on) set('type_filters', 'quality', range(props.quality));

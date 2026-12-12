@@ -220,7 +220,8 @@ function renderPanel(box, prep, { text, divine, onFit }) {
   if (props.dps?.show && props.dps.kinds) {
     // physical, elemental and total DPS, each its own row (ticked to start only for good damage mods)
     const v = props.dps.values || {};
-    const LABEL = { phys: `Physical DPS ${v.phys}${v.physNow != null && v.physNow !== v.phys ? ' at 20% quality' : ''}`, ele: `Elemental DPS ${v.ele}`, total: `Total DPS ${v.total}` };
+    const maxNote = v.physMax ? ` (max ${v.physMax}: ${v.physMaxQ}% quality${v.physMaxRunes ? `, ${v.physMaxRunes} Iron Rune${v.physMaxRunes > 1 ? 's' : ''}` : ''})` : '';
+    const LABEL = { phys: `Physical DPS ${v.phys}${v.physNow != null && v.physNow !== v.phys ? ' at 20% quality' : ''}${maxNote}`, ele: `Elemental DPS ${v.ele}`, total: `Total DPS ${v.total}` };
     for (const k of ['phys', 'ele', 'total']) {
       const d = props.dps.kinds[k];
       if (!d) continue;

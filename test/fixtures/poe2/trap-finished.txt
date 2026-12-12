@@ -1,0 +1,37 @@
+Item Class: Traps
+Rarity: Rare
+Ghoul Gear
+Lead Trap
+--------
+Quality: +20% (augmented)
+Physical Damage: 210-324 (augmented)
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.50
+--------
+Requires: Level 48, 48 Dex, 48 Int
+--------
+Sockets: S S 
+--------
+Item Level: 51
+--------
+36% increased Physical Damage (rune)
+--------
+{ Implicit Modifier }
+Trap Rearm time is 4 seconds
+Traps have 100% Surpassing Chance to Rearm
+--------
+Grants Skill: Shrapnel Trap
+--------
+{ Prefix Modifier "Wicked" (Tier: 6) — Damage, Physical, Attack }
+74(65-84)% increased Physical Damage
+{ Desecrated Prefix Modifier "Reaver's" (Tier: 6) — Damage, Physical, Attack }
+33(25-34)% increased Physical Damage
++47(47-72) to Accuracy Rating
+{ Crafted Prefix Modifier "Razor-sharp" (Tier: 3) — Damage, Physical, Attack }
+Adds 32(21-32) to 50(36-54) Physical Damage
+{ Suffix Modifier "of the Prodigy" (Tier: 6) — Attribute }
++16(13-16) to Intelligence
+{ Suffix Modifier "of Nourishment" (Tier: 1) — Life, Attack }
+Grants 5 Life per Enemy Hit
+{ Suffix Modifier "of the Parched" (Tier: 4) — Mana, Physical, Attack }
+Leeches 5.78(5-5.9)% of Physical Damage as Mana
