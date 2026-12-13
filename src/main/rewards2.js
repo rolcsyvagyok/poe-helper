@@ -60,10 +60,29 @@ function createRewards2({ services, log = () => {} }) {
     if (table && Date.now() - tableAt < 10 * 60 * 1000) return table;
     const league = await services.poe2.getLeague();
     const lists = await Promise.all(R.REWARD_LISTS.map((t) => services.poe2.ninja2.exchange(league, t).catch((e) => { log('rewards2 prices', t, e.message); return null; })));
-    table = R.priceTable(lists); tableAt = Date.now(); icons = R.currencyIcons(lists);
+    table = R.priceTable(lists); tableAt = Date.now(); for (const [k, v] of gemFound) if (Date.now() - v.at < 60 * 60 * 1000) table.set(k, v.ex); icons = R.currencyIcons(lists);
     divineEx = await services.poe2.ninja2.divineInEx(league).catch(() => null);
     return table;
   }
+  // "Skill Level 20: X", "Skill: X" and "Support: X" rows: the X gem, searched on the trade site one at a time (cached an hour there);
+  // the row shows "?" until its price is in, then the overlay is read again
+  const gemAsked = new Map(); // key -> when asked
+  async function gemPrices(lines) {
+    const t = await prices();
+    let names = null;
+    for (const l of lines) {
+      const g = R.runeGem(l.text);
+      const key = g?.key;
+      if (!g || t.has(key) || Date.now() - (gemAsked.get(key) || 0) < 5 * 60 * 1000) continue;
+      gemAsked.set(key, Date.now());
+      names = names || (await services.poe2.gemNames().catch(() => []));
+      // OCR slips: the trade site's own gem name, closest by letters
+      const type = names.find((n) => R.norm(n) === g.type) || names.find((n) => R.norm(n) === R.closest(g.type, names.map(R.norm), 0.8));
+      if (!type) { log('rewards2 gem not on trade', g.type); continue; }
+      services.poe2.gemPrice(type, g.level).then((ex) => { if (ex != null) { gemFound.set(key, { ex, at: Date.now() }); table?.set(key, ex); setTimeout(tick, 0); } }).catch((e) => log('rewards2 gem', type, e.message));
+    }
+  }
+  const gemFound = new Map();
   let rumours = null;
   async function rumourList() {
     if (rumours) return rumours;
@@ -156,6 +175,7 @@ function createRewards2({ services, log = () => {} }) {
         const p = c[k] && found[k] ? await readPanel(k) : null;
         if (!p) continue;
         display = display || screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: p.area.x, y: p.area.y }));
+        if (k === 'prices') await gemPrices(p.lines);
         const rows = k === 'prices' ? R.priceRows(p.lines, await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex') : R.rumourRows(p.lines, await rumourList());
         blocks.push({ kind: k, rows: place(p.area, display, rows, p.left, p.lines) });
       }

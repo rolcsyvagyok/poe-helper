@@ -35,17 +35,28 @@ function parseRow(text) {
   return { name: s, qty: qty || 1 };
 }
 
-/** An uncut gem's price name: "Uncut Skill Gem (Level 20)" or the rune panel's "Skill Level 20: Skyfall".
+/** An uncut gem's price name ("Uncut Skill Gem (Level 20)"), or the rune panel's "Skill Level 20: Skyfall", a
+    level 20 Skyfall gem: "skyfall level 20" (priced from the trade site, see runeGem).
     null: not a gem. '': a gem whose level can't be read (a wrong level can be worth several times more). */
 function gemKey(name) {
+  const rune = runeGem(name);
+  if (rune) return rune.key;
   if (/\bgem\b/.test(name)) {
     const type = name.match(/\b(skill|spirit|support)\b/);
     if (!type) return null;
     const lvl = name.match(/\blevel (\d{1,2})\b/);
     return lvl ? `uncut ${type[1]} gem level ${lvl[1]}` : '';
   }
-  const rune = name.match(/\bskill level (\d{1,2})\b/);
-  return rune ? `uncut skill gem level ${rune[1]}` : null;
+  return null;
+}
+/** A gem the rune panel names: "Skill Level 20: Frostflame Nova" -> { type: 'frostflame nova', level: 20, key },
+    "Support: Concussive Runes" and "Skill: Repulsion" -> level null (searched at any level). Else null. */
+function runeGem(text) {
+  const n = norm(text);
+  const m = n.match(/\bskill level (\d{1,2}) (.{3,})$/) || n.match(/^(?:skill|support)()? (.{3,})$/);
+  if (!m) return null;
+  const level = m[1] ? +m[1] : null;
+  return { type: m[2], level, key: level ? `${m[2]} level ${level}` : `${m[2]} gem` };
 }
 
 function levenshtein(a, b) {
@@ -113,7 +124,8 @@ function rowPitch(rows) {
   // the typical gap, not the smallest: rows can be two lines tall, and other text on the screen (a stream
   // overlay) can sit between two rows
   const gaps = ys.slice(1).map((y, i) => y - ys[i]).filter((g) => g >= h).sort((a, b) => a - b);
-  return gaps.length ? gaps[Math.floor((gaps.length - 1) / 2)] : h * 1.8;
+  // a list of only two-line rows (runes above the reward) is about 5 text lines apart: labels stay one row's size
+  return gaps.length ? Math.min(gaps[Math.floor((gaps.length - 1) / 2)], h * 3) : h * 1.8;
 }
 
 /** The Exalted, Divine and Chaos Orb pictures from poe.ninja's currency list: { ex, div, chaos } (urls, or missing). */
@@ -207,4 +219,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, findList, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows };
+module.exports = { REWARD_LISTS, TITLES, findList, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows };

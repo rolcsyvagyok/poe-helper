@@ -126,6 +126,27 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     return { tag, total: res.total ?? Object.keys(res.result || {}).length, url: ggg2.exchangeUrl(league, res.id), currencies: ['exalted', 'divine'], ...rows };
   }
 
+  // ---------- Expedition price check: a skill gem at one level, from the trade site (poe.ninja has no PoE2 gem list) ----------
+  let gemNamesCache = null;
+  async function gemNames() {
+    if (!gemNamesCache) gemNamesCache = ((await ggg2.tradeItems())?.result || []).filter((g) => g.id === 'gem').flatMap((g) => (g.entries || []).map((e) => e.type)).filter(Boolean);
+    return gemNamesCache;
+  }
+  /** The median of the 10 cheapest listings in exalted (level null: any level), or null when none; kept an hour. Background searches:
+      they wait their turn in the rate limit instead of failing. */
+  async function gemPrice(type, level) {
+    const league = await getLeague();
+    const key = `gem2_${league}_${type}_${level}`;
+    if (cache.isFresh(key, 60 * 60 * 1000)) return cache.get(key).data;
+    // only exalted or divine prices: the cheapest are often in Orbs of Chance, which can't be turned into exalted
+    const q = { query: { type, status: { option: settings.get('tradeStatus') || 'securable' },
+      filters: { ...(level ? { misc_filters: { filters: { gem_level: { min: level, max: level } } } } : {}), trade_filters: { filters: { price: { option: 'exalted_divine' } } } } }, sort: { price: 'asc' } };
+    const res = await ggg2.tradeSearch(league, q);
+    const ex = res.result?.length ? T2.summarizeListings2(await ggg2.tradeFetch(res.id, res.result.slice(0, 10)), await rates(league)).median : null;
+    cache.set(key, ex);
+    return ex;
+  }
+
   // ---------- the Loot filter page: a category's poe.ninja prices (in exalted) ----------
   async function tierPriceData(type) {
     const { listsForType2 } = require('../core/poe2/ninja2');
@@ -155,7 +176,7 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     return Object.fromEntries(Object.entries(m).filter(([, u]) => /^https:\/\/web\.poecdn\.com\//.test(u || '')));
   }
 
-  return { art, tierPriceData, priceText, tradePrepare, tradeSiteUrl, tradeSearch, tradeBulk, getLeague, leagues, ninja2 };
+  return { art, tierPriceData, priceText, tradePrepare, tradeSiteUrl, tradeSearch, tradeBulk, getLeague, leagues, ninja2, gemNames, gemPrice };
 }
 
 const round = (x) => (x == null ? null : x >= 10 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100);

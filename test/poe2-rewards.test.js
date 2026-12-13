@@ -28,7 +28,15 @@ test('rows: stack counts in front, behind and in brackets', () => {
 
 test('gems: by type and level, never a guessed level', () => {
   assert.strictEqual(R.gemKey('uncut spirit gem level 15'), 'uncut spirit gem level 15');
-  assert.strictEqual(R.gemKey('skill level 20 skyfall'), 'uncut skill gem level 20');
+  assert.strictEqual(R.gemKey('skill level 20 skyfall'), 'skyfall level 20', 'the rune panel names the gem itself');
+  assert.deepStrictEqual(R.runeGem('Skill Level 20: Fragments Of The Past'), { type: 'fragments of the past', level: 20, key: 'fragments of the past level 20' });
+  assert.strictEqual(R.runeGem('Uncut Skill Gem (Level 20)'), null);
+  assert.deepStrictEqual(R.runeGem('Support: Concussive Runes'), { type: 'concussive runes', level: null, key: 'concussive runes gem' });
+  assert.strictEqual(R.runeGem('Skill: Repulsion').key, 'repulsion gem');
+  const t = new Map([['uncut skill gem level 20', 79]]);
+  assert.deepStrictEqual(R.priceRows([{ text: 'Skill Level 20: Repulsion', y: 0 }], t, 200).map((r) => r.label), ['?'], 'not priced as an uncut gem');
+  t.set('repulsion level 20', 12);
+  assert.deepStrictEqual(R.priceRows([{ text: 'Skill Level 20: Repulsion', y: 0 }], t, 200).map((r) => r.label), ['12 ex']);
   assert.strictEqual(R.gemKey('uncut skill gem levei'), '');
   assert.strictEqual(R.gemKey('chaos orb'), null);
 });
@@ -129,6 +137,8 @@ test('row height: the typical gap, with two-line rows, unpriced rows and stream 
   const names = [272, 381, 489, 547, 610, 673, 736, 799, 862].map((y) => ({ y, h: 22 }));
   const overlay = [{ y: 531, h: 12 }, { y: 579, h: 12 }]; // "… LIVE" text from a stream overlay
   assert.strictEqual(R.rowPitch([...names, ...overlay]), 63);
+  // only two-line rows (1x Vorana's Saga, 3x Greater Exalted Orb): not twice as big
+  assert.strictEqual(R.rowPitch([{ y: 180, h: 22 }, { y: 288, h: 22 }]), 66);
 });
 
 test('find a panel: the title split by OCR, its first word alone (real read with a stream overlay under the panel)', () => {

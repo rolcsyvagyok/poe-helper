@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.212 - 2026-12-13
+
+* [Settings] PoE2 Expedition price check: Runeshape skill and support gem rewards ("Skill Level 20: …", "Skill: …", "Support: …") are priced from the trade site as that gem, not as an uncut gem.
+- Runeshape labels stay one row tall when every row is two lines.
+
 ## 1.0.211 - 2026-12-13
 
 * [Settings] PoE2 Expedition price check: Runeshape Combinations prices show again when other text (a stream overlay, chat) sits under the panel.
