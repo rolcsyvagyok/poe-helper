@@ -104,3 +104,13 @@ test('find a panel: the list under its title, not the rest of the screen', () =>
   assert.strictEqual(R.findList(lines, R.TITLES.rumours), null);
   assert.ok(R.findList([{ text: 'ISLAND RUMOURS', x: 100, y: 50, w: 150, h: 20 }, { text: 'Fallen Stars', x: 110, y: 90, w: 120, h: 18 }], R.TITLES.rumours));
 });
+
+test('rumours: the in-game wording and handwriting as Windows OCR reads it', () => {
+  const list = ['Fallen Stars', 'Something Fishy', 'Last To Fall', 'Origin of the Fall', 'Reflective Waters', 'Nothing to drink'].map((rumor, i) => ({ rumor, mapType: `Map ${i}`, mods: '', rating: 'B' }));
+  // real OCR of the Uncharted Waters panel
+  const lines = [
+    { text: 'UNCHARTED WATERS', y: 32 }, { text: 'USE A LOGBOOK TO CHART THE AREA', y: 96 }, { text: 'ISLAND RUMOURS', y: 144 },
+    { text: 'SoľRdtviw\' fishlô...', y: 192 }, { text: 'The last to falt...', y: 244 }, { text: 'Sohłedtviw\' fłshlô...', y: 300 }, { text: 'CONSUMES:', y: 362 }, { text: 'Makoru\'s Logbook', y: 409 },
+  ];
+  assert.deepStrictEqual(R.rumourRows(lines, list).map((r) => [r.y, r.label]), [[192, 'B · Map 1'], [244, 'B · Map 2'], [300, 'B · Map 1']]);
+});

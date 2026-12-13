@@ -123,7 +123,7 @@ function currencyIcons(lists) {
 
 // ---------- finding a panel by itself ----------
 // the titles above the lists, as OCR reads them (normalized)
-const TITLES = { prices: ['runeshape combinations'], rumours: ['island rumours', 'island rumors'] };
+const TITLES = { prices: ['runeshape combinations'], rumours: ['island rumours', 'island rumors', 'uncharted waters'] };
 /** In OCR lines of the whole game window, a panel's title and the list under it -> the list's box
     { x, y, w, h } (same pixels as the lines), or null. The list is the lines below the title, centred under it
     (rows reach about a title's width either side), until a gap far bigger than a row. */
@@ -187,16 +187,35 @@ function parseRumourCsv(csv) {
   }
   return out;
 }
+// the panel's own text, never a rumour ("Uncharted Waters" would half-match "Reflective Waters")
+const RUMOUR_PANEL = ['uncharted waters', 'island rumours', 'island rumors', 'use a logbook to chart the area', 'consumes'];
+// accents off: the handwriting font reads as "fishlô" or "fłshlô"
+const fold = (s) => norm(String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l').replace(/ı/g, 'i').replace(/đ/g, 'd').replace(/ø/g, 'o'));
+const words = (s) => fold(s).split(' ').filter((w) => w.length >= 3);
+const wsim = (a, b) => 1 - levenshtein(a, b) / Math.max(a.length, b.length);
+/** The rumour a panel line is. The game words it differently from the sheet ("Somethin' fishy..." for
+    "Something Fishy", "The last to fall..." for "Last To Fall") and its handwriting reads badly, so it is matched
+    word by word: the rumour with the most of its words read (at least half), if no other ties it. */
+function rumourFor(text, rumours) {
+  const got = words(text);
+  if (!got.length) return null;
+  let best = null; let top = 0; let second = 0;
+  for (const r of rumours) {
+    const want = words(r.rumor);
+    if (!want.length) continue;
+    const hit = want.filter((w) => got.some((g) => wsim(w, g) >= (w.length >= 5 ? 0.5 : 0.65))).length / want.length;
+    if (hit > top) { second = top; top = hit; best = r; } else if (hit > second) second = hit;
+  }
+  return top >= 0.5 && top > second ? best : null;
+}
 /** OCR lines of the rumour panel -> rows { y, h, x, w, label, best } for the lines that are a known rumour. */
 function rumourRows(lines, rumours) {
-  const byName = new Map(rumours.map((r) => [norm(r.rumor), r]));
   const rows = [];
   for (const l of lines || []) {
-    const n = norm(l.text);
-    if (n.length < 4) continue;
-    const k = byName.has(n) ? n : closest(n, byName.keys(), 0.8);
-    if (!k) continue;
-    const r = byName.get(k);
+    const n = fold(l.text);
+    if (n.length < 4 || n.includes('logbook') || closest(n, RUMOUR_PANEL, 0.75)) continue;
+    const r = rumourFor(l.text, rumours);
+    if (!r) continue;
     rows.push({ y: l.y, h: l.h, x: l.x, w: l.w, label: `${r.rating} · ${r.mapType}${r.mods ? ` · ${r.mods}` : ''}`, best: /^S/.test(r.rating) });
   }
   return rows;
