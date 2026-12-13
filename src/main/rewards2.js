@@ -127,7 +127,12 @@ function createRewards2({ services, log = () => {} }) {
       if (f) { found[k] = { x: rect.x + f.x, y: rect.y + f.y, w: f.w, h: f.h }; misses[k] = 0; }
     }
   }
-  const seen = (k, rows) => { if (!found[k] || conf().areas?.[k]) return; misses[k] = rows.length ? 0 : (misses[k] || 0) + 1; if (misses[k] >= 3) found[k] = null; };
+  // the rumour panel opens wherever you click on the Atlas: when it isn't where it was, look again at once
+  const seen = (k, rows) => {
+    if (!found[k] || (k !== 'rumours' && conf().areas?.[k])) return;
+    misses[k] = rows.length ? 0 : (misses[k] || 0) + 1;
+    if (misses[k] >= (k === 'rumours' ? 1 : 3)) { found[k] = null; lastSearch = 0; }
+  };
   async function tick() {
     if (busy) return;
     busy = true;
@@ -135,7 +140,8 @@ function createRewards2({ services, log = () => {} }) {
       if (!on()) { stop(); return; }
       if (foreground.poeInFront() === false) { send({ blocks: [] }); return; }
       const c = conf();
-      const areaOf = (k) => c.areas?.[k] || found[k] || null;
+      // the rumour panel moves, so it is never a marked area
+      const areaOf = (k) => (k === 'rumours' ? null : c.areas?.[k]) || found[k] || null;
       await search(['prices', 'rumours'].filter((k) => c[k] && !areaOf(k)));
       const first = areaOf('prices') || areaOf('rumours') || c.areas?.chime;
       if (!first) { send({ blocks: [] }); return; }

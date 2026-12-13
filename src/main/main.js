@@ -2068,7 +2068,7 @@ function registerIpc() {
     return { file, files: files.map((f) => f.name) };
   });
   handle('rewards2:set', (patch) => rewards2.set(patch));
-  handle('rewards2:pick', (kind) => (['prices', 'chime', 'rumours'].includes(kind) ? rewards2.pick(kind) : null));
+  handle('rewards2:pick', (kind) => (['prices', 'chime'].includes(kind) ? rewards2.pick(kind) : null));
   handle('rewards2:picked', (r) => rewards2.picked(r && { x: +r.x || 0, y: +r.y || 0, width: +r.width || 0, height: +r.height || 0 }));
   handle('lab:get', (a) => services.labLayout(a || {}));
   handle('lab:show', (diff) => { toggleLab(services.LAB_DIFFS.some((d) => d.id === diff) ? diff : services.settings.get('labLast') || 'uber'); return true; });
