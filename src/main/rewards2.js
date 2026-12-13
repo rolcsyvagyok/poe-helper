@@ -102,9 +102,10 @@ function createRewards2({ services, log = () => {} }) {
   }
   // a row's place on the overlay: next to the area's right edge, at the row's height, as tall as a row
   // (physical px -> the window's DIP). The best row also gets a frame round it in the list.
-  function place(area, display, rows, left = area.x) {
+  // lines: every line read in the list (priced or not), for the height of a row
+  function place(area, display, rows, left = area.x, lines = rows) {
     const k = display.scaleFactor || 1;
-    const size = R.rowPitch(rows) / k;
+    const size = R.rowPitch(lines) / k;
     const dip = (x, y) => { const p = screen.screenToDipPoint({ x, y }); return { x: p.x - display.bounds.x, y: p.y - display.bounds.y }; };
     return rows.map((r) => {
       const p = dip(area.x + area.w + 6, area.y + r.y + (r.h || 0) / 2);
@@ -156,7 +157,7 @@ function createRewards2({ services, log = () => {} }) {
         if (!p) continue;
         display = display || screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: p.area.x, y: p.area.y }));
         const rows = k === 'prices' ? R.priceRows(p.lines, await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex') : R.rumourRows(p.lines, await rumourList());
-        blocks.push({ kind: k, rows: place(p.area, display, rows, p.left) });
+        blocks.push({ kind: k, rows: place(p.area, display, rows, p.left, p.lines) });
       }
       send({ blocks, display });
     } catch (e) { log('rewards2', e.message); } finally {

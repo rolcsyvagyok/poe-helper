@@ -110,8 +110,10 @@ function priceRows(lines, table, divineEx, unit = 'ex') {
 function rowPitch(rows) {
   const ys = rows.map((r) => r.y).sort((a, b) => a - b);
   const h = Math.max(...rows.map((r) => r.h || 0), 0) || 16;
-  const gaps = ys.slice(1).map((y, i) => y - ys[i]).filter((g) => g >= h);
-  return gaps.length ? Math.min(...gaps) : h * 1.8;
+  // the typical gap, not the smallest: rows can be two lines tall, and other text on the screen (a stream
+  // overlay) can sit between two rows
+  const gaps = ys.slice(1).map((y, i) => y - ys[i]).filter((g) => g >= h).sort((a, b) => a - b);
+  return gaps.length ? gaps[Math.floor((gaps.length - 1) / 2)] : h * 1.8;
 }
 
 /** The Exalted, Divine and Chaos Orb pictures from poe.ninja's currency list: { ex, div, chaos } (urls, or missing). */

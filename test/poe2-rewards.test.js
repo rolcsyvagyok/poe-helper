@@ -123,3 +123,10 @@ test('find a panel: the title is checked on each read, so ground labels are neve
   assert.strictEqual(R.findList(ground, R.TITLES.prices), null);
   assert.strictEqual(R.findList(ground, R.TITLES.rumours), null);
 });
+
+test('row height: the typical gap, with two-line rows, unpriced rows and stream overlay text in the list', () => {
+  // the Runeshape list from a screenshot: 3x Orb of Chance, Very Rare Unique item, 2x…, Rare Unique Item, 1x…, Unique Helmet…
+  const names = [272, 381, 489, 547, 610, 673, 736, 799, 862].map((y) => ({ y, h: 22 }));
+  const overlay = [{ y: 531, h: 12 }, { y: 579, h: 12 }]; // "… LIVE" text from a stream overlay
+  assert.strictEqual(R.rowPitch([...names, ...overlay]), 63);
+});
