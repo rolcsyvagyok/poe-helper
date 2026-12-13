@@ -1,7 +1,7 @@
 'use strict';
-// PoE2 reward overlay: a label next to each row the main process read off the screen, as tall as the row, with
-// the Exalted / Divine Orb picture for "ex" / "div". The best row is filled and framed in the list. Click-through.
-// The price part of every label has the same width, so the first currency pictures sit in one column; "(… each)" sticks out.
+// PoE2 reward overlay: a price column against the panel's right edge, one label per row the main process read off the
+// screen, with the Exalted / Divine Orb picture for "ex" / "div". Rows worth little are faded, rows worth a lot are
+// orange, the single best row is filled orange with a line under its reward. Click-through.
 const box = document.getElementById('rw');
 function label(text, icons, size) {
   const out = [];
@@ -10,42 +10,52 @@ function label(text, icons, size) {
     if (['ex', 'div', 'chaos'].includes(unit) && icons?.[unit]) {
       const img = document.createElement('img');
       img.src = icons[unit]; img.alt = unit; img.className = 'rw-cur';
-      img.style.width = img.style.height = `${Math.round(size * 1.05)}px`;
+      img.style.width = img.style.height = `${Math.round(size * 1.1)}px`;
       out.push(img);
     } else if (part) out.push(document.createTextNode(part));
   }
   return out;
 }
+const span = (cls, ...kids) => { const s = document.createElement('span'); s.className = cls; s.append(...kids); return s; };
 window.poe.on('rewards2:show', ({ blocks, icons }) => {
   const nodes = [];
   for (const b of blocks) {
     for (const r of b.rows) {
-      const fs = Math.max(12, Math.round((r.size || 22) * 0.5));
+      const size = r.size || 22;
+      const fs = Math.max(12, Math.round(size * 0.4));
       const d = document.createElement('div');
-      d.className = `rw-label rw-${b.kind}${r.best ? ' rw-best' : ''}${r.unsure ? ' rw-unsure' : ''}`;
-      Object.assign(d.style, { left: `${r.left}px`, top: `${r.top}px`, height: `${Math.round((r.size || 22) * 0.82)}px`, fontSize: `${fs}px` });
+      d.className = ['rw-label', `rw-${b.kind}`, r.best && 'rw-best', r.tier && `rw-${r.tier}`, r.unsure && 'rw-unsure', r.waiting && 'rw-waiting'].filter(Boolean).join(' ');
+      Object.assign(d.style, { left: `${r.left}px`, top: `${r.top}px`, minHeight: `${Math.round(size * 0.62)}px`, fontSize: `${fs}px` });
+      // "31 ex (10 ex each)": the total, and the price of one small under it
       const cut = r.label.indexOf(' (');
-      const main = document.createElement('span');
-      main.className = 'rw-main';
-      main.append(...(r.best ? [document.createTextNode('★ ')] : []), ...label(cut < 0 ? r.label : r.label.slice(0, cut), icons, fs));
-      d.append(main, ...(cut < 0 ? [] : label(r.label.slice(cut), icons, fs)));
+      const mark = '';
+      // a gem priced from the trade site: a small "trade" in front of the price, on the same line
+      const src = r.trade && !r.unsure && !r.waiting ? [span('rw-src', 'trade')] : [];
+      // a rumour: its grade as a badge, then the map and its mods
+      if (b.kind === 'rumours') {
+        d.append(span('rw-main', ...(r.grade ? [span('rw-grade', r.grade)] : []), span('rw-rest', r.rest)));
+        if (r.note) d.append(span('rw-note', r.note));
+      } else d.append(span('rw-main', ...src, ...(mark ? [span('rw-mark', mark)] : []), ...label(cut < 0 ? r.label : r.label.slice(0, cut), icons, fs)));
+      if (cut >= 0 && b.kind !== 'rumours') d.append(span('rw-each', ...label(r.label.slice(cut + 2).replace(/\)$/, ''), icons, Math.round(fs * 0.7))));
       d.dataset.block = b.kind; d.dataset.leftEdge = r.leftEdge ?? '';
       nodes.push(d);
       if (r.frame) {
         const f = document.createElement('div');
         f.className = 'rw-frame';
-        Object.assign(f.style, { left: `${r.frame.left}px`, top: `${r.top}px`, width: `${r.frame.width}px`, height: `${Math.round((r.size || 22) * 0.92)}px` });
+        Object.assign(f.style, { left: `${r.frame.left}px`, top: `${r.frame.top}px`, width: `${r.frame.width}px` });
         nodes.push(f);
       }
     }
   }
   box.replaceChildren(...nodes);
-  const mains = [...box.querySelectorAll('[data-block=prices] .rw-main')];
-  const wide = Math.max(0, ...mains.map((m) => m.getBoundingClientRect().width));
-  for (const m of mains) m.style.minWidth = `${Math.ceil(wide)}px`;
-  // a list near the right edge of the screen: all its labels go on the left of the panel instead
+  // one column: every price label in a list as wide as the widest, numbers right-aligned
   for (const kind of new Set(blocks.map((b) => b.kind))) {
     const ls = [...box.querySelectorAll(`.rw-label[data-block=${kind}]`)];
+    if (kind === 'prices') {
+      const wide = Math.max(0, ...ls.map((d) => d.getBoundingClientRect().width));
+      for (const d of ls) d.style.width = `${Math.ceil(wide)}px`;
+    }
+    // a list near the right edge of the screen: all its labels go on the left of the panel instead
     if (!ls.some((d) => d.getBoundingClientRect().right > window.innerWidth - 4)) continue;
     for (const d of ls) if (d.dataset.leftEdge !== '') d.style.left = `${Math.max(4, Number(d.dataset.leftEdge) - d.offsetWidth)}px`;
   }

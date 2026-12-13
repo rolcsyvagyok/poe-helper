@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.213 - 2026-12-13
+
+* [Settings] PoE2 Expedition price check has a new look: one price column next to the panel, cheap rows faded, rows worth 20 ex or more in orange, and the best row filled.
+* [Settings] Island Rumours now show each rumour's rewards, map and a short note (from the Mobalytics Grand Expeditions guide), including Crazed Chieftain.
+- Skill and support gem prices from the trade site no longer hold up your own price checks; rows still searching show "…".
+- Something Fishy now shows Amulets, and Warm but Risky shows Grazed Prairy.
+
 ## 1.0.212 - 2026-12-13
 
 * [Settings] PoE2 Expedition price check: Runeshape skill and support gem rewards ("Skill Level 20: …", "Skill: …", "Support: …") are priced from the trade site as that gem, not as an uncut gem.

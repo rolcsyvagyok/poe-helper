@@ -1695,7 +1695,7 @@ async function renderSettingsNow() {
         p2 ? section('Expedition price check', 'Reads parts of the game screen (Windows OCR, about once a second while the game is in front) and shows what is there next to it. The Runeshape Combinations and Island Rumours lists are found by their titles.',
           h('div', { class: 'panel stack' }, [
             ['prices', 'Prices next to the Runeshape Combinations list, from poe.ninja'],
-            ['rumours', 'Island Rumour ratings next to the rumour list, wherever it opens on the Atlas, from the community sheet'],
+            ['rumours', 'Island Rumour ratings next to the rumour list, wherever it opens on the Atlas: the grade from the community sheet, with rewards and notes from the Mobalytics guide'],
           ].map(([k, label]) => h('div', { class: 'row', style: { flexWrap: 'nowrap' } },
             h('span', { style: { flex: 1 } }, toggle(st.rewards2?.[k] !== false, async (v) => {
               await call('rewards2:set', { [k]: v }); renderSettings();

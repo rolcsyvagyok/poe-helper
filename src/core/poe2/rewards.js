@@ -93,6 +93,8 @@ const OWN = { 'exalted orb': 'ex', 'chaos orb': 'chaos', 'divine orb': 'div' };
 /** OCR lines ({ text, x, y, w, h }) -> priced rows { y, h, x, w, name, label, ex, best }. Lines that aren't an
     item are left out; a gem whose level can't be read shows "?". unit: 'ex' or 'chaos' (worked out from the
     Chaos Orb's price in the table). */
+// row tiers by worth in exalted: faded below LOW_EX, marked from HIGH_EX
+const LOW_EX = 1; const HIGH_EX = 20;
 function priceRows(lines, table, divineEx, unit = 'ex') {
   const chaosEx = table.get('chaos orb') || null;
   const show = (ex) => fmt(ex, divineEx, unit, chaosEx);
@@ -104,15 +106,17 @@ function priceRows(lines, table, divineEx, unit = 'ex') {
     const gem = gemKey(name) !== null && /level\s*\d{1,2}[^\d\s)\]:]/i.test(l.text) ? '' : gemKey(name);
     let key = gem || (table.has(name) ? name : null);
     if (gem === null && !key) key = closest(name, table.keys());
-    const row = { y: l.y, h: l.h, x: l.x, w: l.w, name: key || name, qty, ex: null, label: '?' };
+    const row = { y: l.y, h: l.h, x: l.x, w: l.w, name: key || name, qty, ex: null, label: '?', trade: !!runeGem(name) };
     if (gem === '' || (key && !table.has(key))) { if (gem !== null) rows.push(row); continue; }
     if (!key) continue;
     row.ex = table.get(key) * qty;
     row.label = OWN[key] ? `${qty} ${OWN[key]}` : qty > 1 ? `${show(row.ex)} (${show(row.ex / qty)} each)` : show(row.ex);
+    row.tier = row.ex < LOW_EX ? 'low' : row.ex >= HIGH_EX ? 'high' : '';
     rows.push(row);
   }
-  const priced = rows.filter((r) => r.ex != null);
-  if (priced.length > 1) priced.reduce((a, b) => (b.ex > a.ex ? b : a)).best = true;
+  // the best row only when it is worth more than every other (a panel of six 1 ex gems has none)
+  const priced = rows.filter((r) => r.ex != null).sort((a, b) => b.ex - a.ex);
+  if (priced.length > 1 && priced[0].ex > priced[1].ex) priced[0].best = true;
   return rows;
 }
 
@@ -124,8 +128,9 @@ function rowPitch(rows) {
   // the typical gap, not the smallest: rows can be two lines tall, and other text on the screen (a stream
   // overlay) can sit between two rows
   const gaps = ys.slice(1).map((y, i) => y - ys[i]).filter((g) => g >= h).sort((a, b) => a - b);
-  // a list of only two-line rows (runes above the reward) is about 5 text lines apart: labels stay one row's size
-  return gaps.length ? Math.min(gaps[Math.floor((gaps.length - 1) / 2)], h * 3) : h * 1.8;
+  // two-line rows (runes above the reward) are about 5 text lines apart: labels stay the size of a one-line row,
+  // which is about 2.6 text lines, so a panel mixing both doesn't overlap them
+  return gaps.length ? Math.min(gaps[Math.floor((gaps.length - 1) / 2)], h * 2.6) : h * 1.8;
 }
 
 /** The Exalted, Divine and Chaos Orb pictures from poe.ninja's currency list: { ex, div, chaos } (urls, or missing). */
@@ -198,13 +203,50 @@ function rumourFor(text, rumours) {
   const got = words(text);
   if (!got.length) return null;
   let best = null; let top = 0; let second = 0;
+  const score = (name) => { const want = words(name); return want.length ? want.filter((w) => got.some((g) => wsim(w, g) >= (w.length >= 5 ? 0.5 : 0.65))).length / want.length : 0; };
   for (const r of rumours) {
-    const want = words(r.rumor);
-    if (!want.length) continue;
-    const hit = want.filter((w) => got.some((g) => wsim(w, g) >= (w.length >= 5 ? 0.5 : 0.65))).length / want.length;
+    // alt: the guide's wording of the same rumour
+    const hit = Math.max(score(r.rumor), r.alt ? score(r.alt) : 0);
     if (hit > top) { second = top; top = hit; best = r; } else if (hit > second) second = hit;
   }
   return top >= 0.5 && top > second ? best : null;
+}
+// what each rumour leads to, after the Mobalytics Grand Expeditions guide (December 2026): [rumour, map, rewards,
+// a short note]. The grades stay the community sheet's; the guide has none.
+const RUMOUR_GUIDE = [
+  ['Fallen Stars', 'Moor of the Fallen Skies', 'Runestones', 'Remnants get 5+ rune slots'],
+  ['All that Glitters', 'Castaway', 'Gold', 'Unique map with lots of gold'],
+  ['Reflective Waters', 'Lake of Kalandra', 'Ring bases', 'Special ring base at the end'],
+  ['Almost Paradise', 'Untainted Paradise', 'Experience', 'More XP, but no item drops'],
+  ['A Good Fellow', 'Moment of Zen', 'Unique', 'The Nameless Seer gives a random unique'],
+  ['Endless Cliffs', 'Craggy Peninsula', 'Rarity, Rogue Exiles', ''],
+  ['Sulphite!', 'Scorched Cay', 'Increased rarity', ''],
+  ['Cold as Ice', 'Frigid Bluffs', 'Old Expedition', 'Encounters like logbooks before 0.5'],
+  ['Unknown Ruins', 'Exhumed Ruins', 'Logbook reveal', 'Tag the 3 leylines (X) for a free logbook reveal'],
+  ['Warm but Risky', 'Grazed Prairy', 'Experience, Beyond, Hoards', ''],
+  ['Something Fishy', 'Bleached Shoals', 'Amulets', 'Clams: Pearlescent Amulets, +8–10% all elemental res'],
+  ['Nothing to Drink', 'Stagnant Basin', '', ''],
+  ["It's Dry at Least", 'Sloughed Gully', 'Monster effectiveness', ''],
+  ['Bleak and Awful', 'Barren Atoll', 'Strongboxes', 'Extra strongboxes'],
+  ['Crazed Chieftain', 'Jade Isles', 'Lineage gem', "Chance at Rakiata's Flow"],
+  ['Stardrinker', 'Secluded Temple', 'Uhtred', 'Boss; chance at the Drained Mana Rune'],
+  ['Origin of the Fall', 'Obscure Island', 'Olroth', "Boss; drops the Triskelion, maybe Olroth's Resolve"],
+  ['The Last to Fall', 'Mournful Cliffside', 'Vorana', 'Boss'],
+  ['End of the Circle', 'Sprawling Jungle', 'Medved', 'Boss'],
+];
+/** The sheet's rumours with the guide's map, rewards and note; a rumour only the guide knows is added without a grade. */
+function withGuide(sheet) {
+  const out = (sheet || []).map((r) => ({ ...r }));
+  const known = out.slice();
+  for (const [rumor, mapType, mods, note] of RUMOUR_GUIDE) {
+    // the sheet's rumour whose main words are all in the guide's name ("It's Warm" in "Warm but Risky"); short words
+    // like "its" don't count, or "It's Dry at Least" would be "It's Warm"
+    const main = (n) => words(n).filter((w) => w.length >= 4);
+    const r = known.find((k) => main(k.rumor).length && main(k.rumor).every((w) => words(rumor).includes(w)));
+    if (r) Object.assign(r, { mapType, mods: mods || r.mods, note, ...(fold(rumor) !== fold(r.rumor) ? { alt: rumor } : {}) });
+    else out.push({ rumor, mapType, mods, note, rating: '' });
+  }
+  return out;
 }
 /** OCR lines of the rumour panel -> rows { y, h, x, w, label, best } for the lines that are a known rumour. */
 function rumourRows(lines, rumours) {
@@ -214,9 +256,12 @@ function rumourRows(lines, rumours) {
     if (n.length < 4 || n.includes('logbook') || closest(n, RUMOUR_PANEL, 0.75)) continue;
     const r = rumourFor(l.text, rumours);
     if (!r) continue;
-    rows.push({ y: l.y, h: l.h, x: l.x, w: l.w, label: `${r.rating} · ${r.mapType}${r.mods ? ` · ${r.mods}` : ''}`, best: /^S/.test(r.rating) });
+    // the rewards first, then the map; the guide's note under them
+    const rest = [r.mods, r.mapType].filter(Boolean).join(' · ');
+    // tiers by the sheet's grade: S and A marked, D and below faded
+    rows.push({ y: l.y, h: l.h, x: l.x, w: l.w, label: [r.rating, rest].filter(Boolean).join(' · '), grade: r.rating, rest, note: r.note || '', best: /^S/.test(r.rating), tier: /^[SA]/.test(r.rating) ? 'high' : /^[D-F]/.test(r.rating) ? 'low' : '' });
   }
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, findList, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows };
+module.exports = { REWARD_LISTS, TITLES, findList, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };

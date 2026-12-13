@@ -64,23 +64,40 @@ function createRewards2({ services, log = () => {} }) {
     divineEx = await services.poe2.ninja2.divineInEx(league).catch(() => null);
     return table;
   }
-  // "Skill Level 20: X", "Skill: X" and "Support: X" rows: the X gem, searched on the trade site one at a time (cached an hour there);
-  // the row shows "?" until its price is in, then the overlay is read again
+  // "Skill Level 20: X", "Skill: X" and "Support: X" rows: the X gem, searched on the trade site (cached an hour there).
+  // One search at a time, and only when the trade site has room now: queued in the app's one GGG queue they held up
+  // your own price checks for minutes. The row shows "…" until its price is in, then the overlay is read again.
   const gemAsked = new Map(); // key -> when asked
+  const gemWaiting = []; const gemPending = new Set(); let gemBusy = false; let gemTimer = null;
+  function gemPump() {
+    if (gemBusy || gemTimer || !gemWaiting.length) return;
+    const lim = services.ggg2.limiter;
+    const wait = Math.max(lim.waitTime('trade-search'), lim.waitTime('trade-fetch'));
+    if (wait > 0) { gemTimer = setTimeout(() => { gemTimer = null; gemPump(); }, wait + 200); return; }
+    const { key, type, level } = gemWaiting.shift();
+    gemBusy = true;
+    services.poe2.gemPrice(type, level).then((ex) => {
+      if (ex != null) { gemFound.set(key, { ex, at: Date.now() }); table?.set(key, ex); }
+    }).catch((e) => { log('rewards2 gem', type, e.message); gemAsked.set(key, Date.now() - 4 * 60 * 1000); }) // tried again in a minute
+      .finally(() => { gemBusy = false; gemPending.delete(key); setTimeout(tick, 0); gemPump(); });
+  }
   async function gemPrices(lines) {
     const t = await prices();
     let names = null;
     for (const l of lines) {
       const g = R.runeGem(l.text);
       const key = g?.key;
-      if (!g || t.has(key) || Date.now() - (gemAsked.get(key) || 0) < 5 * 60 * 1000) continue;
+      if (!g || t.has(key) || gemPending.has(key) || Date.now() - (gemAsked.get(key) || 0) < 5 * 60 * 1000) continue;
       gemAsked.set(key, Date.now());
       names = names || (await services.poe2.gemNames().catch(() => []));
       // OCR slips: the trade site's own gem name, closest by letters
       const type = names.find((n) => R.norm(n) === g.type) || names.find((n) => R.norm(n) === R.closest(g.type, names.map(R.norm), 0.8));
       if (!type) { log('rewards2 gem not on trade', g.type); continue; }
-      services.poe2.gemPrice(type, g.level).then((ex) => { if (ex != null) { gemFound.set(key, { ex, at: Date.now() }); table?.set(key, ex); setTimeout(tick, 0); } }).catch((e) => log('rewards2 gem', type, e.message));
+      const had = await services.poe2.gemPrice(type, g.level, { cachedOnly: true }).catch(() => undefined);
+      if (had !== undefined) { if (had != null) { gemFound.set(key, { ex: had, at: Date.now() }); t.set(key, had); } continue; }
+      gemPending.add(key); gemWaiting.push({ key, type, level: g.level });
     }
+    gemPump();
   }
   const gemFound = new Map();
   let rumours = null;
@@ -94,7 +111,7 @@ function createRewards2({ services, log = () => {} }) {
         if (list.length) c.set('rumours2', list);
       } catch (e) { log('rewards2 rumours', e.message); }
     }
-    rumours = c.get('rumours2')?.data || [];
+    rumours = R.withGuide(c.get('rumours2')?.data || []);
     return rumours;
   }
 
@@ -129,8 +146,10 @@ function createRewards2({ services, log = () => {} }) {
     return rows.map((r) => {
       const p = dip(area.x + area.w + 6, area.y + r.y + (r.h || 0) / 2);
       const l = dip(left, area.y + r.y + (r.h || 0) / 2);
-      const f = dip(area.x + (r.x || 0) - 8, area.y + r.y + (r.h || 0) / 2);
-      return { left: p.x, leftEdge: l.x, top: p.y, size, frame: r.best ? { left: f.x, width: p.x - f.x - 4 } : null, label: r.label, best: !!r.best, unsure: r.label === '?' };
+      // the best row: a line under its reward text
+      const f = dip(area.x + (r.x || 0), area.y + r.y + (r.h || 0) + 3);
+      const fr = dip(area.x + (r.x || 0) + (r.w || 0), 0);
+      return { left: p.x, leftEdge: l.x, top: p.y, size, frame: r.best ? { left: f.x, top: f.y, width: fr.x - f.x } : null, label: r.label, grade: r.grade, rest: r.rest, note: r.note, best: !!r.best, tier: r.tier || '', trade: !!r.trade, unsure: r.label === '?', waiting: r.label === '…' };
     });
   }
 
@@ -177,6 +196,7 @@ function createRewards2({ services, log = () => {} }) {
         display = display || screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: p.area.x, y: p.area.y }));
         if (k === 'prices') await gemPrices(p.lines);
         const rows = k === 'prices' ? R.priceRows(p.lines, await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex') : R.rumourRows(p.lines, await rumourList());
+        for (const r of rows) if (gemPending.has(r.name)) r.label = '…';
         blocks.push({ kind: k, rows: place(p.area, display, rows, p.left, p.lines) });
       }
       send({ blocks, display });

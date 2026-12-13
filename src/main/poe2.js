@@ -134,10 +134,11 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
   }
   /** The median of the 10 cheapest listings in exalted (level null: any level), or null when none; kept an hour. Background searches:
       they wait their turn in the rate limit instead of failing. */
-  async function gemPrice(type, level) {
+  async function gemPrice(type, level, { cachedOnly = false } = {}) {
     const league = await getLeague();
     const key = `gem2_${league}_${type}_${level}`;
     if (cache.isFresh(key, 60 * 60 * 1000)) return cache.get(key).data;
+    if (cachedOnly) return undefined;
     // only exalted or divine prices: the cheapest are often in Orbs of Chance, which can't be turned into exalted
     const q = { query: { type, status: { option: settings.get('tradeStatus') || 'securable' },
       filters: { ...(level ? { misc_filters: { filters: { gem_level: { min: level, max: level } } } } : {}), trade_filters: { filters: { price: { option: 'exalted_divine' } } } } }, sort: { price: 'asc' } };

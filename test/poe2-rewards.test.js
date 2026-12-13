@@ -70,7 +70,18 @@ test('rumours: the sheet CSV and matching panel lines', () => {
   const list = R.parseRumourCsv(csv);
   assert.deepStrictEqual(list.map((r) => r.rumor), ['Wild,.Roaming Free', 'Fallen Stars']);
   const rows = R.rumourRows([{ text: 'ISLAND RUMOURS', y: 0 }, { text: 'Fa1len Stars', y: 30 }, { text: 'Wild, Roaming Free', y: 60 }], list);
-  assert.deepStrictEqual(rows.map((r) => [r.y, r.label, r.best]), [[30, 'S+ · Moor · Runestones', true], [60, 'D · Grazed Praire · Azmeri Spirits', false]]);
+  assert.deepStrictEqual(rows.map((r) => [r.y, r.label, r.best]), [[30, 'S+ · Runestones · Moor', true], [60, 'D · Azmeri Spirits · Grazed Praire', false]]);
+});
+
+test('rumours: the guide adds maps, rewards and notes; grades stay the sheet\'s', () => {
+  const sheet = [{ rumor: 'Something Fishy', mapType: 'Bleached Shoals', mods: 'Gold', rating: 'B' }, { rumor: "It's Warm", mapType: 'Lush Island', mods: 'Exp', rating: 'B' }, { rumor: 'Nothing to drink', mapType: 'Stagnant Basin', mods: 'Oil', rating: 'A' }];
+  const list = R.withGuide(sheet);
+  const row = (t) => R.rumourRows([{ text: t, y: 0 }], list).map((r) => [r.label, r.note]);
+  assert.deepStrictEqual(row("Somethin' fishy..."), [['B · Amulets · Bleached Shoals', 'Clams: Pearlescent Amulets, +8–10% all elemental res']]);
+  assert.deepStrictEqual(row('Warm but risky...'), [['B · Experience, Beyond, Hoards · Grazed Prairy', '']], 'merged with the sheet\'s "It\'s Warm"');
+  assert.deepStrictEqual(row('Nothing to drink...'), [['A · Oil · Stagnant Basin', '']], 'no reward in the guide: the sheet\'s');
+  assert.deepStrictEqual(row('Crazed chieftain...'), [["Lineage gem · Jade Isles", "Chance at Rakiata's Flow"]], 'only in the guide: no grade');
+  assert.strictEqual(sheet[0].mods, 'Gold', 'the sheet itself is not changed');
 });
 
 test('row spacing: the smallest gap, skipping unread rows; one row from its height', () => {
@@ -136,9 +147,10 @@ test('row height: the typical gap, with two-line rows, unpriced rows and stream 
   // the Runeshape list from a screenshot: 3x Orb of Chance, Very Rare Unique item, 2x…, Rare Unique Item, 1x…, Unique Helmet…
   const names = [272, 381, 489, 547, 610, 673, 736, 799, 862].map((y) => ({ y, h: 22 }));
   const overlay = [{ y: 531, h: 12 }, { y: 579, h: 12 }]; // "… LIVE" text from a stream overlay
-  assert.strictEqual(R.rowPitch([...names, ...overlay]), 63);
+  assert.strictEqual(R.rowPitch([...names, ...overlay]), 22 * 2.6, 'typical gap 63, capped at a one-line row');
+  assert.strictEqual(R.rowPitch([{ y: 0, h: 22 }, { y: 50, h: 22 }, { y: 100, h: 22 }]), 50);
   // only two-line rows (1x Vorana's Saga, 3x Greater Exalted Orb): not twice as big
-  assert.strictEqual(R.rowPitch([{ y: 180, h: 22 }, { y: 288, h: 22 }]), 66);
+  assert.strictEqual(R.rowPitch([{ y: 180, h: 22 }, { y: 288, h: 22 }]), 22 * 2.6);
 });
 
 test('find a panel: the title split by OCR, its first word alone (real read with a stream overlay under the panel)', () => {
