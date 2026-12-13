@@ -1692,18 +1692,14 @@ async function renderSettingsNow() {
               h('button', { class: 'sm', onclick: async () => { const n = await call('font:pick'); if (n) { await window.UI.loadUserFont(); toast(`Item labels now use ${n}`); renderSettings(); } } }, 'Choose font file'),
               st.labelFontPath ? h('button', { class: 'quiet sm', onclick: async () => { await call('font:clear'); toast('Back to the bundled font. Restart the app to see it everywhere.'); renderSettings(); } }, 'Reset') : null),
               'The game uses Fontin SmallCaps. It is free from exljbris.com but can\'t be shipped with this app; download it and pick the .otf file here for an exact match.'))),
-        p2 ? section('Reward prices', 'Reads parts of the game screen (Windows OCR, about once a second while the game is in front) and shows what is there next to it. The Runeshape Combinations and Island Rumours lists are found by themselves. Mark an area only for other reward lists, or if Runeshape isn\'t found.',
+        p2 ? section('Expedition price check', 'Reads parts of the game screen (Windows OCR, about once a second while the game is in front) and shows what is there next to it. The Runeshape Combinations and Island Rumours lists are found by their titles.',
           h('div', { class: 'panel stack' }, [
-            ['prices', 'Prices next to reward lists, from poe.ninja'],
+            ['prices', 'Prices next to the Runeshape Combinations list, from poe.ninja'],
             ['rumours', 'Island Rumour ratings next to the rumour list, wherever it opens on the Atlas, from the community sheet'],
-            ['chime', 'Chime when the ritual tribute counter is full (4/4). Needs its area marked'],
           ].map(([k, label]) => h('div', { class: 'row', style: { flexWrap: 'nowrap' } },
-            h('span', { style: { flex: 1 } }, toggle(!!st.rewards2?.[k] && (k !== 'chime' || !!st.rewards2?.areas?.[k]), async (v) => {
-              if (v && k === 'chime' && !st.rewards2?.areas?.[k]) { toast('Mark the counter first'); renderSettings(); return; }
+            h('span', { style: { flex: 1 } }, toggle(!!st.rewards2?.[k], async (v) => {
               await call('rewards2:set', { [k]: v }); renderSettings();
-            }, label)),
-            k === 'rumours' ? null : h('button', { class: 'sm', onclick: async () => { const a = await call('rewards2:pick', k); if (a) toast('Area saved'); renderSettings(); } }, st.rewards2?.areas?.[k] ? 'Mark again' : 'Mark area'),
-            k === 'prices' && st.rewards2?.areas?.[k] ? h('button', { class: 'quiet sm', title: 'Forget the marked area and find the list by itself', onclick: async () => { await call('rewards2:set', { forget: k }); toast('Found by itself again'); renderSettings(); } }, 'Find by itself') : null)),
+            }, label)))),
             field('Show prices in', h('select', { onchange: async (e) => { await call('rewards2:set', { unit: e.target.value }); toast('Saved'); } },
               [['ex', 'Exalted Orbs'], ['chaos', 'Chaos Orbs']].map(([v, l]) => h('option', { value: v, selected: (st.rewards2?.unit || 'ex') === v }, l))),
               'A divine or more shows in Divine Orbs. Rewards that are currency (3x Chaos Orb, a Divine Orb) stay in their own currency.'))) : null,

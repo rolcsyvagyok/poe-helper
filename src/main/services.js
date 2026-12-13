@@ -147,7 +147,7 @@ const DEFAULT_SETTINGS = {
   filterDir: '',
   baseFilter: '',
   overrides: [],
-  rewards2: {}, // PoE2 reward overlay: { prices, chime, rumours: on/off, areas: { the same: { x, y, w, h } in screen pixels } }
+  rewards2: {}, // PoE2 Expedition price check: { prices, rumours: on/off, unit: 'ex' | 'chaos' }
   game: 'poe1', // which game the app is for: 'poe1' (everything) or 'poe2' (the price check)
   league2: null, // Path of Exile 2 league for prices and trade (null: the running challenge league)
   chatAi: true, // Loot filter chat: use Claude Code (your own subscription) for free text when it's installed

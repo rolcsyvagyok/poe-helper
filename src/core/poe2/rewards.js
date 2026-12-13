@@ -1,6 +1,6 @@
 'use strict';
 /* PoE2 reward overlay (after Poe Ancients Price Helper, github.com/pedro-quiterio/PoeAncientsPriceHelper):
-   lines read off the screen by OCR become priced rows, the ritual tribute counter, and Island Rumour ratings.
+   lines read off the screen by OCR become priced rows and Island Rumour ratings.
    Pure logic only; the screen reading and the window are in main.js. */
 
 // the poe.ninja PoE2 exchange lists reward panels draw from
@@ -125,15 +125,16 @@ function currencyIcons(lists) {
 // the titles above the lists, as OCR reads them (normalized)
 const TITLES = { prices: ['runeshape combinations'], rumours: ['island rumours', 'island rumors', 'uncharted waters'] };
 /** In OCR lines of the whole game window, a panel's title and the list under it -> the list's box
-    { x, y, w, h } (same pixels as the lines), or null. The list is the lines below the title, centred under it
+    { x, y, w, h, title: { x, y, w, h } } (same pixels as the lines), or null. The list is the lines below the title, centred under it
     (right-aligned rows reach well past the title's width), until a gap far bigger than a row. */
 function findList(lines, titles) {
-  // the Runeshape title is handwriting ("Ruweshape C.0NbiwaC10W6"): one long title word read nearly right is enough
-  const longWords = titles.flatMap((t) => t.split(' ').filter((w) => w.length >= 6));
   const whole = (n) => titles.some((t) => n.includes(t)) || closest(n, titles, 0.8);
-  const word = (n) => n.split(' ').some((w) => w.length >= 6 && longWords.some((t) => 1 - levenshtein(w, t) / Math.max(w.length, t.length) >= 0.75));
+  // the Runeshape title is handwriting ("Ruweshape C.0NbiwaC10W6", "tuwesha?e Coubiwaüows"): its letters alone still
+  // come out about 60% alike, item names under 30%
+  const letters = (s) => s.replace(/[^a-z]/g, '');
+  const loose = (n) => titles.some((t) => { const a = letters(n); const b = letters(t); return a.length >= 8 && 1 - levenshtein(a, b) / Math.max(a.length, b.length) >= 0.5; });
   // a whole title first, so a rumour called "Reflective Waters" is never taken for "Uncharted Waters"
-  const title = (lines || []).find((l) => whole(norm(l.text))) || (lines || []).find((l) => word(norm(l.text)));
+  const title = (lines || []).find((l) => whole(norm(l.text))) || (lines || []).find((l) => loose(norm(l.text)));
   if (!title) return null;
   const cx = title.x + title.w / 2; const half = title.w * 1.6; const th = title.h || 16;
   const below = lines.filter((l) => l !== title && l.y > title.y + th / 2 && Math.abs(l.x + l.w / 2 - cx) <= half).sort((a, b) => a.y - b.y);
@@ -146,33 +147,7 @@ function findList(lines, titles) {
   if (!list.length) return null;
   const x = Math.min(...list.map((l) => l.x)) - 4; const y = Math.min(...list.map((l) => l.y)) - 4;
   // the right side reaches past the text to about the panel's edge, so labels sit outside the panel
-  return { x, y, w: Math.max(...list.map((l) => l.x + l.w)) + th - x, h: last + 4 - y };
-}
-
-// ---------- ritual tribute counter ----------
-/** "4/4" -> { n: 4, m: 4 }, tolerant of the OCR slips on the small font (/ read as 1, l, I, |; O for 0). */
-function ritualCounter(text) {
-  const s = String(text || '').toUpperCase().replace(/O/g, '0');
-  for (const m of s.matchAll(/(\d)\s*[/1IL|7\\]\s*(\d)/g)) {
-    const n = +m[1]; const t = +m[2];
-    if (t >= 1 && n <= t) return { n, m: t };
-  }
-  return null;
-}
-/** Chimes once per ritual: when the counter has read full twice in a row. Arms again only on "0/M" (a new
-    ritual), so the counter blinking away and back doesn't chime twice. */
-function chimeState() {
-  let armed = true; let streak = 0;
-  return {
-    observe(c) {
-      if (!c) { streak = 0; return false; }
-      if (c.n === 0) { armed = true; streak = 0; return false; }
-      if (c.n !== c.m) { streak = 0; return false; }
-      streak++;
-      if (armed && streak >= 2) { armed = false; return true; }
-      return false;
-    },
-  };
+  return { x, y, w: Math.max(...list.map((l) => l.x + l.w)) + th - x, h: last + 4 - y, title: { x: title.x, y: title.y, w: title.w, h: th } };
 }
 
 // ---------- Island Rumours ----------
@@ -226,4 +201,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, findList, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, levenshtein, closest, fmt, priceRows, ritualCounter, chimeState, parseRumourCsv, rumourRows };
+module.exports = { REWARD_LISTS, TITLES, findList, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows };

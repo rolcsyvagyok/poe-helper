@@ -3,7 +3,6 @@
 // the Exalted / Divine Orb picture for "ex" / "div". The best row is filled and framed in the list. Click-through.
 // The price part of every label has the same width, so the first currency pictures sit in one column; "(… each)" sticks out.
 const box = document.getElementById('rw');
-const chime = new Audio('sounds/chime.mp3');
 function label(text, icons, size) {
   const out = [];
   for (const part of String(text).split(/( ex\b| div\b| chaos\b)/)) {
@@ -17,7 +16,7 @@ function label(text, icons, size) {
   }
   return out;
 }
-window.poe.on('rewards2:show', ({ blocks, chime: ring, icons }) => {
+window.poe.on('rewards2:show', ({ blocks, icons }) => {
   const nodes = [];
   for (const b of blocks) {
     for (const r of b.rows) {
@@ -44,5 +43,4 @@ window.poe.on('rewards2:show', ({ blocks, chime: ring, icons }) => {
   const mains = [...box.querySelectorAll('[data-block=prices] .rw-main')];
   const wide = Math.max(0, ...mains.map((m) => m.getBoundingClientRect().width));
   for (const m of mains) m.style.minWidth = `${Math.ceil(wide)}px`;
-  if (ring) { chime.currentTime = 0; chime.play().catch(() => {}); }
 });

@@ -1,13 +1,14 @@
 'use strict';
-/* PoE2 reward overlay: reads the areas you marked on screen with Windows' own OCR about once a second while
-   Path of Exile 2 is in front, and shows next to them: reward prices (poe.ninja), Island Rumour ratings
-   (the community sheet), and a chime when the ritual tribute counter fills. */
+/* PoE2 Expedition price check: finds the Runeshape Combinations and Island Rumours panels (or reads an area you
+   marked) with Windows' own OCR about once a second while Path of Exile 2 is in front, and shows next to them
+   reward prices (poe.ninja) and Island Rumour ratings (the community sheet). */
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const { BrowserWindow, screen } = require('electron');
 const R = require('../core/poe2/rewards');
 const foreground = require('./foreground');
+const { onMouse } = require('./keys');
 
 const RUMOUR_CSV = 'https://docs.google.com/spreadsheets/d/16YU8mSS7TdLPdmOunVjiPn_NrKVGfcnMkuMQDy8jgZA/export?format=csv&gid=0';
 const TICK = 1000;
@@ -15,8 +16,8 @@ const PRELOAD = path.join(__dirname, '..', 'preload.js');
 
 function createRewards2({ services, log = () => {} }) {
   const conf = () => services.settings.get('rewards2') || {};
-  // prices and rumours find their panel by itself when no area is marked; the chime needs its area marked
-  const on = () => services.settings.get('game') === 'poe2' && process.platform === 'win32' && (conf().prices || conf().rumours || (conf().chime && conf().areas?.chime));
+  // prices and rumours find their panel by itself when no area is marked
+  const on = () => services.settings.get('game') === 'poe2' && process.platform === 'win32' && !!(conf().prices || conf().rumours);
 
   // ---------- OCR: one PowerShell process, one request at a time ----------
   let ps = null; let buf = ''; const waiting = [];
@@ -92,10 +93,10 @@ function createRewards2({ services, log = () => {} }) {
     return win;
   }
   function send(payload) {
-    const any = payload.blocks.some((b) => b.rows.length) || payload.chime;
+    const any = payload.blocks.some((b) => b.rows.length);
     if (!any) { if (win && !win.isDestroyed() && win.isVisible()) win.hide(); return; }
     const w = overlay(payload.display);
-    const go = () => { w.webContents.send('rewards2:show', { blocks: payload.blocks, chime: payload.chime, icons }); if (!w.isVisible()) w.showInactive(); };
+    const go = () => { w.webContents.send('rewards2:show', { blocks: payload.blocks, icons }); if (!w.isVisible()) w.showInactive(); };
     if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go();
   }
   // a row's place on the overlay: next to the area's right edge, at the row's height, as tall as a row
@@ -112,9 +113,9 @@ function createRewards2({ services, log = () => {} }) {
   }
 
   // ---------- the loop ----------
-  let timer = null; let busy = false; const chime = R.chimeState();
-  // panels found by their title: { prices, rumours } -> area; let go after a few reads with nothing in them
-  const found = {}; const misses = {}; let lastSearch = 0;
+  let timer = null; let busy = false; let again = false; let unMouse = null;
+  // panels found by their title: { prices, rumours } -> the box round the title and the list under it
+  const found = {}; let lastSearch = 0;
   async function search(kinds) {
     if (!kinds.length || Date.now() - lastSearch < 2000) return;
     lastSearch = Date.now();
@@ -124,97 +125,68 @@ function createRewards2({ services, log = () => {} }) {
     const lines = await ocr({ x: rect.x, y: rect.y, w: rect.width, h: rect.height, scale: 1 });
     for (const k of kinds) {
       const f = R.findList(lines, R.TITLES[k]);
-      if (f) { found[k] = { x: rect.x + f.x, y: rect.y + f.y, w: f.w, h: f.h }; misses[k] = 0; }
+      if (!f) continue;
+      const t = f.title; const x = Math.min(f.x, t.x); const y = t.y - t.h / 2;
+      found[k] = { x: rect.x + x, y: rect.y + y, w: Math.max(f.x + f.w, t.x + t.w) - x, h: f.y + f.h - y };
     }
   }
-  // the rumour panel opens wherever you click on the Atlas: when it isn't where it was, look again at once
-  const seen = (k, rows) => {
-    if (!found[k] || (k !== 'rumours' && conf().areas?.[k])) return;
-    misses[k] = rows.length ? 0 : (misses[k] || 0) + 1;
-    if (misses[k] >= (k === 'rumours' ? 1 : 3)) { found[k] = null; lastSearch = 0; }
-  };
+  // read a found panel with its title. No title: the panel closed or moved (the rumour panel opens wherever you
+  // click on the Atlas), so the labels go at once and the window is searched again. Without this, item labels
+  // on the ground where the panel was would be priced.
+  async function readPanel(k) {
+    const a = found[k]; const lines = await ocr(a); const f = R.findList(lines, R.TITLES[k]);
+    if (!f) { found[k] = null; lastSearch = 0; return null; }
+    const list = lines.filter((l) => l.y >= f.y && l.y < f.y + f.h).map((l) => ({ ...l, x: l.x - f.x, y: l.y - f.y }));
+    return { area: { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h }, lines: list };
+  }
   async function tick() {
-    if (busy) return;
+    if (busy) { again = true; return; }
     busy = true;
     try {
       if (!on()) { stop(); return; }
       if (foreground.poeInFront() === false) { send({ blocks: [] }); return; }
       const c = conf();
-      // the rumour panel moves, so it is never a marked area
-      const areaOf = (k) => (k === 'rumours' ? null : c.areas?.[k]) || found[k] || null;
-      await search(['prices', 'rumours'].filter((k) => c[k] && !areaOf(k)));
-      const first = areaOf('prices') || areaOf('rumours') || c.areas?.chime;
-      if (!first) { send({ blocks: [] }); return; }
-      const display = screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: first.x, y: first.y }));
-      const blocks = [];
-      if (c.prices && areaOf('prices')) {
-        const a = areaOf('prices'); const rows = R.priceRows(await ocr(a), await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex');
-        seen('prices', rows); blocks.push({ kind: 'prices', rows: place(a, display, rows) });
+      await search(['prices', 'rumours'].filter((k) => c[k] && !found[k]));
+      const blocks = []; let display = null;
+      for (const k of ['prices', 'rumours']) {
+        const p = c[k] && found[k] ? await readPanel(k) : null;
+        if (!p) continue;
+        display = display || screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: p.area.x, y: p.area.y }));
+        const rows = k === 'prices' ? R.priceRows(p.lines, await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex') : R.rumourRows(p.lines, await rumourList());
+        blocks.push({ kind: k, rows: place(p.area, display, rows) });
       }
-      if (c.rumours && areaOf('rumours')) {
-        const a = areaOf('rumours'); const rows = R.rumourRows(await ocr(a), await rumourList());
-        seen('rumours', rows); blocks.push({ kind: 'rumours', rows: place(a, display, rows) });
-      }
-      let ring = false;
-      if (c.chime && c.areas?.chime) ring = chime.observe(R.ritualCounter((await ocr(c.areas.chime)).map((l) => l.text).join(' ')));
-      send({ blocks, chime: ring, display });
-    } catch (e) { log('rewards2', e.message); } finally { busy = false; }
+      send({ blocks, display });
+    } catch (e) { log('rewards2', e.message); } finally {
+      busy = false;
+      if (again) { again = false; setTimeout(tick, 0); }
+    }
   }
+  // a click often closes the panel (or clicks away from it): read again at once instead of on the next second,
+  // so the prices don't stay up after it. Not hidden on the click itself, so clicks inside the panel don't blink.
+  const onClick = (kind) => { if (kind === 'down' && win && !win.isDestroyed() && win.isVisible()) setTimeout(tick, 250); };
   function apply() {
-    if (on()) { if (!timer) timer = setInterval(tick, TICK); } else stop();
+    if (on()) {
+      if (!timer) timer = setInterval(tick, TICK);
+      if (!unMouse) unMouse = onMouse(onClick);
+    } else stop();
   }
   function stop() {
     clearInterval(timer); timer = null;
+    unMouse?.(); unMouse = null;
     if (win && !win.isDestroyed()) win.hide();
     ps?.kill();
   }
 
-  // ---------- marking an area: drag a box over the game ----------
-  function pick(kind) {
-    return new Promise((resolve) => {
-      const rect = foreground.poeRect();
-      const display = rect ? screen.getDisplayNearestPoint(screen.screenToDipPoint(rect)) : screen.getPrimaryDisplay();
-      const p = new BrowserWindow({
-        ...display.bounds, frame: false, transparent: true, resizable: false, skipTaskbar: true, alwaysOnTop: true, show: false, hasShadow: false,
-        title: 'Mark an area', webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: true },
-      });
-      p.setAlwaysOnTop(true, 'screen-saver');
-      p.loadFile(path.join(__dirname, '..', 'renderer', 'pick-area.html'), { query: { kind } });
-      p.once('ready-to-show', () => { p.show(); p.focus(); });
-      let done = false;
-      const finish = (r) => {
-        if (done) return;
-        done = true;
-        let area = null;
-        if (r && r.width >= 8 && r.height >= 8) {
-          const ph = screen.dipToScreenRect(null, { x: display.bounds.x + r.x, y: display.bounds.y + r.y, width: r.width, height: r.height });
-          area = { x: ph.x, y: ph.y, w: ph.width, h: ph.height };
-          const c = conf();
-          services.settings.set('rewards2', { ...c, [kind]: true, areas: { ...(c.areas || {}), [kind]: area } });
-          apply();
-        }
-        if (!p.isDestroyed()) p.close();
-        resolve(area);
-      };
-      pending = finish;
-      p.on('closed', () => finish(null));
-    });
-  }
-  let pending = null;
-  const picked = (r) => { pending?.(r); pending = null; return true; };
-
   function set(patch) {
     const c = conf();
-    const clean = Object.fromEntries(['prices', 'chime', 'rumours'].filter((k) => k in (patch || {})).map((k) => [k, !!patch[k]]));
-    // forget a marked area: that panel is found by itself again
-    if (['prices', 'rumours'].includes(patch?.forget)) { const areas = { ...(c.areas || {}) }; delete areas[patch.forget]; clean.areas = areas; found[patch.forget] = null; }
+    const clean = Object.fromEntries(['prices', 'rumours'].filter((k) => k in (patch || {})).map((k) => [k, !!patch[k]]));
     if (patch && 'unit' in patch) clean.unit = patch.unit === 'chaos' ? 'chaos' : 'ex';
     services.settings.set('rewards2', { ...c, ...clean });
     apply();
     return services.settings.get('rewards2');
   }
 
-  return { apply, stop, pick, picked, set, tick };
+  return { apply, stop, set, tick };
 }
 
 module.exports = { createRewards2 };

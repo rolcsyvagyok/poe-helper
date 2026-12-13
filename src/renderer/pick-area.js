@@ -1,7 +1,7 @@
 'use strict';
 // Drag a box over the game; Esc or a right click cancels.
 const kind = new URLSearchParams(location.search).get('kind');
-const what = { prices: 'the reward list (just the item names)', rumours: 'the Island Rumours list', chime: 'the ritual tribute counter (the 3/4 numbers)' }[kind] || 'the area';
+const what = { prices: 'the reward list (just the item names)' }[kind] || 'the area';
 document.getElementById('hint').textContent = `Drag a box over ${what}. Esc cancels.`;
 const box = document.getElementById('box');
 let start = null;

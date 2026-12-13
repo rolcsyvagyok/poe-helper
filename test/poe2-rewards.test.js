@@ -57,20 +57,6 @@ test('format: exalted under a divine, divines above', () => {
   assert.strictEqual(R.fmt(5, null), '5 ex');
 });
 
-test('ritual counter: reads OCR slips, refuses nonsense', () => {
-  assert.deepStrictEqual(R.ritualCounter('4/4'), { n: 4, m: 4 });
-  assert.deepStrictEqual(R.ritualCounter('3l4'), { n: 3, m: 4 });
-  assert.deepStrictEqual(R.ritualCounter('O/3'), { n: 0, m: 3 });
-  assert.strictEqual(R.ritualCounter('4/1'), null);
-  assert.strictEqual(R.ritualCounter('Ritual'), null);
-});
-
-test('chime: once when full twice in a row, again only after a new ritual', () => {
-  const c = R.chimeState();
-  const seq = [{ n: 0, m: 4 }, { n: 3, m: 4 }, { n: 4, m: 4 }, { n: 4, m: 4 }, null, { n: 4, m: 4 }, { n: 4, m: 4 }, { n: 0, m: 3 }, { n: 3, m: 3 }, { n: 3, m: 3 }];
-  assert.deepStrictEqual(seq.map((x) => c.observe(x)), [false, false, false, true, false, false, false, false, false, true]);
-});
-
 test('rumours: the sheet CSV and matching panel lines', () => {
   const csv = 'Rumor,Map Type,Mods,Rating\nSagas,,,\n"Wild,.Roaming Free",Grazed Praire,Azmeri Spirits,D\nFallen Stars,Moor,Runestones,S+\n,,,\n';
   const list = R.parseRumourCsv(csv);
@@ -100,7 +86,7 @@ test('find a panel: the list under its title, not the rest of the screen', () =>
     { text: 'Legacy of the Maji', x: 2300, y: 420, w: 180, h: 20 },
     { text: 'chat line far below', x: 100, y: 1000, w: 300, h: 20 },
   ];
-  assert.deepStrictEqual(R.findList(lines, R.TITLES.prices), { x: 196, y: 336, w: 276, h: 108 });
+  assert.deepStrictEqual(R.findList(lines, R.TITLES.prices), { x: 196, y: 336, w: 276, h: 108, title: { x: 160, y: 300, w: 220, h: 22 } });
   assert.strictEqual(R.findList(lines, R.TITLES.rumours), null);
   assert.ok(R.findList([{ text: 'ISLAND RUMOURS', x: 100, y: 50, w: 150, h: 20 }, { text: 'Fallen Stars', x: 110, y: 90, w: 120, h: 18 }], R.TITLES.rumours));
 });
@@ -126,4 +112,14 @@ test('find a panel: the handwritten Runeshape title and right-aligned short rows
   ];
   const a = R.findList(lines, R.TITLES.prices);
   assert.ok(a && a.y < 218 && a.y + a.h > 370 && a.x + a.w < 1067 && a.x + a.w >= 714, JSON.stringify(a));
+});
+
+test('find a panel: the title is checked on each read, so ground labels are never a panel', () => {
+  for (const t of ['tuwesha?e Coubiwaüows', 'Ruwesha?e Cawbinüows', 'uteshape Col%bint10W6']) {
+    const a = R.findList([{ text: t, x: 100, y: 10, w: 200, h: 20 }, { text: '3x Regal Orb', x: 200, y: 50, w: 120, h: 20 }], R.TITLES.prices);
+    assert.ok(a && a.title.y === 10, t);
+  }
+  const ground = [{ text: 'Greater Orb of Augmentation', x: 60, y: 140, w: 450, h: 40 }, { text: 'Uncut Spirit Gem', x: 60, y: 200, w: 300, h: 40 }];
+  assert.strictEqual(R.findList(ground, R.TITLES.prices), null);
+  assert.strictEqual(R.findList(ground, R.TITLES.rumours), null);
 });
