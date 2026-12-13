@@ -126,11 +126,16 @@ function currencyIcons(lists) {
 const TITLES = { prices: ['runeshape combinations'], rumours: ['island rumours', 'island rumors', 'uncharted waters'] };
 /** In OCR lines of the whole game window, a panel's title and the list under it -> the list's box
     { x, y, w, h } (same pixels as the lines), or null. The list is the lines below the title, centred under it
-    (rows reach about a title's width either side), until a gap far bigger than a row. */
+    (right-aligned rows reach well past the title's width), until a gap far bigger than a row. */
 function findList(lines, titles) {
-  const title = (lines || []).find((l) => { const n = norm(l.text); return titles.some((t) => n.includes(t)) || closest(n, titles, 0.8); });
+  // the Runeshape title is handwriting ("Ruweshape C.0NbiwaC10W6"): one long title word read nearly right is enough
+  const longWords = titles.flatMap((t) => t.split(' ').filter((w) => w.length >= 6));
+  const whole = (n) => titles.some((t) => n.includes(t)) || closest(n, titles, 0.8);
+  const word = (n) => n.split(' ').some((w) => w.length >= 6 && longWords.some((t) => 1 - levenshtein(w, t) / Math.max(w.length, t.length) >= 0.75));
+  // a whole title first, so a rumour called "Reflective Waters" is never taken for "Uncharted Waters"
+  const title = (lines || []).find((l) => whole(norm(l.text))) || (lines || []).find((l) => word(norm(l.text)));
   if (!title) return null;
-  const cx = title.x + title.w / 2; const half = title.w * 1.1; const th = title.h || 16;
+  const cx = title.x + title.w / 2; const half = title.w * 1.6; const th = title.h || 16;
   const below = lines.filter((l) => l !== title && l.y > title.y + th / 2 && Math.abs(l.x + l.w / 2 - cx) <= half).sort((a, b) => a.y - b.y);
   const list = [];
   let last = title.y + th;

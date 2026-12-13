@@ -114,3 +114,16 @@ test('rumours: the in-game wording and handwriting as Windows OCR reads it', () 
   ];
   assert.deepStrictEqual(R.rumourRows(lines, list).map((r) => [r.y, r.label]), [[192, 'B · Map 1'], [244, 'B · Map 2'], [300, 'B · Map 1']]);
 });
+
+test('find a panel: the handwritten Runeshape title and right-aligned short rows (real OCR)', () => {
+  const lines = [
+    { text: 'Ruweshape C.0NbiwaC10W6', x: 276, y: 161, w: 224, h: 29 },
+    { text: 'IX Thaumaturgic Flux (Level 16)', x: 365, y: 218, w: 350, h: 26 },
+    { text: 'IX Adaptive Alloy', x: 525, y: 281, w: 189, h: 26 },
+    { text: '3x Regal Orb', x: 575, y: 344, w: 139, h: 26 },
+    { text: 'Vortex Rod. Toxic O', x: 404, y: 978, w: 176, h: 16 },
+    { text: 'DETC', x: 1067, y: 321, w: 49, h: 19 },
+  ];
+  const a = R.findList(lines, R.TITLES.prices);
+  assert.ok(a && a.y < 218 && a.y + a.h > 370 && a.x + a.w < 1067 && a.x + a.w >= 714, JSON.stringify(a));
+});
