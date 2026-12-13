@@ -135,7 +135,7 @@ function maxPhys2(item, pdps) {
   const qMax = corrupted ? q : Math.max(q, 20);
   const now = (1 + (inc + runeNow) / 100) * (1 + q / 100);
   const best = (1 + (inc + sockets * IRON_RUNE) / 100) * (1 + qMax / 100);
-  return { pdps: Math.round(pdps / now * best * 10) / 10, runes: sockets, quality: qMax };
+  return { pdps: Math.floor(pdps / now * best), runes: sockets, quality: qMax };
 }
 
 // ---------- stats ----------
@@ -348,7 +348,10 @@ function searchAt(stats, item, tolerance) {
       total: { on: false, min: Math.floor(dps.dps * (1 - tolerance)) } } };
     props.dps.on = Object.values(props.dps.kinds).some((k) => k.on);
     const best = maxPhys2(item, dps.pdps);
-    if (best && best.pdps > dps.pdps + 0.5) Object.assign(props.dps.values, { physMax: best.pdps, physMaxRunes: best.runes, physMaxQ: best.quality });
+    if (best && best.pdps > dps.pdps + 0.5) {
+      Object.assign(props.dps.values, { physMax: best.pdps, physMaxRunes: best.runes, physMaxQ: best.quality });
+      props.dps.kinds.physMax = { on: false, min: best.pdps }; // what it could be crafted to: searched only when ticked
+    }
     // the weapon's own critical hit chance and attack speed (with its mods counted in), not ticked to start
     const pn = (k) => Number(/([\d.]+)/.exec((item.properties || {})[k] || '')?.[1]) || null;
     const crit = pn('Critical Hit Chance');
@@ -400,7 +403,8 @@ function buildQuery2(item, mods, props = {}, { status = 'securable' } = {}) {
   if (props.areaLevel?.on) set('misc_filters', 'area_level', range(props.areaLevel));
   if (props.dps?.kinds) {
     const k = props.dps.kinds;
-    if (k.phys?.on) set('equipment_filters', 'pdps', { min: k.phys.min });
+    const pdps = [k.phys, k.physMax].filter((x) => x?.on).map((x) => Number(x.min) || 0);
+    if (pdps.length) set('equipment_filters', 'pdps', { min: Math.max(...pdps) });
     if (k.ele?.on) set('equipment_filters', 'edps', { min: k.ele.min });
     if (k.total?.on) set('equipment_filters', 'dps', { min: k.total.min });
   }

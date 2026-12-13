@@ -5,6 +5,12 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.205 - 2026-12-13
+
+* [Settings] PoE2: Reward prices. Mark the reward areas on screen once; while you play, an overlay shows poe.ninja prices next to each reward row, Island Rumour ratings, and a chime when the ritual tribute is full.
+* [Price check] PoE2: the most physical DPS a weapon can reach (20% quality, Iron Runes) is now its own row, unticked and rounded down. Tick it to search weapons that already have that DPS.
+- PoE2: jewel mods now search the jewel version of the stat on the trade site.
+
 ## 1.0.204 - 2026-12-13
 
 * [Price check] PoE2: a physical weapon shows the most physical DPS it can reach, with 20% quality and an Iron Rune in each socket it can have.

@@ -139,7 +139,14 @@ test('poe2 trade: traps are weapons; attribute totals; Crafting base / Quick pri
 test('a phys weapon shows its most physical DPS: 20% quality and an Iron Rune in each socket', () => {
   const raw = T2.prepareSearch2([], T2.parseItem2(fx('trap-rare'))).props.dps.values;
   assert.equal(raw.phys, 259.3);
-  assert.equal(raw.physMax, 361.4);
+  assert.equal(raw.physMax, 361);
+  // its own row, unticked; ticked it searches that physical DPS
+  const it = T2.parseItem2(fx('trap-rare'));
+  const r = T2.prepareSearch2([], it);
+  assert.deepStrictEqual(r.props.dps.kinds.physMax, { on: false, min: 361 });
+  r.props.dps.kinds.physMax.on = true;
+  assert.deepStrictEqual(T2.buildQuery2(it, r.mods, r.props).query.filters.equipment_filters.filters.pdps, { min: 361 });
+
   assert.equal(raw.physMaxRunes, 2);
   // already Q20 with two 18% runes: nothing more to get
   assert.equal(T2.prepareSearch2([], T2.parseItem2(fx('trap-finished'))).props.dps.values.physMax, undefined);

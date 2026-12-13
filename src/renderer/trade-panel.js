@@ -220,16 +220,16 @@ function renderPanel(box, prep, { text, divine, onFit }) {
   if (props.dps?.show && props.dps.kinds) {
     // physical, elemental and total DPS, each its own row (ticked to start only for good damage mods)
     const v = props.dps.values || {};
-    const maxNote = v.physMax ? ` (max ${v.physMax}: ${v.physMaxQ}% quality${v.physMaxRunes ? `, ${v.physMaxRunes} Iron Rune${v.physMaxRunes > 1 ? 's' : ''}` : ''})` : '';
-    const LABEL = { phys: `Physical DPS ${v.phys}${v.physNow != null && v.physNow !== v.phys ? ' at 20% quality' : ''}${maxNote}`, ele: `Elemental DPS ${v.ele}`, total: `Total DPS ${v.total}` };
-    for (const k of ['phys', 'ele', 'total']) {
+    const maxNote = `${v.physMaxQ}% quality${v.physMaxRunes ? `, ${v.physMaxRunes} Iron Rune${v.physMaxRunes > 1 ? 's' : ''}` : ''}`;
+    const LABEL = { phys: `Physical DPS ${v.phys}${v.physNow != null && v.physNow !== v.phys ? ' at 20% quality' : ''}`, physMax: `Crafted max physical DPS ${v.physMax} (${maxNote})`, ele: `Elemental DPS ${v.ele}`, total: `Total DPS ${v.total}` };
+    for (const k of ['phys', 'physMax', 'ele', 'total']) {
       const d = props.dps.kinds[k];
       if (!d) continue;
       const sync = () => { row.classList.toggle('on', !!d.on); props.dps.on = Object.values(props.dps.kinds).some((x) => x.on); };
       const cb = h('input', { type: 'checkbox', checked: !!d.on, 'aria-label': `Search by ${LABEL[k]}`, onchange: (e) => { d.on = e.target.checked; sync(); } });
       const minIn = h('input', { type: 'number', step: 'any', value: d.min ?? '', placeholder: 'min', 'aria-label': `Lowest ${LABEL[k]}` });
       minIn.addEventListener('input', () => { d.min = num(minIn.value); if (!d.on) { d.on = true; cb.checked = true; sync(); } });
-      const row = h('div', { class: 'tp-mod' + (d.on ? ' on' : ''), title: 'The weapon\'s own DPS. Its damage and attack speed mods are left unticked: this number already counts them.' },
+      const row = h('div', { class: 'tp-mod' + (d.on ? ' on' : '') + (k === 'physMax' ? ' crafted' : ''), title: k === 'physMax' ? 'What this weapon could reach with crafting. Tick it to search weapons that already have this physical DPS.' : 'The weapon\'s own DPS. Its damage and attack speed mods are left unticked: this number already counts them.' },
         h('label', { class: 'tp-mod-main' }, cb, h('span', { class: 'tp-text' }, LABEL[k])), minIn, h('span', { class: 'tp-dash' }), h('span', { class: 'tp-num-empty' }));
       topRows.push(row);
     }
