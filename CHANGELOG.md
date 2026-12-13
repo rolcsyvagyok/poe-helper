@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.208 - 2026-12-13
+
+* [Settings] PoE2 Expedition price check (was Reward prices) is on by itself: Runeshape Combinations prices and Island Rumour ratings show without marking anything.
+- The Runeshape Combinations panel is found by its handwritten title, short rows like "3x Regal Orb" included.
+- Prices go away as soon as the panel closes, and items lying on the ground are never priced.
+- Marking areas and the ritual chime are gone.
+
 ## 1.0.207 - 2026-12-13
 
 * [Settings] PoE2 Island Rumours: ratings now show for the rumours as the Atlas writes them ("Somethin' fishy..."), wherever the panel opens.
