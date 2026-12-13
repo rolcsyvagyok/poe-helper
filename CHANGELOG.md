@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.210 - 2026-12-13
+
+- PoE2 Expedition price check: labels move to the left of the panel when they would run off the screen.
+- PoE2 Expedition price check: labels are as tall as a row again when some rows have no price (Unique Helmet and so on) or take two lines.
+
 ## 1.0.209 - 2026-12-13
 
 * [Settings] Price check: the popup opens the moment you press the hotkey, and the price fills in once the game has copied the item.
