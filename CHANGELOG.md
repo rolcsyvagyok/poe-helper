@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.215 - 2026-12-13
+
+* [Settings] PoE2 Expedition price check uses saved prices, so it never waits on the internet: poe.ninja prices are updated in the background at most once an hour, and skill gem prices are kept for 3 days and searched again only every 6 hours.
+- Starting the app after a break no longer holds up the first panel while poe.ninja prices download; the last saved prices are shown and newer ones replace them when they arrive.
+- A gem whose saved price is being updated keeps showing that price instead of "…". Only a gem never priced before shows "…".
+- Fewer trade site searches for gem rows.
+
 ## 1.0.214 - 2026-12-13
 
 * [Settings] PoE2 Expedition price check shows prices much sooner: about half a second after the Runeshape Combinations panel opens, instead of up to 3 seconds. It remembers where the panel was and checks just that spot several times a second.

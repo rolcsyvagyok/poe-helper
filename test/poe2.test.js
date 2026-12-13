@@ -171,3 +171,18 @@ test('poe2: an Exceptional white base searches the plain base name', () => {
   const s = T2.prepareSearch2(STATS, it);
   assert.equal(T2.buildQuery2(it, s.mods, s.props).query.type, 'Hexed Blade');
 });
+
+test('poe2: a saved poe.ninja list is read however old, without asking poe.ninja', async () => {
+  const store = new Map();
+  const cache = { get: (k) => store.get(k) || null, isFresh: (k, ms) => store.has(k) && Date.now() - store.get(k).savedAt < ms, set: (k, data) => store.set(k, { savedAt: Date.now(), data }) };
+  let asked = 0;
+  const n = createNinja2({ fetchImpl: async () => { asked++; return { ok: true, json: async () => ({ lines: [] }) }; }, cache });
+  assert.equal(n.savedExchange('L', 'Currency'), null);
+  const list = { core: { primary: 'exalted', items: [{ id: 'divine', name: 'Divine Orb' }] }, lines: [{ id: 'divine', primaryValue: 150 }] };
+  store.set('ninja2_ex_L_Currency', { savedAt: Date.now() - 5 * 60 * 60 * 1000, data: list }); // 5 hours old
+  const s = n.savedExchange('L', 'Currency');
+  assert.equal(s.data, list); assert.ok(Date.now() - s.savedAt > 4 * 60 * 60 * 1000);
+  assert.equal(n.divineFrom(s.data), 150);
+  assert.equal(asked, 0);
+  assert.equal(n.divineFrom({ core: { primary: 'divine', rates: { exalted: 140 } } }), 140);
+});

@@ -134,6 +134,11 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
   }
   /** The median of the 10 cheapest listings in exalted (level null: any level), or null when none; kept an hour. Background searches:
       they wait their turn in the rate limit instead of failing. */
+  /** A gem's price as last searched, however old: { ex, at } or null (never searched in this league). */
+  async function gemSaved(type, level) {
+    const e = cache.get(`gem2_${await getLeague()}_${type}_${level}`);
+    return e ? { ex: e.data, at: e.savedAt || 0 } : null;
+  }
   async function gemPrice(type, level, { cachedOnly = false } = {}) {
     const league = await getLeague();
     const key = `gem2_${league}_${type}_${level}`;
@@ -177,7 +182,7 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     return Object.fromEntries(Object.entries(m).filter(([, u]) => /^https:\/\/web\.poecdn\.com\//.test(u || '')));
   }
 
-  return { art, tierPriceData, priceText, tradePrepare, tradeSiteUrl, tradeSearch, tradeBulk, getLeague, leagues, ninja2, gemNames, gemPrice };
+  return { art, tierPriceData, priceText, tradePrepare, tradeSiteUrl, tradeSearch, tradeBulk, getLeague, leagues, ninja2, gemNames, gemPrice, gemSaved };
 }
 
 const round = (x) => (x == null ? null : x >= 10 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100);

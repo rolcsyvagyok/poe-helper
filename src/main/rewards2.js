@@ -61,27 +61,48 @@ function createRewards2({ services, log = () => {} }) {
   const killOcr = () => { for (const L of Object.values(lanes)) L.ps?.kill(); };
 
   // ---------- data ----------
-  let table = null; let tableAt = 0; let divineEx = null; let icons = {}; let loading = null;
+  // poe.ninja's lists are saved on disk and asked for again at most once an hour, in the background: a panel is
+  // always priced from what is saved, so it never waits on poe.ninja (only the very first time, with nothing saved).
+  const HOUR = 60 * 60 * 1000;
+  let table = null; let checkedAt = 0; let divineEx = null; let icons = {}; let loading = null;
+  function build(lists) {
+    const t = R.priceTable(lists);
+    for (const [k, v] of gemFound) if (v.ex != null) t.set(k, v.ex);
+    table = t; icons = R.currencyIcons(lists);
+    const d = services.poe2.ninja2.divineFrom(lists[R.REWARD_LISTS.indexOf('Currency')]);
+    if (d) divineEx = d;
+  }
+  // straight from disk, however old: shown at once, while newer lists load
+  async function fromSaved() {
+    const league = await services.poe2.getLeague();
+    const saved = R.REWARD_LISTS.map((t) => services.poe2.ninja2.savedExchange(league, t));
+    if (!saved.some(Boolean)) return;
+    build(saved.map((x) => x?.data || null));
+    // the oldest list sets when to ask again (a list never saved: now)
+    checkedAt = Math.min(...saved.map((x) => x?.savedAt || 0));
+  }
   function loadPrices() {
     loading = loading || (async () => {
       const league = await services.poe2.getLeague();
+      // lists saved within the hour come from disk; only older ones are asked of poe.ninja
       const lists = await Promise.all(R.REWARD_LISTS.map((t) => services.poe2.ninja2.exchange(league, t).catch((e) => { log('rewards2 prices', t, e.message); return null; })));
-      const t = R.priceTable(lists); for (const [k, v] of gemFound) if (Date.now() - v.at < 60 * 60 * 1000) t.set(k, v.ex);
-      divineEx = await services.poe2.ninja2.divineInEx(league).catch(() => divineEx);
-      table = t; tableAt = Date.now(); icons = R.currencyIcons(lists);
+      build(lists); checkedAt = Date.now();
       return table;
     })().finally(() => { loading = null; });
     return loading;
   }
-  // older than 10 minutes: the old prices are shown while new ones load, so an open panel never waits on poe.ninja
   async function prices() {
+    if (!table) await fromSaved().catch((e) => log('rewards2 saved prices', e.message));
     if (!table) return loadPrices();
-    if (Date.now() - tableAt >= 10 * 60 * 1000) loadPrices().catch((e) => log('rewards2 prices', e.message));
+    if (Date.now() - checkedAt >= HOUR) loadPrices().catch((e) => log('rewards2 prices', e.message));
     return table;
   }
-  // "Skill Level 20: X", "Skill: X" and "Support: X" rows: the X gem, searched on the trade site (cached an hour there).
+  // "Skill Level 20: X", "Skill: X" and "Support: X" rows: the X gem, searched on the trade site. A price found is
+  // saved and shown at once from then on (for 3 days); after 6 hours it is searched again in the background, and the
+  // old price stays up meanwhile. Only a gem never searched shows "…" until its price is in.
   // One search at a time, and only when the trade site has room now: queued in the app's one GGG queue they held up
-  // your own price checks for minutes. The row shows "…" until its price is in, then the overlay is read again.
+  // your own price checks for minutes. The overlay is read again when a price comes in.
+  const GEM_FRESH = 6 * HOUR; const GEM_KEEP = 3 * 24 * HOUR;
   const gemAsked = new Map(); // key -> when asked
   const gemWaiting = []; const gemPending = new Set(); let gemBusy = false; let gemTimer = null;
   function gemPump() {
@@ -92,24 +113,34 @@ function createRewards2({ services, log = () => {} }) {
     const { key, type, level } = gemWaiting.shift();
     gemBusy = true;
     services.poe2.gemPrice(type, level).then((ex) => {
-      if (ex != null) { gemFound.set(key, { ex, at: Date.now() }); table?.set(key, ex); }
+      gemFound.set(key, { ex, at: Date.now() });
+      if (ex != null) table?.set(key, ex);
     }).catch((e) => { log('rewards2 gem', type, e.message); gemAsked.set(key, Date.now() - 4 * 60 * 1000); }) // tried again in a minute
       .finally(() => { gemBusy = false; gemPending.delete(key); setTimeout(tick, 0); gemPump(); });
   }
+  let gemNameList = null;
+  const gemNameLoad = () => services.poe2.gemNames().then((n) => { if (n?.length) gemNameList = n; return n || []; }).catch(() => []);
   async function gemPrices(lines) {
     const t = await prices();
-    let names = null;
     for (const l of lines) {
       const g = R.runeGem(l.text);
       const key = g?.key;
-      if (!g || t.has(key) || gemPending.has(key) || Date.now() - (gemAsked.get(key) || 0) < 5 * 60 * 1000) continue;
+      if (!g || gemPending.has(key)) continue;
+      const known = gemFound.get(key);
+      if (known && Date.now() - known.at < GEM_FRESH) continue;
+      if (Date.now() - (gemAsked.get(key) || 0) < 5 * 60 * 1000) continue;
       gemAsked.set(key, Date.now());
-      names = names || (await services.poe2.gemNames().catch(() => []));
+      const names = gemNameList || (await gemNameLoad());
       // OCR slips: the trade site's own gem name, closest by letters
       const type = names.find((n) => R.norm(n) === g.type) || names.find((n) => R.norm(n) === R.closest(g.type, names.map(R.norm), 0.8));
       if (!type) { log('rewards2 gem not on trade', g.type); continue; }
-      const had = await services.poe2.gemPrice(type, g.level, { cachedOnly: true }).catch(() => undefined);
-      if (had !== undefined) { if (had != null) { gemFound.set(key, { ex: had, at: Date.now() }); t.set(key, had); } continue; }
+      const had = await services.poe2.gemSaved(type, g.level).catch(() => null);
+      if (had && Date.now() - had.at < GEM_KEEP) {
+        gemFound.set(key, had);
+        if (had.ex != null) t.set(key, had.ex);
+        if (Date.now() - had.at < GEM_FRESH) continue;
+      }
+      // never searched, or older than 6 hours: searched in the background
       gemPending.add(key); gemWaiting.push({ key, type, level: g.level });
     }
     gemPump();
@@ -192,7 +223,6 @@ function createRewards2({ services, log = () => {} }) {
     if (!rect) return false;
     // the whole game window at its own size: about half a second, so only every 2 seconds and only while looking
     const lines = await ocr({ x: rect.x, y: rect.y, w: rect.width, h: rect.height, scale: 1 }, 'search');
-    lastSearch = Date.now();
     let hit = false;
     for (const k of kinds) {
       // found meanwhile by a quick check, or switched off
@@ -245,7 +275,8 @@ function createRewards2({ services, log = () => {} }) {
         display = display || screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: p.area.x, y: p.area.y }));
         if (k === 'prices') await gemPrices(p.lines);
         const rows = k === 'prices' ? R.priceRows(p.lines, await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex') : R.rumourRows(p.lines, await rumourList());
-        for (const r of rows) if (gemPending.has(r.name)) r.label = '…';
+        // a gem being searched shows "…" only when it has no saved price to show meanwhile
+        for (const r of rows) if (gemPending.has(r.name) && !table?.has(r.name)) r.label = '…';
         blocks.push({ kind: k, rows: place(p.area, display, rows, p.left, p.lines) });
       }
       send({ blocks, display });
@@ -268,7 +299,7 @@ function createRewards2({ services, log = () => {} }) {
   function warm() {
     try { ocrProc('quick'); ocrProc('search'); } catch (e) { log('rewards2 ocr', e.message); }
     const c = conf();
-    if (c.prices) prices().catch((e) => log('rewards2 prices', e.message));
+    if (c.prices) { prices().catch((e) => log('rewards2 prices', e.message)); gemNameLoad(); }
     if (c.rumours) rumourList().catch((e) => log('rewards2 rumours', e.message));
     try { overlay(screen.getPrimaryDisplay()); } catch (e) { log('rewards2 overlay', e.message); }
   }

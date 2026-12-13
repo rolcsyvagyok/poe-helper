@@ -69,15 +69,20 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
     const r = Number(core.rates?.exalted);
     return Number.isFinite(r) && r > 0 ? v * r : null;
   }
-  // a Divine Orb in Exalted Orbs
+  // a Divine Orb in Exalted Orbs, from the Currency list
+  function divineFrom(list) {
+    const core = list?.core || {};
+    if (core.primary === 'divine' && Number(core.rates?.exalted) > 0) return Number(core.rates.exalted);
+    const line = (list?.lines || []).find((l) => l.id === 'divine');
+    return line ? exValue(list, line) : null;
+  }
   async function divineInEx(league) {
-    try {
-      const list = await exchange(league, 'Currency');
-      const core = list?.core || {};
-      if (core.primary === 'divine' && Number(core.rates?.exalted) > 0) return Number(core.rates.exalted);
-      const line = (list?.lines || []).find((l) => l.id === 'divine');
-      return line ? exValue(list, line) : null;
-    } catch (e) { log('poe.ninja poe2', e.message); return null; }
+    try { return divineFrom(await exchange(league, 'Currency')); } catch (e) { log('poe.ninja poe2', e.message); return null; }
+  }
+  /** An exchange list as last saved, however old, without asking poe.ninja: { data, savedAt } or null. */
+  function savedExchange(league, type) {
+    const e = cache?.get(`ninja2_ex_${league}_${type}`);
+    return e?.data ? { data: e.data, savedAt: e.savedAt || 0 } : null;
   }
 
   async function priceStackable(item, league) {
@@ -198,7 +203,7 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
     return out;
   }
 
-  return { price, divineInEx, exchange, items, rows, art, farmRows };
+  return { price, divineInEx, divineFrom, savedExchange, exchange, items, rows, art, farmRows };
 }
 
 /** The poe.ninja lists that price a NeverSink PoE2 filter category ("currency->omen" -> Ritual). */
