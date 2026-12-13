@@ -121,7 +121,7 @@ function createRewards2({ services, log = () => {} }) {
       const first = c.areas.prices || c.areas.rumours || c.areas.chime;
       const display = screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: first.x, y: first.y }));
       const blocks = [];
-      if (c.prices && c.areas.prices) blocks.push({ kind: 'prices', rows: place(c.areas.prices, display, R.priceRows(await ocr(c.areas.prices), await prices(), divineEx)) });
+      if (c.prices && c.areas.prices) blocks.push({ kind: 'prices', rows: place(c.areas.prices, display, R.priceRows(await ocr(c.areas.prices), await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex')) });
       if (c.rumours && c.areas.rumours) blocks.push({ kind: 'rumours', rows: place(c.areas.rumours, display, R.rumourRows(await ocr(c.areas.rumours), await rumourList())) });
       let ring = false;
       if (c.chime && c.areas.chime) ring = chime.observe(R.ritualCounter((await ocr(c.areas.chime)).map((l) => l.text).join(' ')));
@@ -174,6 +174,7 @@ function createRewards2({ services, log = () => {} }) {
   function set(patch) {
     const c = conf();
     const clean = Object.fromEntries(['prices', 'chime', 'rumours'].filter((k) => k in (patch || {})).map((k) => [k, !!patch[k]]));
+    if (patch && 'unit' in patch) clean.unit = patch.unit === 'chaos' ? 'chaos' : 'ex';
     services.settings.set('rewards2', { ...c, ...clean });
     apply();
     return services.settings.get('rewards2');

@@ -39,7 +39,14 @@ test('priced rows: totals, each, OCR slips, best row, ? for an unreadable gem', 
     { text: '3x Chaos Orb', y: 10 }, { text: 'Divlne Orb', y: 40 }, { text: 'Uncut Skill Gem (Levei 2O)', y: 70 }, { text: 'Uncut Skill Gem (Level 2?)', y: 80 },
     { text: 'Uncut Skill Gem (Level 20)', y: 100 }, { text: 'Reward', y: 130 }, { text: 'Some random words here', y: 160 },
   ], t, 200);
-  assert.deepStrictEqual(rows.map((r) => [r.y, r.label, !!r.best]), [[10, '30 ex (10 ex each)', false], [40, '1 div', false], [70, '?', false], [80, '?', false], [100, '1.5 div', true]]);
+  assert.deepStrictEqual(rows.map((r) => [r.y, r.label, !!r.best]), [[10, '3 chaos', false], [40, '1 div', false], [70, '?', false], [80, '?', false], [100, '1.5 div', true]]);
+});
+
+test('chaos: prices in chaos from the Chaos Orb\'s price, money rewards stay in their own currency', () => {
+  const t = R.priceTable(lists);
+  const rows = R.priceRows([{ text: '3x Chaos Orb', y: 0 }, { text: '2x Exalted Orb', y: 30 }, { text: 'Divine Orb', y: 60 }, { text: '2x Uncut Skill Gem (Level 19)', y: 90 }, { text: 'Uncut Skill Gem (Level 20)', y: 120 }], t, 200, 'chaos');
+  assert.deepStrictEqual(rows.map((r) => r.label), ['3 chaos', '2 ex', '1 div', '8 chaos (4 chaos each)', '1.5 div']);
+  assert.strictEqual(R.fmt(40, 200, 'chaos', null), '40 ex', 'no chaos price: exalted');
 });
 
 test('format: exalted under a divine, divines above', () => {
@@ -79,5 +86,5 @@ test('row spacing: the smallest gap, skipping unread rows; one row from its heig
 
 test('currency icons: exalted and divine from the currency list', () => {
   const icons = R.currencyIcons([{ core: { items: [{ id: 'divine', image: 'https://x/div.webp' }] }, items: [{ id: 'exalted', image: 'https://x/ex.webp' }] }]);
-  assert.deepStrictEqual(icons, { ex: 'https://x/ex.webp', div: 'https://x/div.webp' });
+  assert.deepStrictEqual(icons, { ex: 'https://x/ex.webp', div: 'https://x/div.webp', chaos: null });
 });

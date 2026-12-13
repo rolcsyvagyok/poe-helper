@@ -1702,7 +1702,10 @@ async function renderSettingsNow() {
               if (v && !st.rewards2?.areas?.[k]) { toast('Mark the area first'); renderSettings(); return; }
               await call('rewards2:set', { [k]: v }); renderSettings();
             }, label)),
-            h('button', { class: 'sm', onclick: async () => { const a = await call('rewards2:pick', k); if (a) toast('Area saved'); renderSettings(); } }, st.rewards2?.areas?.[k] ? 'Mark again' : 'Mark area'))))) : null,
+            h('button', { class: 'sm', onclick: async () => { const a = await call('rewards2:pick', k); if (a) toast('Area saved'); renderSettings(); } }, st.rewards2?.areas?.[k] ? 'Mark again' : 'Mark area'))),
+            field('Show prices in', h('select', { onchange: async (e) => { await call('rewards2:set', { unit: e.target.value }); toast('Saved'); } },
+              [['ex', 'Exalted Orbs'], ['chaos', 'Chaos Orbs']].map(([v, l]) => h('option', { value: v, selected: (st.rewards2?.unit || 'ex') === v }, l))),
+              'A divine or more shows in Divine Orbs. Rewards that are currency (3x Chaos Orb, a Divine Orb) stay in their own currency.'))) : null,
         p2 ? section('Campaign guide', 'Follows the zones you enter and shows their steps over the game.',
           h('div', { class: 'panel stack' },
             hotkeyField('hotkeyCampaign', 'Campaign guide overlay', st, 'Shows the steps of the zone you are in. Press it again (or Esc) to hide.', 'Alt+G'),

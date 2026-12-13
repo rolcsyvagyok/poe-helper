@@ -68,15 +68,23 @@ function closest(name, names, min = 0.84) {
   return best;
 }
 
-/** "12 ex", "0.4 ex", "1.5 div" (from a Divine Orb's worth in exalted). */
-function fmt(ex, divineEx) {
+const num = (v) => (v >= 10 ? Math.round(v) : v >= 1 ? +v.toFixed(1) : +v.toFixed(2));
+/** "12 ex", "0.4 ex", "1.5 div" (from a Divine Orb's worth in exalted); with unit 'chaos' and a Chaos Orb's worth
+    in exalted: "36 chaos" (a divine or more stays in div). */
+function fmt(ex, divineEx, unit = 'ex', chaosEx = null) {
   if (divineEx > 0 && ex >= divineEx) { const d = ex / divineEx; return `${d >= 10 ? Math.round(d) : +d.toFixed(1)} div`; }
-  return `${ex >= 10 ? Math.round(ex) : ex >= 1 ? +ex.toFixed(1) : +ex.toFixed(2)} ex`;
+  if (unit === 'chaos' && chaosEx > 0) return `${num(ex / chaosEx)} chaos`;
+  return `${num(ex)} ex`;
 }
+// a reward that is itself money is shown in its own currency, never turned into another
+const OWN = { 'exalted orb': 'ex', 'chaos orb': 'chaos', 'divine orb': 'div' };
 
 /** OCR lines ({ text, x, y, w, h }) -> priced rows { y, h, x, w, name, label, ex, best }. Lines that aren't an
-    item are left out; a gem whose level can't be read shows "?". */
-function priceRows(lines, table, divineEx) {
+    item are left out; a gem whose level can't be read shows "?". unit: 'ex' or 'chaos' (worked out from the
+    Chaos Orb's price in the table). */
+function priceRows(lines, table, divineEx, unit = 'ex') {
+  const chaosEx = table.get('chaos orb') || null;
+  const show = (ex) => fmt(ex, divineEx, unit, chaosEx);
   const rows = [];
   for (const l of lines || []) {
     const { name, qty } = parseRow(l.text);
@@ -89,7 +97,7 @@ function priceRows(lines, table, divineEx) {
     if (gem === '' || (key && !table.has(key))) { if (gem !== null) rows.push(row); continue; }
     if (!key) continue;
     row.ex = table.get(key) * qty;
-    row.label = qty > 1 ? `${fmt(row.ex, divineEx)} (${fmt(row.ex / qty, divineEx)} each)` : fmt(row.ex, divineEx);
+    row.label = OWN[key] ? `${qty} ${OWN[key]}` : qty > 1 ? `${show(row.ex)} (${show(row.ex / qty)} each)` : show(row.ex);
     rows.push(row);
   }
   const priced = rows.filter((r) => r.ex != null);
@@ -106,11 +114,11 @@ function rowPitch(rows) {
   return gaps.length ? Math.min(...gaps) : h * 1.8;
 }
 
-/** The Exalted and Divine Orb pictures from poe.ninja's currency list: { ex, div } (urls, or missing). */
+/** The Exalted, Divine and Chaos Orb pictures from poe.ninja's currency list: { ex, div, chaos } (urls, or missing). */
 function currencyIcons(lists) {
   const all = lists.flatMap((l) => [...(l?.core?.items || []), ...(l?.items || [])]);
   const img = (id) => all.find((x) => x.id === id)?.image || null;
-  return { ex: img('exalted'), div: img('divine') };
+  return { ex: img('exalted'), div: img('divine'), chaos: img('chaos') };
 }
 
 // ---------- ritual tribute counter ----------

@@ -6,9 +6,9 @@ const box = document.getElementById('rw');
 const chime = new Audio('sounds/chime.mp3');
 function label(text, icons, size) {
   const out = [];
-  for (const part of String(text).split(/( ex\b| div\b)/)) {
+  for (const part of String(text).split(/( ex\b| div\b| chaos\b)/)) {
     const unit = part.trim();
-    if ((unit === 'ex' || unit === 'div') && icons?.[unit]) {
+    if (['ex', 'div', 'chaos'].includes(unit) && icons?.[unit]) {
       const img = document.createElement('img');
       img.src = icons[unit]; img.alt = unit; img.className = 'rw-cur';
       img.style.width = img.style.height = `${Math.round(size * 1.05)}px`;
