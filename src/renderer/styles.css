@@ -2473,7 +2473,8 @@ td.cj-here .cj-cell { box-shadow: 0 0 0 2px #4a90d9; }
 body.rw { background: transparent; overflow: hidden; user-select: none; }
 .rw-label { position: absolute; transform: translateY(-50%); display: flex; align-items: center; gap: 0.15em; box-sizing: border-box; padding: 0 0.45em; border-radius: 5px; background: rgba(12, 14, 18, 0.9); border: 1px solid #3a4150; color: #e8e6df; font-family: system-ui, sans-serif; font-weight: 700; white-space: nowrap; }
 .rw-cur { display: block; object-fit: contain; }
-.rw-best { background: #f0a030; border: 2px solid #ffd48a; color: #16120a; box-shadow: 0 0 10px rgba(240, 160, 48, 0.7); }
+.rw-main { display: flex; align-items: center; justify-content: flex-end; gap: 0.15em; }
+.rw-best { background: #f0a030; border-color: #ffd48a; color: #16120a; box-shadow: 0 0 0 1px #ffd48a, 0 0 10px rgba(240, 160, 48, 0.7); }
 .rw-frame { position: absolute; transform: translateY(-50%); box-sizing: border-box; border: 2px dashed #f0a030; border-radius: 4px; box-shadow: 0 0 8px rgba(240, 160, 48, 0.5); }
 .rw-unsure { color: #8fa3bf; border-style: dashed; }
 .rw-rumours { color: #9cc8ff; }

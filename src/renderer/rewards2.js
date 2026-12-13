@@ -1,6 +1,7 @@
 'use strict';
 // PoE2 reward overlay: a label next to each row the main process read off the screen, as tall as the row, with
 // the Exalted / Divine Orb picture for "ex" / "div". The best row is filled and framed in the list. Click-through.
+// The price part of every label has the same width, so the first currency pictures sit in one column; "(… each)" sticks out.
 const box = document.getElementById('rw');
 const chime = new Audio('sounds/chime.mp3');
 function label(text, icons, size) {
@@ -24,7 +25,12 @@ window.poe.on('rewards2:show', ({ blocks, chime: ring, icons }) => {
       const d = document.createElement('div');
       d.className = `rw-label rw-${b.kind}${r.best ? ' rw-best' : ''}${r.unsure ? ' rw-unsure' : ''}`;
       Object.assign(d.style, { left: `${r.left}px`, top: `${r.top}px`, height: `${Math.round((r.size || 22) * 0.82)}px`, fontSize: `${fs}px` });
-      d.append(...(r.best ? [document.createTextNode('★ ')] : []), ...label(r.label, icons, fs));
+      const cut = r.label.indexOf(' (');
+      const main = document.createElement('span');
+      main.className = 'rw-main';
+      main.append(...(r.best ? [document.createTextNode('★ ')] : []), ...label(cut < 0 ? r.label : r.label.slice(0, cut), icons, fs));
+      d.append(main, ...(cut < 0 ? [] : label(r.label.slice(cut), icons, fs)));
+      if (b.kind === 'prices') d.dataset.block = 'prices';
       nodes.push(d);
       if (r.frame) {
         const f = document.createElement('div');
@@ -35,5 +41,8 @@ window.poe.on('rewards2:show', ({ blocks, chime: ring, icons }) => {
     }
   }
   box.replaceChildren(...nodes);
+  const mains = [...box.querySelectorAll('[data-block=prices] .rw-main')];
+  const wide = Math.max(0, ...mains.map((m) => m.getBoundingClientRect().width));
+  for (const m of mains) m.style.minWidth = `${Math.ceil(wide)}px`;
   if (ring) { chime.currentTime = 0; chime.play().catch(() => {}); }
 });
