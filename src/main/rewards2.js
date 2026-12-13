@@ -102,14 +102,15 @@ function createRewards2({ services, log = () => {} }) {
   }
   // a row's place on the overlay: next to the area's right edge, at the row's height, as tall as a row
   // (physical px -> the window's DIP). The best row also gets a frame round it in the list.
-  function place(area, display, rows) {
+  function place(area, display, rows, left = area.x) {
     const k = display.scaleFactor || 1;
     const size = R.rowPitch(rows) / k;
     const dip = (x, y) => { const p = screen.screenToDipPoint({ x, y }); return { x: p.x - display.bounds.x, y: p.y - display.bounds.y }; };
     return rows.map((r) => {
       const p = dip(area.x + area.w + 6, area.y + r.y + (r.h || 0) / 2);
+      const l = dip(left, area.y + r.y + (r.h || 0) / 2);
       const f = dip(area.x + (r.x || 0) - 8, area.y + r.y + (r.h || 0) / 2);
-      return { left: p.x, top: p.y, size, frame: r.best ? { left: f.x, width: p.x - f.x - 4 } : null, label: r.label, best: !!r.best, unsure: r.label === '?' };
+      return { left: p.x, leftEdge: l.x, top: p.y, size, frame: r.best ? { left: f.x, width: p.x - f.x - 4 } : null, label: r.label, best: !!r.best, unsure: r.label === '?' };
     });
   }
 
@@ -138,7 +139,8 @@ function createRewards2({ services, log = () => {} }) {
     const a = found[k]; const lines = await ocr(a); const f = R.findList(lines, R.TITLES[k]);
     if (!f) { found[k] = null; lastSearch = 0; return null; }
     const list = lines.filter((l) => l.y >= f.y && l.y < f.y + f.h).map((l) => ({ ...l, x: l.x - f.x, y: l.y - f.y }));
-    return { area: { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h }, lines: list };
+    // the panel's left side: its title or list, and a gap about two titles high for the frame round it
+    return { area: { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h }, lines: list, left: a.x + Math.min(f.x, f.title.x) - f.title.h * 2 };
   }
   async function tick() {
     if (busy) { again = true; return; }
@@ -154,7 +156,7 @@ function createRewards2({ services, log = () => {} }) {
         if (!p) continue;
         display = display || screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: p.area.x, y: p.area.y }));
         const rows = k === 'prices' ? R.priceRows(p.lines, await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex') : R.rumourRows(p.lines, await rumourList());
-        blocks.push({ kind: k, rows: place(p.area, display, rows) });
+        blocks.push({ kind: k, rows: place(p.area, display, rows, p.left) });
       }
       send({ blocks, display });
     } catch (e) { log('rewards2', e.message); } finally {

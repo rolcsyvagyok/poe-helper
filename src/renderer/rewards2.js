@@ -29,7 +29,7 @@ window.poe.on('rewards2:show', ({ blocks, icons }) => {
       main.className = 'rw-main';
       main.append(...(r.best ? [document.createTextNode('★ ')] : []), ...label(cut < 0 ? r.label : r.label.slice(0, cut), icons, fs));
       d.append(main, ...(cut < 0 ? [] : label(r.label.slice(cut), icons, fs)));
-      if (b.kind === 'prices') d.dataset.block = 'prices';
+      d.dataset.block = b.kind; d.dataset.leftEdge = r.leftEdge ?? '';
       nodes.push(d);
       if (r.frame) {
         const f = document.createElement('div');
@@ -43,4 +43,10 @@ window.poe.on('rewards2:show', ({ blocks, icons }) => {
   const mains = [...box.querySelectorAll('[data-block=prices] .rw-main')];
   const wide = Math.max(0, ...mains.map((m) => m.getBoundingClientRect().width));
   for (const m of mains) m.style.minWidth = `${Math.ceil(wide)}px`;
+  // a list near the right edge of the screen: all its labels go on the left of the panel instead
+  for (const kind of new Set(blocks.map((b) => b.kind))) {
+    const ls = [...box.querySelectorAll(`.rw-label[data-block=${kind}]`)];
+    if (!ls.some((d) => d.getBoundingClientRect().right > window.innerWidth - 4)) continue;
+    for (const d of ls) if (d.dataset.leftEdge !== '') d.style.left = `${Math.max(4, Number(d.dataset.leftEdge) - d.offsetWidth)}px`;
+  }
 });
