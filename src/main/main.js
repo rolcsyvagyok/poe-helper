@@ -245,9 +245,8 @@ function keepOverlay(on = true) {
   overlay?.webContents.send('overlay:kept', on);
 }
 
-function showOverlayAtCursor(payload) {
-  if (!overlay) return;
-  const pt = screen.getCursorScreenPoint();
+/** Where the popup goes for the mouse at pt: where you last dragged it, else beside the item. */
+function overlayPlace(pt) {
   const d = screen.getDisplayNearestPoint(pt).workArea;
   const [w, h] = overlay.getSize();
   const saved = services.settings.get('overlayPos');
@@ -263,6 +262,13 @@ function showOverlayAtCursor(payload) {
   }
   x = Math.max(d.x + 8, Math.min(x, d.x + d.width - w - 8));
   y = Math.max(d.y + 8, Math.min(y, d.y + d.height - h - 8));
+  return { x, y, w, h };
+}
+
+function showOverlayAtCursor(payload) {
+  if (!overlay) return;
+  const pt = screen.getCursorScreenPoint();
+  const { x, y } = overlayPlace(pt);
   ignoreMoveUntil = Date.now() + 400;
   keepOverlay(false);
   overlay.setPosition(Math.round(x), Math.round(y));
@@ -355,6 +361,12 @@ async function priceCheck({ advanced = false, accelerator = '', compare = false 
   if (focused) {
     if (focused === overlay) overlay.hide(); else focused.blur();
     await new Promise((r) => setTimeout(r, 150));
+  }
+  // the popup shows at once (loading) instead of after the game's copy, unless it would cover the item:
+  // the game copies only the item the mouse is over
+  if (overlay && !overlay.isDestroyed()) {
+    const pt = screen.getCursorScreenPoint(); const r = overlayPlace(pt);
+    if (!(pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h)) showOverlayAtCursor({ loading: true });
   }
   let text = null;
   try { text = await copyItemFromGame({ advanced, accelerator }); } catch (e) { log('price check: copy failed', e.message); }
