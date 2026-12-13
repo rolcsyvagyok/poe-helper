@@ -29,8 +29,9 @@ function priceTable(lists) {
 function parseRow(text) {
   let s = norm(text);
   let qty = 1;
-  let m = s.match(/^(\d{1,4}) ?x (.+)$/);
-  if (m) { qty = +m[1]; s = m[2]; } else if ((m = s.match(/^(.+?) x ?(\d{1,4})$/))) { qty = +m[2]; s = m[1]; } else if ((m = String(text).match(/^(.+?)\s*\((\d{1,4})\)\s*$/)) && !/level/i.test(m[1] + text)) { qty = +m[2]; s = norm(m[1]); }
+  // "1x" often reads as "Ix" or "lx"
+  let m = s.match(/^(\d{1,4}|[il]) ?x (.+)$/);
+  if (m) { qty = /\d/.test(m[1]) ? +m[1] : 1; s = m[2]; } else if ((m = s.match(/^(.+?) x ?(\d{1,4})$/))) { qty = +m[2]; s = m[1]; } else if ((m = String(text).match(/^(.+?)\s*\((\d{1,4})\)\s*$/)) && !/level/i.test(m[1] + text)) { qty = +m[2]; s = norm(m[1]); }
   return { name: s, qty: qty || 1 };
 }
 
@@ -96,6 +97,22 @@ function priceRows(lines, table, divineEx) {
   return rows;
 }
 
+/** The list's row spacing (same units as y): the smallest gap between rows, as rows that couldn't be read
+    leave double gaps. One row: from its text height. */
+function rowPitch(rows) {
+  const ys = rows.map((r) => r.y).sort((a, b) => a - b);
+  const h = Math.max(...rows.map((r) => r.h || 0), 0) || 16;
+  const gaps = ys.slice(1).map((y, i) => y - ys[i]).filter((g) => g >= h);
+  return gaps.length ? Math.min(...gaps) : h * 1.8;
+}
+
+/** The Exalted and Divine Orb pictures from poe.ninja's currency list: { ex, div } (urls, or missing). */
+function currencyIcons(lists) {
+  const all = lists.flatMap((l) => [...(l?.core?.items || []), ...(l?.items || [])]);
+  const img = (id) => all.find((x) => x.id === id)?.image || null;
+  return { ex: img('exalted'), div: img('divine') };
+}
+
 // ---------- ritual tribute counter ----------
 /** "4/4" -> { n: 4, m: 4 }, tolerant of the OCR slips on the small font (/ read as 1, l, I, |; O for 0). */
 function ritualCounter(text) {
@@ -154,4 +171,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, norm, priceTable, parseRow, gemKey, levenshtein, closest, fmt, priceRows, ritualCounter, chimeState, parseRumourCsv, rumourRows };
+module.exports = { REWARD_LISTS, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, levenshtein, closest, fmt, priceRows, ritualCounter, chimeState, parseRumourCsv, rumourRows };

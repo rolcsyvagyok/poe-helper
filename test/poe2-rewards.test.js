@@ -19,6 +19,8 @@ test('price table: in exalted, whatever the list is priced in', () => {
 
 test('rows: stack counts in front, behind and in brackets', () => {
   assert.deepStrictEqual(R.parseRow('3x Chaos Orb'), { name: 'chaos orb', qty: 3 });
+  assert.deepStrictEqual(R.parseRow('IX Glacial Rune'), { name: 'glacial rune', qty: 1 });
+  assert.deepStrictEqual(R.parseRow('lx Adept Rune'), { name: 'adept rune', qty: 1 });
   assert.deepStrictEqual(R.parseRow('Chaos Orb x12'), { name: 'chaos orb', qty: 12 });
   assert.deepStrictEqual(R.parseRow('Chaos Orb (4)'), { name: 'chaos orb', qty: 4 });
   assert.deepStrictEqual(R.parseRow('Uncut Skill Gem (Level 20)'), { name: 'uncut skill gem level 20', qty: 1 });
@@ -68,4 +70,14 @@ test('rumours: the sheet CSV and matching panel lines', () => {
   assert.deepStrictEqual(list.map((r) => r.rumor), ['Wild,.Roaming Free', 'Fallen Stars']);
   const rows = R.rumourRows([{ text: 'ISLAND RUMOURS', y: 0 }, { text: 'Fa1len Stars', y: 30 }, { text: 'Wild, Roaming Free', y: 60 }], list);
   assert.deepStrictEqual(rows.map((r) => [r.y, r.label, r.best]), [[30, 'S+ · Moor · Runestones', true], [60, 'D · Grazed Praire · Azmeri Spirits', false]]);
+});
+
+test('row spacing: the smallest gap, skipping unread rows; one row from its height', () => {
+  assert.strictEqual(R.rowPitch([{ y: 0, h: 20 }, { y: 37, h: 20 }, { y: 111, h: 20 }]), 37);
+  assert.strictEqual(R.rowPitch([{ y: 5, h: 20 }]), 36);
+});
+
+test('currency icons: exalted and divine from the currency list', () => {
+  const icons = R.currencyIcons([{ core: { items: [{ id: 'divine', image: 'https://x/div.webp' }] }, items: [{ id: 'exalted', image: 'https://x/ex.webp' }] }]);
+  assert.deepStrictEqual(icons, { ex: 'https://x/ex.webp', div: 'https://x/div.webp' });
 });

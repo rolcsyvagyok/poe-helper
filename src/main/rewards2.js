@@ -51,12 +51,12 @@ function createRewards2({ services, log = () => {} }) {
   }
 
   // ---------- data ----------
-  let table = null; let tableAt = 0; let divineEx = null;
+  let table = null; let tableAt = 0; let divineEx = null; let icons = {};
   async function prices() {
     if (table && Date.now() - tableAt < 10 * 60 * 1000) return table;
     const league = await services.poe2.getLeague();
     const lists = await Promise.all(R.REWARD_LISTS.map((t) => services.poe2.ninja2.exchange(league, t).catch((e) => { log('rewards2 prices', t, e.message); return null; })));
-    table = R.priceTable(lists); tableAt = Date.now();
+    table = R.priceTable(lists); tableAt = Date.now(); icons = R.currencyIcons(lists);
     divineEx = await services.poe2.ninja2.divineInEx(league).catch(() => null);
     return table;
   }
@@ -93,14 +93,19 @@ function createRewards2({ services, log = () => {} }) {
     const any = payload.blocks.some((b) => b.rows.length) || payload.chime;
     if (!any) { if (win && !win.isDestroyed() && win.isVisible()) win.hide(); return; }
     const w = overlay(payload.display);
-    const go = () => { w.webContents.send('rewards2:show', { blocks: payload.blocks, chime: payload.chime }); if (!w.isVisible()) w.showInactive(); };
+    const go = () => { w.webContents.send('rewards2:show', { blocks: payload.blocks, chime: payload.chime, icons }); if (!w.isVisible()) w.showInactive(); };
     if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go();
   }
-  // a row's place on the overlay: next to the area's right edge, at the row's height (physical px -> the window's DIP)
+  // a row's place on the overlay: next to the area's right edge, at the row's height, as tall as a row
+  // (physical px -> the window's DIP). The best row also gets a frame round it in the list.
   function place(area, display, rows) {
+    const k = display.scaleFactor || 1;
+    const size = R.rowPitch(rows) / k;
+    const dip = (x, y) => { const p = screen.screenToDipPoint({ x, y }); return { x: p.x - display.bounds.x, y: p.y - display.bounds.y }; };
     return rows.map((r) => {
-      const p = screen.screenToDipPoint({ x: area.x + area.w + 6, y: area.y + r.y + (r.h || 0) / 2 });
-      return { left: p.x - display.bounds.x, top: p.y - display.bounds.y, label: r.label, best: !!r.best, unsure: r.label === '?' };
+      const p = dip(area.x + area.w + 6, area.y + r.y + (r.h || 0) / 2);
+      const f = dip(area.x + (r.x || 0) - 8, area.y + r.y + (r.h || 0) / 2);
+      return { left: p.x, top: p.y, size, frame: r.best ? { left: f.x, width: p.x - f.x - 4 } : null, label: r.label, best: !!r.best, unsure: r.label === '?' };
     });
   }
 
@@ -113,7 +118,7 @@ function createRewards2({ services, log = () => {} }) {
       if (!on()) { stop(); return; }
       if (foreground.poeInFront() === false) { send({ blocks: [] }); return; }
       const c = conf();
-      const first = c.areas.prices || c.areas.rumours || c.areas.ritual;
+      const first = c.areas.prices || c.areas.rumours || c.areas.chime;
       const display = screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: first.x, y: first.y }));
       const blocks = [];
       if (c.prices && c.areas.prices) blocks.push({ kind: 'prices', rows: place(c.areas.prices, display, R.priceRows(await ocr(c.areas.prices), await prices(), divineEx)) });
