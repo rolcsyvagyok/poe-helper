@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.209 - 2026-12-13
+
+* [Settings] Price check: the popup opens the moment you press the hotkey, and the price fills in once the game has copied the item.
+- Before, it waited for the game's copy, which can take most of a second when the game is busy.
+
 ## 1.0.208 - 2026-12-13
 
 * [Settings] PoE2 Expedition price check (was Reward prices) is on by itself: Runeshape Combinations prices and Island Rumour ratings show without marking anything.
