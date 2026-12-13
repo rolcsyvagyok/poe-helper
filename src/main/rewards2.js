@@ -15,7 +15,8 @@ const TICK = 1000;
 const PRELOAD = path.join(__dirname, '..', 'preload.js');
 
 function createRewards2({ services, log = () => {} }) {
-  const conf = () => services.settings.get('rewards2') || {};
+  // both on unless switched off in Settings
+  const conf = () => ({ prices: true, rumours: true, ...(services.settings.get('rewards2') || {}) });
   // prices and rumours find their panel by itself when no area is marked
   const on = () => services.settings.get('game') === 'poe2' && process.platform === 'win32' && !!(conf().prices || conf().rumours);
 

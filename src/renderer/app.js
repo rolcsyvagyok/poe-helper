@@ -1697,7 +1697,7 @@ async function renderSettingsNow() {
             ['prices', 'Prices next to the Runeshape Combinations list, from poe.ninja'],
             ['rumours', 'Island Rumour ratings next to the rumour list, wherever it opens on the Atlas, from the community sheet'],
           ].map(([k, label]) => h('div', { class: 'row', style: { flexWrap: 'nowrap' } },
-            h('span', { style: { flex: 1 } }, toggle(!!st.rewards2?.[k], async (v) => {
+            h('span', { style: { flex: 1 } }, toggle(st.rewards2?.[k] !== false, async (v) => {
               await call('rewards2:set', { [k]: v }); renderSettings();
             }, label)))),
             field('Show prices in', h('select', { onchange: async (e) => { await call('rewards2:set', { unit: e.target.value }); toast('Saved'); } },
