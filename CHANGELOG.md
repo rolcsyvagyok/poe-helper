@@ -5,6 +5,12 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.207 - 2026-12-13
+
+* [Settings] PoE2 Island Rumours: ratings now show for the rumours as the Atlas writes them ("Somethin' fishy..."), wherever the panel opens.
+- Rumours are matched word by word, so the handwritten names are found even when they read badly.
+- The rumour panel can no longer be marked: it is always found by itself, and found again as soon as it opens somewhere else.
+
 ## 1.0.206 - 2026-12-13
 
 * [Settings] PoE2 reward prices find the Runeshape Combinations and Island Rumours lists by themselves: no marking needed. Marking still works for other lists, and the ritual chime still needs its counter marked.

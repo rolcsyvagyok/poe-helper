@@ -23,7 +23,7 @@ the release steps, CHANGELOG.md what each version changed (written for players),
   - Each game has its own filter and filter setup: `switchGameFilter` in services.js parks every filter key in `settings.gameFilters[game]` and brings back the other's.
   - The filter folder is `My Games/Path of Exile 2`. `FilterManager.writeNow2` builds a PoE2 filter with only the game-neutral parts (tier patch, strictness, own rules, My bases, sizes); never the PoE1 rules, whose item names would stop the game loading the filter.
   - PoE2 strictness: `strictness2.json`, rebuilt with `node scripts/build-strictness.js --poe2 <7 NeverSink PoE2 filters, Soft first>`; a filter is told apart by its header (`isPoe2Filter`).
-  - Reward overlay (Settings → Reward prices): `src/main/rewards2.js` reads marked screen areas once a second with Windows OCR (`src/main/ocr.ps1`, one PowerShell process, JSON lines); the logic is `src/core/poe2/rewards.js`; windows `renderer/rewards2.html` (click-through) and `renderer/pick-area.html`.
+  - Reward overlay (Settings → Reward prices): `src/main/rewards2.js` finds panels by their title (`TITLES`, `findList`) or uses marked areas, and reads them once a second with Windows OCR (`src/main/ocr.ps1`, one PowerShell process, JSON lines); the logic is `src/core/poe2/rewards.js`; windows `renderer/rewards2.html` (click-through) and `renderer/pick-area.html`.
   - Tier prices come from poe.ninja's PoE2 lists in exalted (`listsForType2`); the Loot filter page uses `CATEGORIES2`.
 - `src/pob/` — Lua run inside the user's own Path of Building install.
   - `SimpleGraphic.lua`: stubs for PoB's graphics host.
