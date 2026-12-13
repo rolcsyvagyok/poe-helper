@@ -121,6 +121,29 @@ function currencyIcons(lists) {
   return { ex: img('exalted'), div: img('divine'), chaos: img('chaos') };
 }
 
+// ---------- finding a panel by itself ----------
+// the titles above the lists, as OCR reads them (normalized)
+const TITLES = { prices: ['runeshape combinations'], rumours: ['island rumours', 'island rumors'] };
+/** In OCR lines of the whole game window, a panel's title and the list under it -> the list's box
+    { x, y, w, h } (same pixels as the lines), or null. The list is the lines below the title, centred under it
+    (rows reach about a title's width either side), until a gap far bigger than a row. */
+function findList(lines, titles) {
+  const title = (lines || []).find((l) => { const n = norm(l.text); return titles.some((t) => n.includes(t)) || closest(n, titles, 0.8); });
+  if (!title) return null;
+  const cx = title.x + title.w / 2; const half = title.w * 1.1; const th = title.h || 16;
+  const below = lines.filter((l) => l !== title && l.y > title.y + th / 2 && Math.abs(l.x + l.w / 2 - cx) <= half).sort((a, b) => a.y - b.y);
+  const list = [];
+  let last = title.y + th;
+  for (const l of below) {
+    if (l.y - last > th * 4) break;
+    list.push(l); last = l.y + l.h;
+  }
+  if (!list.length) return null;
+  const x = Math.min(...list.map((l) => l.x)) - 4; const y = Math.min(...list.map((l) => l.y)) - 4;
+  // the right side reaches past the text to about the panel's edge, so labels sit outside the panel
+  return { x, y, w: Math.max(...list.map((l) => l.x + l.w)) + th - x, h: last + 4 - y };
+}
+
 // ---------- ritual tribute counter ----------
 /** "4/4" -> { n: 4, m: 4 }, tolerant of the OCR slips on the small font (/ read as 1, l, I, |; O for 0). */
 function ritualCounter(text) {
@@ -179,4 +202,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, levenshtein, closest, fmt, priceRows, ritualCounter, chimeState, parseRumourCsv, rumourRows };
+module.exports = { REWARD_LISTS, TITLES, findList, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, levenshtein, closest, fmt, priceRows, ritualCounter, chimeState, parseRumourCsv, rumourRows };

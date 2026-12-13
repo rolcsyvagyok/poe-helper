@@ -3,6 +3,7 @@
 # One JSON answer per line: {"lines":[{"text":"..","x":..,"y":..,"w":..,"h":..}]} in the area's own pixels.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 Add-Type -Name Dpi -Namespace PoeHelper -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'

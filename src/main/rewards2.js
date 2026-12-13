@@ -15,7 +15,8 @@ const PRELOAD = path.join(__dirname, '..', 'preload.js');
 
 function createRewards2({ services, log = () => {} }) {
   const conf = () => services.settings.get('rewards2') || {};
-  const on = () => services.settings.get('game') === 'poe2' && process.platform === 'win32' && ['prices', 'chime', 'rumours'].some((k) => conf()[k] && conf().areas?.[k]);
+  // prices and rumours find their panel by itself when no area is marked; the chime needs its area marked
+  const on = () => services.settings.get('game') === 'poe2' && process.platform === 'win32' && (conf().prices || conf().rumours || (conf().chime && conf().areas?.chime));
 
   // ---------- OCR: one PowerShell process, one request at a time ----------
   let ps = null; let buf = ''; const waiting = [];
@@ -31,7 +32,8 @@ function createRewards2({ services, log = () => {} }) {
       while ((i = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
         if (!line) continue;
-        let j; try { j = JSON.parse(line); } catch { continue; }
+        // an answer that can't be read still answers its request, so the queue stays in step
+        let j; try { j = JSON.parse(line); } catch { j = { lines: [] }; }
         if (j.ready) continue;
         if (j.error && !waiting.length) log('rewards2 ocr', j.error);
         waiting.shift()?.(j);
@@ -46,7 +48,7 @@ function createRewards2({ services, log = () => {} }) {
       const p = ocrProc();
       const t = setTimeout(() => { log('rewards2 ocr', 'timed out'); p.kill(); }, 15000);
       waiting.push((j) => { clearTimeout(t); resolve(j.lines || []); });
-      p.stdin.write(`${JSON.stringify({ x: area.x, y: area.y, w: area.w, h: area.h, scale: area.h < 120 ? 3 : 2 })}\n`);
+      p.stdin.write(`${JSON.stringify({ x: area.x, y: area.y, w: area.w, h: area.h, scale: area.scale || (area.h < 120 ? 3 : 2) })}\n`);
     });
   }
 
@@ -111,6 +113,21 @@ function createRewards2({ services, log = () => {} }) {
 
   // ---------- the loop ----------
   let timer = null; let busy = false; const chime = R.chimeState();
+  // panels found by their title: { prices, rumours } -> area; let go after a few reads with nothing in them
+  const found = {}; const misses = {}; let lastSearch = 0;
+  async function search(kinds) {
+    if (!kinds.length || Date.now() - lastSearch < 2000) return;
+    lastSearch = Date.now();
+    const rect = foreground.poeRect();
+    if (!rect) return;
+    // the whole game window at its own size: about half a second, so only every 2 seconds and only while looking
+    const lines = await ocr({ x: rect.x, y: rect.y, w: rect.width, h: rect.height, scale: 1 });
+    for (const k of kinds) {
+      const f = R.findList(lines, R.TITLES[k]);
+      if (f) { found[k] = { x: rect.x + f.x, y: rect.y + f.y, w: f.w, h: f.h }; misses[k] = 0; }
+    }
+  }
+  const seen = (k, rows) => { if (!found[k] || conf().areas?.[k]) return; misses[k] = rows.length ? 0 : (misses[k] || 0) + 1; if (misses[k] >= 3) found[k] = null; };
   async function tick() {
     if (busy) return;
     busy = true;
@@ -118,13 +135,22 @@ function createRewards2({ services, log = () => {} }) {
       if (!on()) { stop(); return; }
       if (foreground.poeInFront() === false) { send({ blocks: [] }); return; }
       const c = conf();
-      const first = c.areas.prices || c.areas.rumours || c.areas.chime;
+      const areaOf = (k) => c.areas?.[k] || found[k] || null;
+      await search(['prices', 'rumours'].filter((k) => c[k] && !areaOf(k)));
+      const first = areaOf('prices') || areaOf('rumours') || c.areas?.chime;
+      if (!first) { send({ blocks: [] }); return; }
       const display = screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: first.x, y: first.y }));
       const blocks = [];
-      if (c.prices && c.areas.prices) blocks.push({ kind: 'prices', rows: place(c.areas.prices, display, R.priceRows(await ocr(c.areas.prices), await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex')) });
-      if (c.rumours && c.areas.rumours) blocks.push({ kind: 'rumours', rows: place(c.areas.rumours, display, R.rumourRows(await ocr(c.areas.rumours), await rumourList())) });
+      if (c.prices && areaOf('prices')) {
+        const a = areaOf('prices'); const rows = R.priceRows(await ocr(a), await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex');
+        seen('prices', rows); blocks.push({ kind: 'prices', rows: place(a, display, rows) });
+      }
+      if (c.rumours && areaOf('rumours')) {
+        const a = areaOf('rumours'); const rows = R.rumourRows(await ocr(a), await rumourList());
+        seen('rumours', rows); blocks.push({ kind: 'rumours', rows: place(a, display, rows) });
+      }
       let ring = false;
-      if (c.chime && c.areas.chime) ring = chime.observe(R.ritualCounter((await ocr(c.areas.chime)).map((l) => l.text).join(' ')));
+      if (c.chime && c.areas?.chime) ring = chime.observe(R.ritualCounter((await ocr(c.areas.chime)).map((l) => l.text).join(' ')));
       send({ blocks, chime: ring, display });
     } catch (e) { log('rewards2', e.message); } finally { busy = false; }
   }
@@ -174,6 +200,8 @@ function createRewards2({ services, log = () => {} }) {
   function set(patch) {
     const c = conf();
     const clean = Object.fromEntries(['prices', 'chime', 'rumours'].filter((k) => k in (patch || {})).map((k) => [k, !!patch[k]]));
+    // forget a marked area: that panel is found by itself again
+    if (['prices', 'rumours'].includes(patch?.forget)) { const areas = { ...(c.areas || {}) }; delete areas[patch.forget]; clean.areas = areas; found[patch.forget] = null; }
     if (patch && 'unit' in patch) clean.unit = patch.unit === 'chaos' ? 'chaos' : 'ex';
     services.settings.set('rewards2', { ...c, ...clean });
     apply();

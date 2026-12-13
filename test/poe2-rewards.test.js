@@ -88,3 +88,19 @@ test('currency icons: exalted and divine from the currency list', () => {
   const icons = R.currencyIcons([{ core: { items: [{ id: 'divine', image: 'https://x/div.webp' }] }, items: [{ id: 'exalted', image: 'https://x/ex.webp' }] }]);
   assert.deepStrictEqual(icons, { ex: 'https://x/ex.webp', div: 'https://x/div.webp', chaos: null });
 });
+
+test('find a panel: the list under its title, not the rest of the screen', () => {
+  // laid out like the Runeshape Combinations panel: title centred, names right-aligned under it
+  const lines = [
+    { text: 'MAP OBJECTIVES', x: 2300, y: 380, w: 160, h: 20 },
+    { text: 'Runeshape Combinatlons', x: 160, y: 300, w: 220, h: 22 },
+    { text: '1x Ancient Rune of Splinters', x: 200, y: 340, w: 250, h: 20 },
+    { text: 'IX Rune of the Blossom', x: 260, y: 380, w: 190, h: 20 },
+    { text: '6x Armourer\'s Scrap', x: 280, y: 420, w: 170, h: 20 },
+    { text: 'Legacy of the Maji', x: 2300, y: 420, w: 180, h: 20 },
+    { text: 'chat line far below', x: 100, y: 1000, w: 300, h: 20 },
+  ];
+  assert.deepStrictEqual(R.findList(lines, R.TITLES.prices), { x: 196, y: 336, w: 276, h: 108 });
+  assert.strictEqual(R.findList(lines, R.TITLES.rumours), null);
+  assert.ok(R.findList([{ text: 'ISLAND RUMOURS', x: 100, y: 50, w: 150, h: 20 }, { text: 'Fallen Stars', x: 110, y: 90, w: 120, h: 18 }], R.TITLES.rumours));
+});
