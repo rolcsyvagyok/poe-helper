@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.214 - 2026-12-13
+
+* [Settings] PoE2 Expedition price check shows prices much sooner: about half a second after the Runeshape Combinations panel opens, instead of up to 3 seconds. It remembers where the panel was and checks just that spot several times a second.
+- The whole game window is still searched every 2 seconds for a panel that opened somewhere new (Island Rumours open where you click), but now beside the quick checks, never in their way.
+- Prices, rumours, screen reading and the overlay are got ready when the price check starts, so the first panel no longer waits for them; older prices stay up while new ones load.
+- Reading the screen is quicker: the whole window is no longer redrawn before reading, and the picture goes straight to Windows' OCR.
+
 ## 1.0.213 - 2026-12-13
 
 * [Settings] PoE2 Expedition price check has a new look: one price column next to the panel, cheap rows faded, rows worth 20 ex or more in orange, and the best row filled.

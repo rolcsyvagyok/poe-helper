@@ -147,16 +147,7 @@ const TITLES = { prices: ['runeshape combinations'], rumours: ['island rumours',
     { x, y, w, h, title: { x, y, w, h } } (same pixels as the lines), or null. The list is the lines below the title, centred under it
     (right-aligned rows reach well past the title's width), until a gap far bigger than a row. */
 function findList(lines, titles) {
-  const whole = (n) => titles.some((t) => n.includes(t)) || closest(n, titles, 0.8);
-  // the Runeshape title is handwriting ("Ruweshape C.0NbiwaC10W6", "tuwesha?e Coubiwaüows"): its letters alone still
-  // come out about 60% alike, item names under 30%
-  const letters = (s) => s.replace(/[^a-z]/g, '');
-  const near = (a, b) => 1 - levenshtein(a, b) / Math.max(a.length, b.length);
-  // OCR can also split the title, so one of its long words alone ("Ruwesha?e") counts: about 80% alike, other text under 70%
-  const words = titles.flatMap((t) => t.split(' ')).filter((w) => w.length >= 8);
-  const loose = (n) => { const a = letters(n); return a.length >= 8 && (titles.some((t) => near(a, letters(t)) >= 0.5) || words.some((w) => near(a, w) >= 0.75)); };
-  // a whole title first, so a rumour called "Reflective Waters" is never taken for "Uncharted Waters"
-  const title = (lines || []).find((l) => whole(norm(l.text))) || (lines || []).find((l) => loose(norm(l.text)));
+  const title = findTitle(lines, titles);
   if (!title) return null;
   // the column under the title: at least as wide as a whole title at this height (OCR may have read just one word of it)
   const th = title.h || 16; const cx = title.x + title.w / 2; const half = Math.max(title.w, th * 8) * 1.6;
@@ -171,6 +162,35 @@ function findList(lines, titles) {
   const x = Math.min(...list.map((l) => l.x)) - 4; const y = Math.min(...list.map((l) => l.y)) - 4;
   // the right side reaches past the text to about the panel's edge, so labels sit outside the panel
   return { x, y, w: Math.max(...list.map((l) => l.x + l.w)) + th - x, h: last + 4 - y, title: { x: title.x, y: title.y, w: title.w, h: th } };
+}
+/** The OCR line that is a panel's title (one of `titles`), or null. */
+function findTitle(lines, titles) {
+  const whole = (n) => titles.some((t) => n.includes(t)) || closest(n, titles, 0.8);
+  // the Runeshape title is handwriting ("Ruweshape C.0NbiwaC10W6", "tuwesha?e Coubiwaüows"): its letters alone still
+  // come out about 60% alike, item names under 30%
+  const letters = (s) => s.replace(/[^a-z]/g, '');
+  const near = (a, b) => 1 - levenshtein(a, b) / Math.max(a.length, b.length);
+  // OCR can also split the title, so one of its long words alone ("Ruwesha?e") counts: about 80% alike, other text under 70%
+  const words = titles.flatMap((t) => t.split(' ')).filter((w) => w.length >= 8);
+  const loose = (n) => { const a = letters(n); return a.length >= 8 && (titles.some((t) => near(a, letters(t)) >= 0.5) || words.some((w) => near(a, w) >= 0.75)); };
+  // a whole title first, so a rumour called "Reflective Waters" is never taken for "Uncharted Waters"
+  return (lines || []).find((l) => whole(norm(l.text))) || (lines || []).find((l) => loose(norm(l.text))) || null;
+}
+/** Where to look first next time, after a panel was found by reading the whole game window: NPC panels open in the
+    same place each time, so a quick read of the strip round the title tells if it is open again, without reading
+    the whole window. box: the panel (title and list), title: its title, both in the game window's pixels;
+    win: { width, height }. -> { size, title, panel } (game window pixels; panel has room for a longer list). */
+function panelSpot(box, title, win) {
+  const th = title.h || 16;
+  const clip = (x, y, w, h) => {
+    const x0 = Math.max(0, Math.round(x)); const y0 = Math.max(0, Math.round(y));
+    return { x: x0, y: y0, w: Math.max(1, Math.min(win.width, Math.round(x + w)) - x0), h: Math.max(1, Math.min(win.height, Math.round(y + h)) - y0) };
+  };
+  return {
+    size: `${win.width}x${win.height}`,
+    title: clip(title.x - th * 4, title.y - th, title.w + th * 8, th * 3),
+    panel: clip(box.x - th * 2, box.y - th, box.w + th * 4, Math.max(box.h * 1.6, box.h + th * 10) + th),
+  };
 }
 
 // ---------- Island Rumours ----------
@@ -264,4 +284,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, findList, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };
+module.exports = { REWARD_LISTS, TITLES, findList, findTitle, panelSpot, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };

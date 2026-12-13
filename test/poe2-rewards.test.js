@@ -158,3 +158,33 @@ test('find a panel: the title split by OCR, its first word alone (real read with
   assert.ok(R.findList(lines, R.TITLES.prices));
   for (const t of ['Unearthed', 'Uncharted Isles', 'Combined', 'Lesser Robust Rune']) assert.strictEqual(R.findList([{ ...lines[0], text: t }, ...lines.slice(1)], R.TITLES.prices), null, t);
 });
+
+test('find a panel again where it was: the title strip alone, then the panel area with room for a longer list', () => {
+  const win = { width: 2560, height: 1440 };
+  const lines = [
+    { text: 'Runeshape Combinatlons', x: 160, y: 300, w: 220, h: 22 },
+    { text: '1x Ancient Rune of Splinters', x: 200, y: 340, w: 250, h: 20 },
+    { text: 'IX Rune of the Blossom', x: 260, y: 380, w: 190, h: 20 },
+    { text: '6x Armourer\'s Scrap', x: 280, y: 420, w: 170, h: 20 },
+  ];
+  const f = R.findList(lines, R.TITLES.prices); const t = f.title;
+  const x = Math.min(f.x, t.x); const y = t.y - t.h / 2;
+  const box = { x, y, w: Math.max(f.x + f.w, t.x + t.w) - x, h: f.y + f.h - y };
+  const s = R.panelSpot(box, t, win);
+  assert.strictEqual(s.size, '2560x1440');
+  const inside = (l, a) => l.x >= a.x && l.y >= a.y && l.x + l.w <= a.x + a.w && l.y + l.h <= a.y + a.h;
+  // the strip holds the whole title and is small (a quick read)
+  assert.ok(inside(t, s.title)); assert.ok(s.title.w * s.title.h < 60000);
+  // next time the panel has two more rows: the panel area still holds them, and the list is found the same way
+  const longer = [...lines, { text: '2x Regal Orb', x: 280, y: 460, w: 140, h: 20 }, { text: '1x Exalted Orb', x: 270, y: 500, w: 160, h: 20 }];
+  for (const l of longer) assert.ok(inside(l, s.panel), l.text);
+  const rel = longer.map((l) => ({ ...l, x: l.x - s.panel.x, y: l.y - s.panel.y }));
+  const g = R.findList(rel, R.TITLES.prices);
+  assert.strictEqual(g.h + g.y + s.panel.y, 524);
+  // the title alone, as read in the strip; other text there isn't a title
+  assert.ok(R.findTitle([{ ...t, text: 'Ruwesha?e' }], R.TITLES.prices));
+  assert.strictEqual(R.findTitle([{ ...t, text: 'Lesser Robust Rune' }], R.TITLES.prices), null);
+  // never outside the game window
+  const edge = R.panelSpot({ x: 5, y: 5, w: 300, h: 1400 }, { x: 5, y: 5, w: 200, h: 22 }, win);
+  for (const a of [edge.title, edge.panel]) assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= 2560 && a.y + a.h <= 1440);
+});

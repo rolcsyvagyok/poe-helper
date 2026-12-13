@@ -11,7 +11,8 @@ const foreground = require('./foreground');
 const { onMouse } = require('./keys');
 
 const RUMOUR_CSV = 'https://docs.google.com/spreadsheets/d/16YU8mSS7TdLPdmOunVjiPn_NrKVGfcnMkuMQDy8jgZA/export?format=csv&gid=0';
-const TICK = 1000;
+const TICK = 1000; // a panel is up: read it again every second
+const LOOK = 300; // no panel up: look for one this often (a quick read of where it was last time)
 const PRELOAD = path.join(__dirname, '..', 'preload.js');
 
 function createRewards2({ services, log = () => {} }) {
@@ -20,48 +21,62 @@ function createRewards2({ services, log = () => {} }) {
   // prices and rumours find their panel by itself when no area is marked
   const on = () => services.settings.get('game') === 'poe2' && process.platform === 'win32' && !!(conf().prices || conf().rumours);
 
-  // ---------- OCR: one PowerShell process, one request at a time ----------
-  let ps = null; let buf = ''; const waiting = [];
-  function ocrProc() {
-    if (ps) return ps;
+  // ---------- OCR: PowerShell processes, one request at a time each ----------
+  // two lanes: 'quick' for the panels and their title strips, 'search' for the whole game window (about half a
+  // second), so a quick check never waits behind a search
+  const lanes = {};
+  function ocrProc(lane = 'quick') {
+    const L = lanes[lane] || (lanes[lane] = { ps: null, buf: '', waiting: [] });
+    if (L.ps) return L;
     // read through Node (works inside the app's asar), handed to PowerShell as an encoded command
     const script = fs.readFileSync(path.join(__dirname, 'ocr.ps1'), 'utf8');
-    ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true });
+    const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true });
+    L.ps = ps;
     ps.stdout.setEncoding('utf8');
     ps.stdout.on('data', (d) => {
-      buf += d;
+      L.buf += d;
       let i;
-      while ((i = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      while ((i = L.buf.indexOf('\n')) >= 0) {
+        const line = L.buf.slice(0, i).trim(); L.buf = L.buf.slice(i + 1);
         if (!line) continue;
         // an answer that can't be read still answers its request, so the queue stays in step
         let j; try { j = JSON.parse(line); } catch { j = { lines: [] }; }
         if (j.ready) continue;
-        if (j.error && !waiting.length) log('rewards2 ocr', j.error);
-        waiting.shift()?.(j);
+        if (j.error && !L.waiting.length) log('rewards2 ocr', j.error);
+        L.waiting.shift()?.(j);
       }
     });
     ps.stderr.on('data', (d) => log('rewards2 ocr', String(d).slice(0, 300)));
-    ps.on('exit', () => { ps = null; buf = ''; while (waiting.length) waiting.shift()({ error: 'OCR stopped' }); });
-    return ps;
+    ps.on('exit', () => { if (L.ps === ps) { L.ps = null; L.buf = ''; } while (L.waiting.length) L.waiting.shift()({ error: 'OCR stopped' }); });
+    return L;
   }
-  function ocr(area) {
+  function ocr(area, lane = 'quick') {
     return new Promise((resolve) => {
-      const p = ocrProc();
+      const L = ocrProc(lane); const p = L.ps;
       const t = setTimeout(() => { log('rewards2 ocr', 'timed out'); p.kill(); }, 15000);
-      waiting.push((j) => { clearTimeout(t); resolve(j.lines || []); });
+      L.waiting.push((j) => { clearTimeout(t); resolve(j.lines || []); });
       p.stdin.write(`${JSON.stringify({ x: area.x, y: area.y, w: area.w, h: area.h, scale: area.scale || (area.h < 120 ? 3 : 2) })}\n`);
     });
   }
+  const killOcr = () => { for (const L of Object.values(lanes)) L.ps?.kill(); };
 
   // ---------- data ----------
-  let table = null; let tableAt = 0; let divineEx = null; let icons = {};
+  let table = null; let tableAt = 0; let divineEx = null; let icons = {}; let loading = null;
+  function loadPrices() {
+    loading = loading || (async () => {
+      const league = await services.poe2.getLeague();
+      const lists = await Promise.all(R.REWARD_LISTS.map((t) => services.poe2.ninja2.exchange(league, t).catch((e) => { log('rewards2 prices', t, e.message); return null; })));
+      const t = R.priceTable(lists); for (const [k, v] of gemFound) if (Date.now() - v.at < 60 * 60 * 1000) t.set(k, v.ex);
+      divineEx = await services.poe2.ninja2.divineInEx(league).catch(() => divineEx);
+      table = t; tableAt = Date.now(); icons = R.currencyIcons(lists);
+      return table;
+    })().finally(() => { loading = null; });
+    return loading;
+  }
+  // older than 10 minutes: the old prices are shown while new ones load, so an open panel never waits on poe.ninja
   async function prices() {
-    if (table && Date.now() - tableAt < 10 * 60 * 1000) return table;
-    const league = await services.poe2.getLeague();
-    const lists = await Promise.all(R.REWARD_LISTS.map((t) => services.poe2.ninja2.exchange(league, t).catch((e) => { log('rewards2 prices', t, e.message); return null; })));
-    table = R.priceTable(lists); tableAt = Date.now(); for (const [k, v] of gemFound) if (Date.now() - v.at < 60 * 60 * 1000) table.set(k, v.ex); icons = R.currencyIcons(lists);
-    divineEx = await services.poe2.ninja2.divineInEx(league).catch(() => null);
+    if (!table) return loadPrices();
+    if (Date.now() - tableAt >= 10 * 60 * 1000) loadPrices().catch((e) => log('rewards2 prices', e.message));
     return table;
   }
   // "Skill Level 20: X", "Skill: X" and "Support: X" rows: the X gem, searched on the trade site (cached an hour there).
@@ -157,38 +172,72 @@ function createRewards2({ services, log = () => {} }) {
   let timer = null; let busy = false; let again = false; let unMouse = null;
   // panels found by their title: { prices, rumours } -> the box round the title and the list under it
   const found = {}; let lastSearch = 0;
+  // where each panel was last found (game window pixels, per window size), kept in settings: { prices, rumours }
+  const spots = { ...(conf().spots || {}) };
+  function keepSpot(k, spot) {
+    if (JSON.stringify(spots[k]) === JSON.stringify(spot)) return;
+    spots[k] = spot;
+    services.settings.set('rewards2', { ...(services.settings.get('rewards2') || {}), spots: { ...spots } });
+  }
+  // runs beside the quick checks (its own OCR process); when it finds a panel, the panel is read at once
+  let searching = false;
+  function searchSoon(kinds) {
+    if (searching || !kinds.length || Date.now() - lastSearch < 2000) return;
+    searching = true;
+    search(kinds).then((hit) => { if (hit) setTimeout(tick, 0); }).catch((e) => log('rewards2 search', e.message)).finally(() => { searching = false; });
+  }
   async function search(kinds) {
-    if (!kinds.length || Date.now() - lastSearch < 2000) return;
     lastSearch = Date.now();
     const rect = foreground.poeRect();
-    if (!rect) return;
+    if (!rect) return false;
     // the whole game window at its own size: about half a second, so only every 2 seconds and only while looking
-    const lines = await ocr({ x: rect.x, y: rect.y, w: rect.width, h: rect.height, scale: 1 });
+    const lines = await ocr({ x: rect.x, y: rect.y, w: rect.width, h: rect.height, scale: 1 }, 'search');
+    lastSearch = Date.now();
+    let hit = false;
     for (const k of kinds) {
+      // found meanwhile by a quick check, or switched off
+      if (found[k] || !conf()[k]) continue;
       const f = R.findList(lines, R.TITLES[k]);
       if (!f) continue;
       const t = f.title; const x = Math.min(f.x, t.x); const y = t.y - t.h / 2;
-      found[k] = { x: rect.x + x, y: rect.y + y, w: Math.max(f.x + f.w, t.x + t.w) - x, h: f.y + f.h - y };
+      const box = { x, y, w: Math.max(f.x + f.w, t.x + t.w) - x, h: f.y + f.h - y };
+      found[k] = { x: rect.x + box.x, y: rect.y + box.y, w: box.w, h: box.h };
+      keepSpot(k, R.panelSpot(box, t, rect)); hit = true;
     }
+    return hit;
   }
+  // a panel opened where it was last time? Only the strip round its title is read (a few hundredths of a second),
+  // so this can run several times a second; the whole window is still searched every 2 seconds.
+  async function probe(k) {
+    const rect = foreground.poeRect(); const s = spots[k];
+    if (!rect || !s || s.size !== `${rect.width}x${rect.height}`) return;
+    const lines = await ocr({ x: rect.x + s.title.x, y: rect.y + s.title.y, w: s.title.w, h: s.title.h });
+    if (R.findTitle(lines, R.TITLES[k])) found[k] = { x: rect.x + s.panel.x, y: rect.y + s.panel.y, w: s.panel.w, h: s.panel.h, probed: true };
+  }
+  // a title seen at the old spot whose list then couldn't be read: the whole window is searched before trying it again
+  const probeMiss = {};
   // read a found panel with its title. No title: the panel closed or moved (the rumour panel opens wherever you
   // click on the Atlas), so the labels go at once and the window is searched again. Without this, item labels
   // on the ground where the panel was would be priced.
   async function readPanel(k) {
     const a = found[k]; const lines = await ocr(a); const f = R.findList(lines, R.TITLES[k]);
-    if (!f) { found[k] = null; lastSearch = 0; return null; }
+    if (!f) { if (a.probed) probeMiss[k] = Date.now(); found[k] = null; lastSearch = 0; return null; }
+    a.probed = false; // read once: a later miss is the panel closing, not a wrong spot
     const list = lines.filter((l) => l.y >= f.y && l.y < f.y + f.h).map((l) => ({ ...l, x: l.x - f.x, y: l.y - f.y }));
     // the panel's left side: its title or list, and a gap about two titles high for the frame round it
     return { area: { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h }, lines: list, left: a.x + Math.min(f.x, f.title.x) - f.title.h * 2 };
   }
+  let lastRun = 0;
   async function tick() {
     if (busy) { again = true; return; }
-    busy = true;
+    busy = true; lastRun = Date.now();
     try {
       if (!on()) { stop(); return; }
       if (foreground.poeInFront() === false) { send({ blocks: [] }); return; }
       const c = conf();
-      await search(['prices', 'rumours'].filter((k) => c[k] && !found[k]));
+      const want = ['prices', 'rumours'].filter((k) => c[k] && !found[k]);
+      for (const k of want) if (Date.now() - (probeMiss[k] || 0) > 3000) await probe(k);
+      searchSoon(want.filter((k) => !found[k]));
       const blocks = []; let display = null;
       for (const k of ['prices', 'rumours']) {
         const p = c[k] && found[k] ? await readPanel(k) : null;
@@ -208,9 +257,24 @@ function createRewards2({ services, log = () => {} }) {
   // a click often closes the panel (or clicks away from it): read again at once instead of on the next second,
   // so the prices don't stay up after it. Not hidden on the click itself, so clicks inside the panel don't blink.
   const onClick = (kind) => { if (kind === 'down' && win && !win.isDestroyed() && win.isVisible()) setTimeout(tick, 250); };
+  // every LOOK ms: while a panel is up, it is read again only once a TICK; while none is, its old spot is checked
+  const poll = () => {
+    if (busy) return;
+    if (win && !win.isDestroyed() && win.isVisible() && Date.now() - lastRun < TICK) return;
+    tick();
+  };
+  // everything the first panel needs is got ready now, not when the panel opens: the OCR process (PowerShell takes
+  // a second or two to start), prices, rumours and the overlay window
+  function warm() {
+    try { ocrProc('quick'); ocrProc('search'); } catch (e) { log('rewards2 ocr', e.message); }
+    const c = conf();
+    if (c.prices) prices().catch((e) => log('rewards2 prices', e.message));
+    if (c.rumours) rumourList().catch((e) => log('rewards2 rumours', e.message));
+    try { overlay(screen.getPrimaryDisplay()); } catch (e) { log('rewards2 overlay', e.message); }
+  }
   function apply() {
     if (on()) {
-      if (!timer) timer = setInterval(tick, TICK);
+      if (!timer) { timer = setInterval(poll, LOOK); warm(); }
       if (!unMouse) unMouse = onMouse(onClick);
     } else stop();
   }
@@ -218,7 +282,7 @@ function createRewards2({ services, log = () => {} }) {
     clearInterval(timer); timer = null;
     unMouse?.(); unMouse = null;
     if (win && !win.isDestroyed()) win.hide();
-    ps?.kill();
+    killOcr();
   }
 
   function set(patch) {
