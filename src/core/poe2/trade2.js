@@ -74,6 +74,8 @@ function parseItem2(text, { bases = null } = {}) {
     });
     item.mods.explicit = stay; item.modMeta.explicit = stayMeta;
   }
+  // "Exceptional Hexed Blade": the trade site only knows the base name
+  if (item.rarity === 'Normal' && /^Exceptional /.test(item.typeLine || '')) item.typeLine = item.baseType = item.typeLine.slice('Exceptional '.length);
   // a magic item's base: the longest base name in its name ("Chalybeous Ashen Staff of the Augur" -> Ashen Staff)
   if (item.rarity === 'Magic' && bases?.length) {
     const tl = item.typeLine || '';

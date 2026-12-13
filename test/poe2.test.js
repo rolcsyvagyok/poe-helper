@@ -164,3 +164,10 @@ test('poe2: a jewel mod searches the site\'s (Jewel) stat, other items the plain
   assert.deepEqual(ids('jewel'), ['explicit.stat_manakill_jewel']);
   assert.deepEqual(ids('accessory.ring'), ['explicit.stat_manakill']);
 });
+
+test('poe2: an Exceptional white base searches the plain base name', () => {
+  const it = T2.parseItem2('Item Class: Daggers\nRarity: Normal\nExceptional Hexed Blade\n--------\nPhysical Damage: 20-42\n--------\nSockets: S S \n--------\nItem Level: 79\n');
+  assert.equal(it.baseType, 'Hexed Blade');
+  const s = T2.prepareSearch2(STATS, it);
+  assert.equal(T2.buildQuery2(it, s.mods, s.props).query.type, 'Hexed Blade');
+});
