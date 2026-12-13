@@ -134,11 +134,15 @@ function findList(lines, titles) {
   // the Runeshape title is handwriting ("Ruweshape C.0NbiwaC10W6", "tuwesha?e Coubiwaüows"): its letters alone still
   // come out about 60% alike, item names under 30%
   const letters = (s) => s.replace(/[^a-z]/g, '');
-  const loose = (n) => titles.some((t) => { const a = letters(n); const b = letters(t); return a.length >= 8 && 1 - levenshtein(a, b) / Math.max(a.length, b.length) >= 0.5; });
+  const near = (a, b) => 1 - levenshtein(a, b) / Math.max(a.length, b.length);
+  // OCR can also split the title, so one of its long words alone ("Ruwesha?e") counts: about 80% alike, other text under 70%
+  const words = titles.flatMap((t) => t.split(' ')).filter((w) => w.length >= 8);
+  const loose = (n) => { const a = letters(n); return a.length >= 8 && (titles.some((t) => near(a, letters(t)) >= 0.5) || words.some((w) => near(a, w) >= 0.75)); };
   // a whole title first, so a rumour called "Reflective Waters" is never taken for "Uncharted Waters"
   const title = (lines || []).find((l) => whole(norm(l.text))) || (lines || []).find((l) => loose(norm(l.text)));
   if (!title) return null;
-  const cx = title.x + title.w / 2; const half = title.w * 1.6; const th = title.h || 16;
+  // the column under the title: at least as wide as a whole title at this height (OCR may have read just one word of it)
+  const th = title.h || 16; const cx = title.x + title.w / 2; const half = Math.max(title.w, th * 8) * 1.6;
   const below = lines.filter((l) => l !== title && l.y > title.y + th / 2 && Math.abs(l.x + l.w / 2 - cx) <= half).sort((a, b) => a.y - b.y);
   const list = [];
   let last = title.y + th;

@@ -130,3 +130,9 @@ test('row height: the typical gap, with two-line rows, unpriced rows and stream 
   const overlay = [{ y: 531, h: 12 }, { y: 579, h: 12 }]; // "… LIVE" text from a stream overlay
   assert.strictEqual(R.rowPitch([...names, ...overlay]), 63);
 });
+
+test('find a panel: the title split by OCR, its first word alone (real read with a stream overlay under the panel)', () => {
+  const lines = [{ text: 'Ruwesha?e', x: 200, y: 10, w: 120, h: 30 }, { text: '1x Blazing Flux', x: 260, y: 90, w: 200, h: 26 }, { text: '1x Lesser Robust Rune', x: 190, y: 150, w: 270, h: 26 }];
+  assert.ok(R.findList(lines, R.TITLES.prices));
+  for (const t of ['Unearthed', 'Uncharted Isles', 'Combined', 'Lesser Robust Rune']) assert.strictEqual(R.findList([{ ...lines[0], text: t }, ...lines.slice(1)], R.TITLES.prices), null, t);
+});
