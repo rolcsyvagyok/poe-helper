@@ -5,6 +5,14 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.206 - 2026-12-13
+
+* [Settings] PoE2 reward prices find the Runeshape Combinations and Island Rumours lists by themselves: no marking needed. Marking still works for other lists, and the ritual chime still needs its counter marked.
+* [Settings] PoE2 reward prices can show Chaos Orbs instead of Exalted Orbs. Rewards that are currency (3x Chaos Orb, a Divine Orb) stay in their own currency.
+- The price labels are as tall as the rows, show the currency picture instead of "ex", and line up in one column.
+- The most valuable reward is filled orange with a star, and framed in the list.
+- Short rewards like "1x Glacial Rune" no longer miss their price when the game's font makes "1x" look like "Ix".
+
 ## 1.0.205 - 2026-12-13
 
 * [Settings] PoE2: Reward prices. Mark the reward areas on screen once; while you play, an overlay shows poe.ninja prices next to each reward row, Island Rumour ratings, and a chime when the ritual tribute is full.
