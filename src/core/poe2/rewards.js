@@ -235,7 +235,8 @@ function readExchangeRow(lines) {
     }
   }
   if (!found.length) return null;
-  found.sort((x, y) => (payUnit(y.have) ? 1 : 0) - (payUnit(x.have) ? 1 : 0) || y.cy - x.cy);
+  const orbSide = (r) => (payUnit(r.have) || payUnit(r.want) ? 1 : 0);
+  found.sort((x, y) => orbSide(y) - orbSide(x) || y.cy - x.cy);
   const { cy, ...row } = found[0];
   return row;
 }
@@ -281,19 +282,25 @@ function readRatio(lines) {
   }
   return null;
 }
-/** A row's price: 1 of the wanted item costs `per` of the payment `unit`. null when the payment isn't Exalted, Chaos
-    or Divine. */
+/** A row's price for one of the item. Buying (an orb under "I Have"): { mode: 'buy', item: want, unit, per: b / a },
+    what one costs. Selling (an orb under "I Want", the item under "I Have"): { mode: 'sell', item: have, unit,
+    per: a / b }, what one brings. Orb for orb counts as buying. null when neither side is Exalted, Chaos or Divine. */
 function rowPrice(row) {
-  const unit = payUnit(row?.have);
-  return unit && row.a > 0 && row.b > 0 ? { unit, per: row.b / row.a } : null;
+  if (!(row?.a > 0 && row.b > 0)) return null;
+  const have = payUnit(row.have);
+  if (have) return { mode: 'buy', item: row.want, unit: have, per: row.b / row.a };
+  const want = payUnit(row.want);
+  return want ? { mode: 'sell', item: row.have, unit: want, per: row.a / row.b } : null;
 }
-/** Compare what 1 of an item costs in each payment seen: prices { ex|chaos|div: per }, ex: { chaos, div } (an orb in
-    exalted). -> [{ unit, per, ex, best, more }] cheapest first; more = how much dearer than the cheapest, in %. */
-function payCompare(prices, ex) {
+/** Compare what 1 of an item costs (or brings, with sell) in each currency seen: prices { ex|chaos|div: per }, ex:
+    { chaos, div } (an orb in exalted). -> [{ unit, per, ex, best, more }] best first; more = how far from the best, in %. */
+function payCompare(prices, ex, { sell = false } = {}) {
   const val = { ex: 1, chaos: Number(ex?.chaos) || null, div: Number(ex?.div) || null };
   const out = Object.entries(prices || {}).filter(([u, per]) => per > 0 && val[u] > 0).map(([unit, per]) => ({ unit, per, ex: per * val[unit] }));
-  out.sort((a, b) => a.ex - b.ex);
-  return out.map((o, i) => ({ ...o, best: i === 0 && out.length > 1, more: i === 0 ? 0 : (o.ex / out[0].ex - 1) * 100 }));
+  // buying: the cheapest first, the others by how much more they cost; selling: the most first, the others by how
+  // much less they bring (both as a positive %)
+  out.sort((a, b) => (sell ? b.ex - a.ex : a.ex - b.ex));
+  return out.map((o, i) => ({ ...o, best: i === 0 && out.length > 1, more: i === 0 ? 0 : Math.abs(o.ex / out[0].ex - 1) * 100 }));
 }
 
 /** A short league name for the bar: "Conquerors of Wraeclast" -> "CoW", "HC Conquerors of Wraeclast" -> "HC CoW",

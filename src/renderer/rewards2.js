@@ -48,21 +48,22 @@ function exchangeCard(card, icons) {
   return stack;
 }
 // the item picked in the exchange: what one costs in each payment seen, each also in exalted, the cheapest ticked
-// ("✓ cheapest") and the others marked by how much dearer ("+1.5%"); one payment seen: a hint to pick another
+// ("✓ cheapest") and the others marked by how much dearer ("+1.5%"); one payment seen: a hint to pick another.
+// Selling (an orb under "I Want"): what one brings in each currency, the most ticked ("✓ most"), the others "−3%".
 function dealLine(deal, icons, px) {
   const d = document.createElement('div');
   d.className = 'xc xc-deal';
-  d.append(span('xc-item', deal.item));
+  d.append(span('xc-item', deal.sell ? `${deal.item} sells for` : deal.item));
   const small = Math.round(px * 0.75);
   deal.rows.forEach((r) => {
     d.append(span('xc-sep'));
     const pair = span(r.best ? 'xc-pair xc-best' : 'xc-pair', orb(r.unit, icons, px), span('xc-n', r.per));
     if (r.unit !== 'ex') pair.append(span('xc-eq', '≈'), span('xc-ex', r.ex), orb('ex', icons, small));
-    if (r.best) pair.append(span('xc-verdict', '✓ cheapest'));
-    else if (deal.rows.length > 1) pair.append(span('xc-more', `+${r.more}%`));
+    if (r.best) pair.append(span('xc-verdict', deal.sell ? '✓ most' : '✓ cheapest'));
+    else if (deal.rows.length > 1) pair.append(span('xc-more', deal.sell ? `−${r.more}%` : `+${r.more}%`));
     d.append(pair);
   });
-  if (deal.rows.length === 1) d.append(span('xc-hint', 'pick another “I Have” to compare'));
+  if (deal.rows.length === 1) d.append(span('xc-hint', deal.sell ? 'pick another “I Want” to compare' : 'pick another “I Have” to compare'));
   return d;
 }
 // the bars centred just above the window's title (rates on top, the item's line under them); no room there (title at

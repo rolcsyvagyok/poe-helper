@@ -229,10 +229,10 @@ test('currency exchange: the item row is read, as one OCR line or as several', (
   for (const oneLine of [true, false]) {
     const r = R.readExchangeRow(exchangeLines({ oneLine }));
     assert.deepStrictEqual(r, { want: "Armourer's Scrap", have: 'Chaos Orb', a: 2.13, b: 1 }, `oneLine ${oneLine}`);
-    assert.deepStrictEqual(R.rowPrice(r), { unit: 'chaos', per: 1 / 2.13 });
+    assert.deepStrictEqual(R.rowPrice(r), { mode: 'buy', item: "Armourer's Scrap", unit: 'chaos', per: 1 / 2.13 });
   }
   const ex = R.readExchangeRow(exchangeLines({ have: ['Exalted', 'Orb'], ratio: ['1', ':', '2.75'] }));
-  assert.deepStrictEqual(R.rowPrice(ex), { unit: 'ex', per: 2.75 });
+  assert.deepStrictEqual(R.rowPrice(ex), { mode: 'buy', item: "Armourer's Scrap", unit: 'ex', per: 2.75 });
   // OCR slips in the payment's name; the colon read as a semicolon
   assert.strictEqual(R.rowPrice(R.readExchangeRow(exchangeLines({ have: ['Chaos', '0rb'], ratio: ['2.13', ';', '1'] }))).unit, 'chaos');
   // nothing picked yet, or paying with something else: no price
@@ -286,4 +286,21 @@ test('currency exchange: names by where they sit, and the Market Ratio from its 
   assert.strictEqual(R.readRatio([{ text: 'MARKET RATIO' }]), null);
   // nothing in the item boxes yet: no names
   assert.deepStrictEqual(R.readExchangeNames(lines.filter((l) => !/Hunt|Farrul|Exalted/.test(l.text)), title), { want: '', have: '' });
+});
+
+test('currency exchange: selling, with an orb under "I Want" and the item under "I Have"', () => {
+  // I Want Chaos Orb, I Have Farrul's Rune of the Hunt, Market Ratio 1.3 : 1 -> one rune brings 1.3 chaos
+  const row = { want: 'Chaos Orb', have: "Farrul's Rune of the Hunt", a: 1.3, b: 1 };
+  assert.deepStrictEqual(R.rowPrice(row), { mode: 'sell', item: "Farrul's Rune of the Hunt", unit: 'chaos', per: 1.3 });
+  assert.deepStrictEqual(R.rowPrice({ want: 'Exalted Orb', have: "Farrul's Rune of the Hunt", a: 7.5, b: 1 }).per, 7.5);
+  // the most first; the other by how much less it brings
+  // 1.2 chaos (6.92 exalted) or 7.5 exalted: exalted brings the most, chaos 7.7% less
+  const c = R.payCompare({ chaos: 1.2, ex: 7.5 }, { chaos: 5.77 }, { sell: true });
+  assert.deepStrictEqual(c.map((x) => [x.unit, x.best, Math.round(x.more * 10) / 10]), [['ex', true, 0], ['chaos', false, 7.7]]);
+  // orb for orb is buying (a live rate)
+  assert.strictEqual(R.rowPrice({ want: 'Chaos Orb', have: 'Exalted Orb', a: 1, b: 5.8 }).mode, 'buy');
+  // the names read by position work the same with the sides swapped
+  const k = 2560 / 1456; const P = (text, x0, y0, x1, y1) => ({ text, x: Math.round(x0 * k), y: Math.round(y0 * k), w: Math.round((x1 - x0) * k), h: Math.round((y1 - y0) * k) });
+  const title = P('CURRENCY EXCHANGE', 387, 93, 565, 107);
+  assert.deepStrictEqual(R.readExchangeNames([title, P('Chaos Orb', 236, 177, 300, 189), P("Farrul's Rune of the", 615, 169, 727, 181), P('Hunt', 615, 183, 641, 195)], title), { want: 'Chaos Orb', have: "Farrul's Rune of the Hunt" });
 });

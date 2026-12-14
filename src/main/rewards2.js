@@ -322,7 +322,8 @@ function createRewards2({ services, log = () => {} }) {
   async function exchangeRow(lines, f, rect) {
     const whole = R.readExchangeRow(lines.filter((l) => l !== f));
     const names = whole ? { want: whole.want, have: whole.have } : R.readExchangeNames(lines, f);
-    if (!names.want || !R.payUnit(names.have)) return null;
+    // an orb on one side: buying the item with it, or selling the item for it
+    if (!names.want || !names.have || !(R.payUnit(names.have) || R.payUnit(names.want))) return null;
     const inBox = (l, b) => { const mx = l.x + l.w / 2; const my = l.y + (l.h || 0) / 2; return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h; };
     let r = R.readRatio(lines.filter((l) => inBox(l, R.exchangeLayout(f).ratio)));
     const L = R.exchangeLayout(exTitle);
@@ -342,9 +343,10 @@ function createRewards2({ services, log = () => {} }) {
   function notePrice(row) {
     const p = R.rowPrice(row);
     if (!p) return null;
-    const key = R.norm(row.want);
-    const d = deals.get(key) || { name: row.want, units: {} };
-    d.units[p.unit] = { per: p.per, at: Date.now() }; d.name = row.want; deals.set(key, d);
+    // buying and selling the same item are kept apart
+    const key = `${p.mode}:${R.norm(p.item)}`;
+    const d = deals.get(key) || { name: p.item, mode: p.mode, units: {} };
+    d.units[p.unit] = { per: p.per, at: Date.now() }; d.name = p.item; deals.set(key, d);
     const wantUnit = R.payUnit(row.want);
     if (wantUnit && wantUnit !== p.unit) live.set(`${wantUnit}>${p.unit}`, { per: p.per, at: Date.now() });
     return d;
@@ -360,9 +362,9 @@ function createRewards2({ services, log = () => {} }) {
     if (!d) return null;
     const chaos = orbEx('chaos', Number(table?.get('chaos orb')) || null); const div = orbEx('div', divineEx);
     const prices = Object.fromEntries(Object.entries(d.units).filter(([, v]) => Date.now() - v.at < DEAL_KEEP).map(([u, v]) => [u, v.per]));
-    const rows = R.payCompare(prices, { chaos: chaos.v, div: div.v });
+    const rows = R.payCompare(prices, { chaos: chaos.v, div: div.v }, { sell: d.mode === 'sell' });
     if (!rows.length) return null;
-    return { item: d.name, live: chaos.live || div.live, rows: rows.map((r) => ({ unit: r.unit, per: R.fmtRate(r.per), ex: R.fmtRate(r.ex), best: r.best, more: r.more < 10 ? Math.round(r.more * 10) / 10 : Math.round(r.more) })) };
+    return { item: d.name, sell: d.mode === 'sell', live: chaos.live || div.live, rows: rows.map((r) => ({ unit: r.unit, per: R.fmtRate(r.per), ex: R.fmtRate(r.ex), best: r.best, more: r.more < 10 ? Math.round(r.more * 10) / 10 : Math.round(r.more) })) };
   }
   // the card: centred above the title (physical px -> the window's DIP); the renderer moves it beside the title when
   // there is no room above. Rates from the saved poe.ninja Currency list, with how old it is.
