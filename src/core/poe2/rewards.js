@@ -239,6 +239,48 @@ function readExchangeRow(lines) {
   const { cy, ...row } = found[0];
   return row;
 }
+// Windows OCR reads the exchange's words but often skips its small numbers, and wraps long item names over two lines
+// ("Farrul's Rune of the" / "Hunt"). So the parts are read by where they sit under the title, measured in title widths
+// (the window scales with the game's UI): the names from the header's lines, the Market Ratio from its own small crop.
+/** Where the exchange's parts sit, from its title's box (any pixel space; the result is in the same space). */
+function exchangeLayout(t) {
+  const W = Math.max(t.w, (t.h || 16) * 10); const cx = t.x + t.w / 2; const cy = t.y + (t.h || 16) / 2;
+  const box = (x0, x1, y0, y1) => ({ x: Math.round(cx + x0 * W), y: Math.round(cy + y0 * W), w: Math.round((x1 - x0) * W), h: Math.round((y1 - y0) * W) });
+  return {
+    W, cx, cy,
+    // the number under "Market Ratio", and the one between the amounts in the item row
+    ratio: box(-0.26, 0.26, 0.19, 0.36),
+    rowRatio: box(-0.22, 0.22, 0.39, 0.55),
+  };
+}
+/** The item (left box) and payment (right box) names from the header's lines (same pixel space as the title): a long
+    name wrapped over two lines is joined. -> { want, have } (either may be '') */
+function readExchangeNames(lines, title) {
+  const L = exchangeLayout(title);
+  const pick = (side) => (lines || [])
+    .filter((l) => {
+      const mx = l.x + l.w / 2; const my = l.y + (l.h || 0) / 2;
+      if (my < L.cy + 0.36 * L.W || my > L.cy + 0.62 * L.W) return false;
+      if (side < 0 ? mx > L.cx - 0.22 * L.W : mx < L.cx + 0.22 * L.W) return false;
+      const t = String(l.text || '');
+      return (t.match(/[a-z]/gi) || []).length >= 2 && !isLabel(t);
+    })
+    .sort((a, b) => a.y - b.y)
+    .map((l) => String(l.text).split(/\s+/).filter((w) => !/^[\d.,:;]+$/.test(w)).join(' '))
+    .join(' ').replace(/\s+/g, ' ').trim();
+  return { want: pick(-1), have: pick(1) };
+}
+/** "a : b" from the OCR lines of a small crop round a ratio (the "Market Ratio" label may be in it too). */
+function readRatio(lines) {
+  for (const l of lines || []) {
+    const t = String(l.text || '').replace(/market\s*ratio/i, ' ').replace(/[Oo](?=[\d.,])|(?<=[\d.,:\s])[Oo]/g, '0');
+    const m = t.match(RATIO_IN) || t.match(RATIO);
+    if (!m) continue;
+    const a = exNum(m[1]); const b = exNum(m[2]);
+    if (a && b) return { a, b };
+  }
+  return null;
+}
 /** A row's price: 1 of the wanted item costs `per` of the payment `unit`. null when the payment isn't Exalted, Chaos
     or Divine. */
 function rowPrice(row) {
@@ -413,4 +455,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };
+module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, exchangeLayout, readExchangeNames, readRatio, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };

@@ -264,3 +264,26 @@ test('currency exchange: the item row is found when OCR misreads the window labe
   // only the labels' line (no item picked): nothing
   assert.strictEqual(R.readExchangeRow(exchangeLines({ labels: [['IWant'], ['IHave']] }).slice(0, 4)), null);
 });
+
+test('currency exchange: names by where they sit, and the Market Ratio from its own crop (real window, 1440p)', () => {
+  // what Windows OCR read on a player's PC (no numbers; the long name wrapped), at the window's real positions
+  const k = 2560 / 1456; const P = (text, x0, y0, x1, y1) => ({ text, x: Math.round(x0 * k), y: Math.round(y0 * k), w: Math.round((x1 - x0) * k), h: Math.round((y1 - y0) * k) });
+  const title = P('CURRENCY EXCHANGE', 387, 93, 565, 107);
+  const lines = [title, P('MARKET RATIO', 435, 127, 532, 137), P("Farrul's Rune of the", 236, 169, 348, 181), P('Hunt', 236, 183, 262, 195), P('I HAVE', 645, 144, 688, 155), P('Exalted Orb', 615, 177, 680, 189)];
+  assert.deepStrictEqual(R.readExchangeNames(lines, title), { want: "Farrul's Rune of the Hunt", have: 'Exalted Orb' });
+  assert.strictEqual(R.readExchangeRow(lines.slice(1)), null);
+  // the crops hold the Market Ratio ("1 : 7.50" at 452-497, 143-155) and the row's ratio ("1 : 7" at 465-490, 177-189)
+  const L = R.exchangeLayout(title);
+  const inside = (b, x0, y0, x1, y1) => b.x <= x0 * k && b.y <= y0 * k && b.x + b.w >= x1 * k && b.y + b.h >= y1 * k;
+  assert.ok(inside(L.ratio, 452, 143, 497, 155), JSON.stringify(L.ratio));
+  assert.ok(inside(L.rowRatio, 465, 177, 490, 189), JSON.stringify(L.rowRatio));
+  // the row's ratio stays out of the Market Ratio's crop
+  assert.ok(L.ratio.y + L.ratio.h < 177 * k);
+  // the crop's text, with OCR's usual slips
+  assert.deepStrictEqual(R.readRatio([{ text: 'MARKET RATIO' }, { text: '1 : 7.50' }]), { a: 1, b: 7.5 });
+  assert.deepStrictEqual(R.readRatio([{ text: '2.13:1' }]), { a: 2.13, b: 1 });
+  assert.deepStrictEqual(R.readRatio([{ text: '1 ; 7,5O' }]), { a: 1, b: 7.5 });
+  assert.strictEqual(R.readRatio([{ text: 'MARKET RATIO' }]), null);
+  // nothing in the item boxes yet: no names
+  assert.deepStrictEqual(R.readExchangeNames(lines.filter((l) => !/Hunt|Farrul|Exalted/.test(l.text)), title), { want: '', have: '' });
+});

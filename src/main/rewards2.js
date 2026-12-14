@@ -297,14 +297,14 @@ function createRewards2({ services, log = () => {} }) {
       const x1 = Math.min(rect.x + rect.width, Math.round(t.x + t.w / 2 + W * 1.75)); const y1 = Math.min(rect.y + rect.height, Math.round(t.y + t.h + W * 0.65));
       const a = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, scale: 2, words: true };
       let lines = await ocr(a);
-      // word boxes failed on this PC: the same area as plain lines (the row is still found from those)
+      // word boxes failed on this PC: the same area as plain lines
       if (lines.error) lines = await ocr({ ...a, words: false });
       const f = titleOf(lines, 'exchange');
       if (f) {
         exTitle = { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h || 16 };
-        const row = R.readExchangeRow(lines.filter((l) => l !== f));
-        // the window is up but no item row could be read: what OCR saw goes to the log (at most once a minute), to
-        // look at when a player reports it (only the window's own text: item and currency names, numbers)
+        const row = await exchangeRow(lines, f, rect);
+        // the window is up but no price could be read: what OCR saw goes to the log (at most once a minute), to look
+        // at when a player reports it (only the window's own text: item and currency names, numbers)
         if (!row) logOnce('row', 'rewards2 exchange row not read', JSON.stringify(lines.map((l) => l.text)));
         return { title: exTitle, row };
       }
@@ -314,6 +314,27 @@ function createRewards2({ services, log = () => {} }) {
     const t = await readTitle('exchange');
     exTitle = t;
     return t ? { title: t, row: null } : null;
+  }
+  // the item, the payment and the Market Ratio (the market's price, not the row's ratio, which follows the amounts you
+  // typed). Names: the row read whole when OCR got it, else by where they sit (a long name wraps over two lines).
+  // Ratio: from the header when OCR read it, else from its own crop at 4x (Windows OCR skips small numbers in a big
+  // picture), else the row's.
+  async function exchangeRow(lines, f, rect) {
+    const whole = R.readExchangeRow(lines.filter((l) => l !== f));
+    const names = whole ? { want: whole.want, have: whole.have } : R.readExchangeNames(lines, f);
+    if (!names.want || !R.payUnit(names.have)) return null;
+    const inBox = (l, b) => { const mx = l.x + l.w / 2; const my = l.y + (l.h || 0) / 2; return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h; };
+    let r = R.readRatio(lines.filter((l) => inBox(l, R.exchangeLayout(f).ratio)));
+    const L = R.exchangeLayout(exTitle);
+    const crop = (b) => {
+      const x0 = Math.max(rect.x, b.x); const y0 = Math.max(rect.y, b.y);
+      return { x: x0, y: y0, w: Math.min(rect.x + rect.width, b.x + b.w) - x0, h: Math.min(rect.y + rect.height, b.y + b.h) - y0, scale: 4 };
+    };
+    if (!r) r = R.readRatio(await ocr(crop(L.ratio)));
+    if (!r && whole) r = { a: whole.a, b: whole.b };
+    if (!r) r = R.readRatio(await ocr(crop(L.rowRatio)));
+    if (!r) { logOnce('ratio', 'rewards2 exchange ratio not read', names.want, names.have); return null; }
+    return { ...names, a: r.a, b: r.b };
   }
   // what one of each item cost in each payment seen (kept 15 minutes), and the orbs' own rates seen in the exchange
   // (Chaos for Exalted and so on), which beat poe.ninja's for the comparison
