@@ -2502,7 +2502,8 @@ body.rw { background: transparent; overflow: hidden; user-select: none; }
 .xc { position: absolute; display: flex; align-items: center; gap: 0.7em; padding: 0.28em 0.75em; border-radius: 999px; background: linear-gradient(rgba(34, 27, 19, 0.9), rgba(14, 11, 8, 0.9)); border: 1px solid rgba(160, 128, 76, 0.5); box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.07), 0 3px 12px rgba(0, 0, 0, 0.5); color: #e9dfca; font-family: "PoE Label", system-ui, sans-serif; white-space: nowrap; }
 .xc-in { animation: xc-in 0.18s ease-out; }
 @keyframes xc-in { from { opacity: 0; transform: translateY(3px); } }
-.xc-pair { display: flex; align-items: center; gap: 0.22em; }
+.xc-pair { display: flex; align-items: center; gap: 0.25em; }
+.xc-pair .xc-orb { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
 .xc-one { color: #a8957a; }
 .xc-eq { color: #6f6250; margin: 0 0.1em; }
 .xc-n { color: #f3e7cc; font-size: 1.08em; font-variant-numeric: tabular-nums; }

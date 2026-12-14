@@ -33,7 +33,7 @@ function exchangeCard(card, icons) {
   const d = document.createElement('div');
   d.className = cardShown ? 'xc' : 'xc xc-in';
   d.style.fontSize = `${fs}px`;
-  const px = Math.round(fs * 1.3);
+  const px = Math.round(fs * 1.6);
   card.rates.forEach((r, i) => {
     if (i) d.append(span('xc-sep'));
     d.append(span('xc-pair', span('xc-one', '1'), orb(r.from, icons, px), span('xc-eq', '='), span('xc-n', r.text), orb(r.to, icons, px)));
