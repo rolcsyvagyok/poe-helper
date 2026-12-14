@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.221 - 2026-12-14
+
+* [Settings] PoE2 Currency Exchange: a second line under the rate bar shows what one of the item you picked costs in the payment you picked, also in Exalted. Pick another "I Have" (Exalted, Chaos or Divine) and it marks which one is cheaper to pay with ("✓ cheapest") and how much more the other costs ("+1.5%").
+- Prices seen are kept for 15 minutes, so you can switch back and forth. When you have also looked at Chaos or Divine for Exalted in the exchange, those live rates are used for the comparison instead of poe.ninja's.
+
 ## 1.0.220 - 2026-12-14
 
 * PoE2 price check: unidentified uniques (like unique jewels on a Diamond) can be searched now. Pick which unique it is, and it is searched as unidentified ones. A base with only one unique is searched at once.

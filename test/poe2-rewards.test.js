@@ -209,3 +209,44 @@ test('currency exchange: found by its whole title, never by "Currency" alone', (
 test('currency exchange: a short league name for the bar', () => {
   assert.deepStrictEqual(['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore', ''].map(R.leagueTag), ['CoW', 'HC CoW', 'Standard', 'Hardcore', '']);
 });
+
+// the Currency Exchange's header as Windows OCR reads it (positions from a real 1440p window)
+function exchangeLines({ want = ["Armourer's", 'Scrap'], have = ['Chaos', 'Orb'], ratio = ['2.13', ':', '1'], oneLine = true } = {}) {
+  const W = (t, x, y = 310, h = 24) => ({ t, x, y, w: Math.round(t.length * 13), h });
+  // words of one box follow each other with a space's gap (8 px); boxes are far apart
+  const run = (ts, x, y, h) => { const out = []; for (const t of ts) { const w = W(t, x, y, h); out.push(w); x += w.w + 8; } return out; };
+  const row = [...run(want.filter(Boolean), 415, 310, 24), W('100', 695), ...run(ratio, 818, 310, 24), W('47', 1056), ...run(have, 1126, 310, 24)];
+  const top = [W('Market', 780, 222, 20), W('Ratio', 880, 222, 20)];
+  const mr = run(ratio, 818, 255, 20);
+  const labels = [W('I', 460, 258, 20), W('Want', 478, 258, 20), W('I', 1150, 258, 20), W('Have', 1168, 258, 20)];
+  const line = (ws) => ({ text: ws.map((w) => w.t).join(' '), x: ws[0].x, y: Math.min(...ws.map((w) => w.y)), w: 100, h: ws[0].h, words: ws });
+  const nw = want.filter(Boolean).length;
+  const rowLines = oneLine ? [line(row)] : [line(row.slice(0, nw)), line([row[nw]]), line(row.slice(nw + 1, nw + 4)), line(row.slice(-3, -2)), line(row.slice(-2))];
+  return [line(top), line(mr), line(labels.slice(0, 2)), line(labels.slice(2)), ...rowLines];
+}
+
+test('currency exchange: the item row is read, as one OCR line or as several', () => {
+  for (const oneLine of [true, false]) {
+    const r = R.readExchangeRow(exchangeLines({ oneLine }));
+    assert.deepStrictEqual(r, { want: "Armourer's Scrap", have: 'Chaos Orb', a: 2.13, b: 1 }, `oneLine ${oneLine}`);
+    assert.deepStrictEqual(R.rowPrice(r), { unit: 'chaos', per: 1 / 2.13 });
+  }
+  const ex = R.readExchangeRow(exchangeLines({ have: ['Exalted', 'Orb'], ratio: ['1', ':', '2.75'] }));
+  assert.deepStrictEqual(R.rowPrice(ex), { unit: 'ex', per: 2.75 });
+  // OCR slips in the payment's name; the colon read as a semicolon
+  assert.strictEqual(R.rowPrice(R.readExchangeRow(exchangeLines({ have: ['Chaos', '0rb'], ratio: ['2.13', ';', '1'] }))).unit, 'chaos');
+  // nothing picked yet, or paying with something else: no price
+  assert.strictEqual(R.readExchangeRow(exchangeLines().slice(0, 4)), null);
+  assert.strictEqual(R.rowPrice(R.readExchangeRow(exchangeLines({ have: ['Regal', 'Orb'] }))), null);
+});
+
+test('currency exchange: which payment is cheaper, in exalted', () => {
+  // the Armourer's Scrap seen in game: 2.13 : 1 in chaos, 1 : 2.75 in exalted, a chaos at 5.77 exalted
+  const c = R.payCompare({ chaos: 1 / 2.13, ex: 2.75 }, { chaos: 5.77, div: 124 });
+  assert.deepStrictEqual(c.map((x) => [x.unit, x.best, Math.round(x.more * 10) / 10]), [['chaos', true, 0], ['ex', false, 1.5]]);
+  // one payment seen: no verdict yet
+  assert.deepStrictEqual(R.payCompare({ ex: 2.75 }, { chaos: 5.77 }).map((x) => x.best), [false]);
+  // a payment with no rate is left out
+  assert.deepStrictEqual(R.payCompare({ ex: 2.75, div: 0.02 }, { chaos: 5.77 }).map((x) => x.unit), ['ex']);
+  assert.deepStrictEqual([R.exNum('1.250'), R.exNum('2.13'), R.exNum('0,47'), R.exNum('x')], [1250, 2.13, 0.47, null]);
+});

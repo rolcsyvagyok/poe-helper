@@ -2499,7 +2499,8 @@ body.rw { background: transparent; overflow: hidden; user-select: none; }
 .rw-best .rw-note { color: #3a2a10; }
 .rw-low .rw-note { color: #77726a; }
 /* the Currency Exchange bar: one slim dark line with a thin gold edge, the numbers in the game's label font */
-.xc { position: absolute; display: flex; align-items: center; gap: 0.7em; padding: 0.28em 0.75em; border-radius: 999px; background: linear-gradient(rgba(34, 27, 19, 0.9), rgba(14, 11, 8, 0.9)); border: 1px solid rgba(160, 128, 76, 0.5); box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.07), 0 3px 12px rgba(0, 0, 0, 0.5); color: #e9dfca; font-family: "PoE Label", system-ui, sans-serif; white-space: nowrap; }
+.xc-stack { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0.35em; }
+.xc { display: flex; align-items: center; gap: 0.7em; padding: 0.28em 0.75em; border-radius: 999px; background: linear-gradient(rgba(34, 27, 19, 0.9), rgba(14, 11, 8, 0.9)); border: 1px solid rgba(160, 128, 76, 0.5); box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.07), 0 3px 12px rgba(0, 0, 0, 0.5); color: #e9dfca; font-family: "PoE Label", system-ui, sans-serif; white-space: nowrap; }
 .xc-in { animation: xc-in 0.18s ease-out; }
 @keyframes xc-in { from { opacity: 0; transform: translateY(3px); } }
 .xc-pair { display: flex; align-items: center; gap: 0.25em; }
@@ -2511,3 +2512,11 @@ body.rw { background: transparent; overflow: hidden; user-select: none; }
 .xc-unit { font-family: system-ui, sans-serif; font-size: 0.75em; color: #a8957a; }
 .xc-sep { width: 1px; align-self: stretch; margin: 0.15em 0; background: rgba(160, 128, 76, 0.35); }
 .xc-age { font-family: system-ui, sans-serif; font-size: 0.62em; color: #75695a; margin-left: -0.15em; }
+/* the item line: the cheapest payment gets a soft gold pill and a tick, the others how much dearer */
+.xc-deal { gap: 0.55em; }
+.xc-item { font-family: system-ui, sans-serif; font-size: 0.72em; color: #b9a684; max-width: 16em; overflow: hidden; text-overflow: ellipsis; }
+.xc-ex { color: #c9bb9f; font-size: 0.85em; font-variant-numeric: tabular-nums; }
+.xc-best { background: rgba(214, 170, 90, 0.16); box-shadow: inset 0 0 0 1px rgba(214, 170, 90, 0.45); border-radius: 999px; padding: 0.05em 0.5em 0.05em 0.3em; }
+.xc-verdict { font-family: system-ui, sans-serif; font-size: 0.66em; font-weight: 600; color: #f0cf8a; margin-left: 0.3em; letter-spacing: 0.02em; }
+.xc-more { font-family: system-ui, sans-serif; font-size: 0.66em; color: #8f8168; margin-left: 0.3em; }
+.xc-hint { font-family: system-ui, sans-serif; font-size: 0.62em; color: #75695a; font-style: italic; }

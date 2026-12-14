@@ -164,6 +164,79 @@ function exchangeRates(table, divineEx) {
   return out;
 }
 
+// ---------- currency exchange: which currency is cheaper to pay in ----------
+// The exchange window's item row reads "<want>  [amount]  a : b  [amount]  <have>": a of the wanted item for b of the
+// payment. The same row is read for each payment you pick, and the costs are compared in exalted.
+const PAY = { ex: ['exalted orb'], chaos: ['chaos orb'], div: ['divine orb'] };
+/** 'ex' | 'chaos' | 'div' for a payment currency's name (OCR slips allowed), else null. */
+function payUnit(name) {
+  const n = norm(name || '');
+  if (!n) return null;
+  for (const [u, names] of Object.entries(PAY)) if (names.includes(n) || closest(n, names, 0.8)) return u;
+  return null;
+}
+/** A number as the exchange shows it: "2.13", "0,47"; "1.250" / "1,250" (three digits after one mark) is 1250. */
+function exNum(s) {
+  const t = String(s || '').replace(/[^\d.,]/g, '');
+  if (!t) return null;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(t)) return Number(t.replace(/[.,]/g, ''));
+  const n = Number(t.replace(',', '.'));
+  return n > 0 ? n : null;
+}
+const EX_LABELS = ['i want', 'i have', 'market ratio', 'place order'];
+const RATIO = /^\s*(\d[\d.,]*)\s*(?:[:;]\s*|\s+)(\d[\d.,]*)\s*$/;
+/** The exchange's item row from OCR lines (with words) of the area under its title: { want, have, a, b } or null.
+    Words are put in rows by height and cut into boxes where the gap is wide; the row whose ratio box has a name
+    box on each side is the one. */
+function readExchangeRow(lines) {
+  const pieces = [];
+  for (const l of lines || []) {
+    if (l.words?.length) for (const w of l.words) pieces.push({ t: String(w.t || ''), x: w.x, y: w.y, w: w.w, h: w.h || l.h });
+    else pieces.push({ t: String(l.text || ''), x: l.x, y: l.y, w: l.w, h: l.h });
+  }
+  const rows = [];
+  for (const p of pieces.sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2))) {
+    const cy = p.y + p.h / 2;
+    const r = rows.find((q) => Math.abs(q.cy - cy) <= Math.max(q.h, p.h) * 0.6);
+    if (r) { r.items.push(p); r.h = Math.max(r.h, p.h); } else rows.push({ cy, h: p.h || 12, items: [p] });
+  }
+  for (const r of rows) {
+    const ws = r.items.sort((a, b) => a.x - b.x);
+    const boxes = [];
+    for (const w of ws) {
+      const last = boxes[boxes.length - 1];
+      if (last && w.x - last.x1 <= r.h * 1.1) { last.t += ` ${w.t}`; last.x1 = w.x + w.w; } else boxes.push({ t: w.t, x0: w.x, x1: w.x + w.w });
+    }
+    // the window's own labels sit on the Market Ratio's line: never an item or a payment
+    const named = (b) => (b.t.match(/[a-z]/gi) || []).length >= 3 && !EX_LABELS.some((l) => norm(b.t).includes(l));
+    // a name box keeps only its words (an amount box read into it is dropped)
+    const name = (b) => b.t.split(/\s+/).filter((w) => !/^[\d.,:;]+$/.test(w)).join(' ').trim();
+    for (let i = 1; i < boxes.length - 1; i++) {
+      // the ratio alone, or with an amount box read into it ("100 2.13 : 1")
+      const m = boxes[i].t.match(RATIO) || boxes[i].t.match(/(\d[\d.,]*)\s*[:;]\s*(\d[\d.,]*)/);
+      if (!m || named(boxes[i])) continue;
+      const left = boxes.slice(0, i).reverse().find(named); const right = boxes.slice(i + 1).find(named);
+      const a = exNum(m[1]); const b = exNum(m[2]);
+      if (left && right && a && b) return { want: name(left), have: name(right), a, b };
+    }
+  }
+  return null;
+}
+/** A row's price: 1 of the wanted item costs `per` of the payment `unit`. null when the payment isn't Exalted, Chaos
+    or Divine. */
+function rowPrice(row) {
+  const unit = payUnit(row?.have);
+  return unit && row.a > 0 && row.b > 0 ? { unit, per: row.b / row.a } : null;
+}
+/** Compare what 1 of an item costs in each payment seen: prices { ex|chaos|div: per }, ex: { chaos, div } (an orb in
+    exalted). -> [{ unit, per, ex, best, more }] cheapest first; more = how much dearer than the cheapest, in %. */
+function payCompare(prices, ex) {
+  const val = { ex: 1, chaos: Number(ex?.chaos) || null, div: Number(ex?.div) || null };
+  const out = Object.entries(prices || {}).filter(([u, per]) => per > 0 && val[u] > 0).map(([unit, per]) => ({ unit, per, ex: per * val[unit] }));
+  out.sort((a, b) => a.ex - b.ex);
+  return out.map((o, i) => ({ ...o, best: i === 0 && out.length > 1, more: i === 0 ? 0 : (o.ex / out[0].ex - 1) * 100 }));
+}
+
 /** A short league name for the bar: "Conquerors of Wraeclast" -> "CoW", "HC Conquerors of Wraeclast" -> "HC CoW",
     Standard and Hardcore as they are. */
 function leagueTag(league) {
@@ -323,4 +396,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, panelSpot, exchangeRates, fmtRate, leagueTag, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };
+module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };

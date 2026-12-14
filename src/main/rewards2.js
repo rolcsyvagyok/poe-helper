@@ -57,7 +57,7 @@ function createRewards2({ services, log = () => {} }) {
       const L = ocrProc(lane); const p = L.ps;
       const t = setTimeout(() => { log('rewards2 ocr', 'timed out'); p.kill(); }, 15000);
       L.waiting.push((j) => { clearTimeout(t); resolve(j.lines || []); });
-      p.stdin.write(`${JSON.stringify({ x: area.x, y: area.y, w: area.w, h: area.h, scale: area.scale || (area.h < 120 ? 3 : 2) })}\n`);
+      p.stdin.write(`${JSON.stringify({ x: area.x, y: area.y, w: area.w, h: area.h, scale: area.scale || (area.h < 120 ? 3 : 2), words: !!area.words })}\n`);
     });
   }
   const killOcr = () => { for (const L of Object.values(lanes)) L.ps?.kill(); };
@@ -282,18 +282,70 @@ function createRewards2({ services, log = () => {} }) {
     if (!t) { found[k] = null; lastSearch = 0; return null; }
     return { x: a.x + t.x, y: a.y + t.y, w: t.w, h: t.h || 16 };
   }
+  // the Currency Exchange open: its header (title, Market Ratio and the item row, under the title) read in one go, with
+  // word boxes, once its title is known; the title strip alone while it isn't (or the window moved). -> { title, row }
+  let exTitle = null;
+  async function readExchange() {
+    const rect = foreground.poeRect();
+    if (exTitle && rect) {
+      const t = exTitle; const W = Math.max(t.w, t.h * 10);
+      const x0 = Math.max(rect.x, Math.round(t.x + t.w / 2 - W * 1.75)); const y0 = Math.max(rect.y, Math.round(t.y - t.h / 2));
+      const x1 = Math.min(rect.x + rect.width, Math.round(t.x + t.w / 2 + W * 1.75)); const y1 = Math.min(rect.y + rect.height, Math.round(t.y + t.h + W * 0.65));
+      const a = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, scale: 2, words: true };
+      const lines = await ocr(a); const f = titleOf(lines, 'exchange');
+      if (f) {
+        exTitle = { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h || 16 };
+        return { title: exTitle, row: R.readExchangeRow(lines.filter((l) => l !== f)) };
+      }
+      exTitle = null;
+    }
+    const t = await readTitle('exchange');
+    exTitle = t;
+    return t ? { title: t, row: null } : null;
+  }
+  // what one of each item cost in each payment seen (kept 15 minutes), and the orbs' own rates seen in the exchange
+  // (Chaos for Exalted and so on), which beat poe.ninja's for the comparison
+  const DEAL_KEEP = 15 * 60 * 1000; const deals = new Map(); const live = new Map();
+  function notePrice(row) {
+    const p = R.rowPrice(row);
+    if (!p) return null;
+    const key = R.norm(row.want);
+    const d = deals.get(key) || { name: row.want, units: {} };
+    d.units[p.unit] = { per: p.per, at: Date.now() }; d.name = row.want; deals.set(key, d);
+    const wantUnit = R.payUnit(row.want);
+    if (wantUnit && wantUnit !== p.unit) live.set(`${wantUnit}>${p.unit}`, { per: p.per, at: Date.now() });
+    return d;
+  }
+  // an orb in exalted: from the exchange itself when seen in the last 15 minutes, else poe.ninja
+  function orbEx(unit, fallback) {
+    const fresh = (k) => { const v = live.get(k); return v && Date.now() - v.at < DEAL_KEEP ? v.per : null; };
+    const direct = fresh(`${unit}>ex`); if (direct) return { v: direct, live: true };
+    const back = fresh(`ex>${unit}`); if (back) return { v: 1 / back, live: true };
+    return { v: fallback, live: false };
+  }
+  function dealOf(d, table) {
+    if (!d) return null;
+    const chaos = orbEx('chaos', Number(table?.get('chaos orb')) || null); const div = orbEx('div', divineEx);
+    const prices = Object.fromEntries(Object.entries(d.units).filter(([, v]) => Date.now() - v.at < DEAL_KEEP).map(([u, v]) => [u, v.per]));
+    const rows = R.payCompare(prices, { chaos: chaos.v, div: div.v });
+    if (!rows.length) return null;
+    return { item: d.name, live: chaos.live || div.live, rows: rows.map((r) => ({ unit: r.unit, per: R.fmtRate(r.per), ex: R.fmtRate(r.ex), best: r.best, more: r.more < 10 ? Math.round(r.more * 10) / 10 : Math.round(r.more) })) };
+  }
   // the card: centred above the title (physical px -> the window's DIP); the renderer moves it beside the title when
   // there is no room above. Rates from the saved poe.ninja Currency list, with how old it is.
-  async function exchangeCard(t, display) {
+  async function exchangeCard(t, display, row) {
     const k = display.scaleFactor || 1;
     const dip = (x, y) => { const p = screen.screenToDipPoint({ x, y }); return { x: p.x - display.bounds.x, y: p.y - display.bounds.y }; };
     const top = dip(t.x + t.w / 2, t.y); const right = dip(t.x + t.w, t.y + t.h / 2);
-    const rates = R.exchangeRates(await prices(), divineEx);
+    const table = await prices();
+    const rates = R.exchangeRates(table, divineEx);
     if (!rates.length) return null;
+    // the item picked and what it costs in the payment picked; with the others seen for it, which is cheapest
+    const deal = row ? dealOf(notePrice(row), table) : null;
     const league = tableLeague;
     const saved = league ? services.poe2.ninja2.savedExchange(league, 'Currency') : null;
     freshCurrency(league, saved?.savedAt || 0);
-    return { cx: top.x, top: top.y, right: right.x, mid: right.y, size: t.h / k, rates, savedAt: saved?.savedAt || null, league: R.leagueTag(league) };
+    return { cx: top.x, top: top.y, right: right.x, mid: right.y, size: t.h / k, rates, savedAt: saved?.savedAt || null, league: R.leagueTag(league), deal };
   }
   // the exchange is open: currency moves fast, so its rates are asked of poe.ninja again when older than 15 minutes
   // (one request, only while the exchange is used); the bar shows the new rates as soon as they are in
@@ -317,10 +369,12 @@ function createRewards2({ services, log = () => {} }) {
       for (const k of want) if (Date.now() - (probeMiss[k] || 0) > 3000) await probe(k);
       searchSoon(want.filter((k) => !found[k]));
       const blocks = []; let display = null;
-      const t = c.exchange && found.exchange ? await readTitle('exchange') : null;
-      if (t) {
+      const ex = c.exchange && found.exchange ? await readExchange() : null;
+      if (!ex) exTitle = null;
+      if (ex) {
+        const t = ex.title;
         display = screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: t.x, y: t.y }));
-        const card = await exchangeCard(t, display);
+        const card = await exchangeCard(t, display, ex.row);
         if (card) blocks.push({ kind: 'exchange', rows: [], card });
       }
       for (const k of ['prices', 'rumours']) {

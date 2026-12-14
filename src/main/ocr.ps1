@@ -1,5 +1,5 @@
 # Screen OCR for the PoE2 reward overlay: Windows' own OCR (Windows.Media.Ocr), no extra download.
-# One JSON request per stdin line: {"x":..,"y":..,"w":..,"h":..,"scale":2} in physical screen pixels.
+# One JSON request per stdin line: {"x":..,"y":..,"w":..,"h":..,"scale":2,"words":false} in physical screen pixels.
 # One JSON answer per line: {"lines":[{"text":"..","x":..,"y":..,"w":..,"h":..}]} in the area's own pixels.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -71,19 +71,26 @@ while ($null -ne ($req = [Console]::In.ReadLine())) {
     $sb.Dispose()
     # each line's box from its words, in plain loops (Measure-Object pipelines cost milliseconds per line, and a
     # whole game window has a hundred lines or more)
+    # with "words": true each line also lists its words and their boxes (the Currency Exchange row is one line of
+    # several boxes far apart: item, amounts, ratio, payment)
+    $wantWords = [bool]$r.words
     $lines = @(foreach ($l in $res.Lines) {
       $x0 = [double]::MaxValue; $y0 = [double]::MaxValue; $x1 = 0.0; $y1 = 0.0
+      $ws = New-Object System.Collections.Generic.List[object]
       foreach ($wd in $l.Words) {
         $b = $wd.BoundingRect
         if ($b.X -lt $x0) { $x0 = $b.X }
         if ($b.Y -lt $y0) { $y0 = $b.Y }
         if ($b.X + $b.Width -gt $x1) { $x1 = $b.X + $b.Width }
         if ($b.Y + $b.Height -gt $y1) { $y1 = $b.Y + $b.Height }
+        if ($wantWords) { $ws.Add([ordered]@{ t = $wd.Text; x = [int]($b.X / $s); y = [int]($b.Y / $s); w = [int]($b.Width / $s); h = [int]($b.Height / $s) }) }
       }
       if ($x0 -eq [double]::MaxValue) { continue }
-      [ordered]@{ text = $l.Text; x = [int]($x0 / $s); y = [int]($y0 / $s); w = [int](($x1 - $x0) / $s); h = [int](($y1 - $y0) / $s) }
+      $o = [ordered]@{ text = $l.Text; x = [int]($x0 / $s); y = [int]($y0 / $s); w = [int](($x1 - $x0) / $s); h = [int](($y1 - $y0) / $s) }
+      if ($wantWords) { $o.words = @($ws) }
+      $o
     })
-    [Console]::Out.WriteLine((ConvertTo-Json -Compress -Depth 4 @{ lines = $lines }))
+    [Console]::Out.WriteLine((ConvertTo-Json -Compress -Depth 6 @{ lines = $lines }))
   } catch {
     [Console]::Out.WriteLine((ConvertTo-Json -Compress @{ error = $_.Exception.Message }))
   }

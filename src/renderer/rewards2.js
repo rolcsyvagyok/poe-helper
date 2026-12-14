@@ -30,9 +30,11 @@ function orb(unit, icons, px) {
 }
 function exchangeCard(card, icons) {
   const fs = Math.max(13, Math.min(17, Math.round(card.size * 0.58)));
+  const stack = document.createElement('div');
+  stack.className = cardShown ? 'xc-stack' : 'xc-stack xc-in';
+  stack.style.fontSize = `${fs}px`;
   const d = document.createElement('div');
-  d.className = cardShown ? 'xc' : 'xc xc-in';
-  d.style.fontSize = `${fs}px`;
+  d.className = 'xc';
   const px = Math.round(fs * 1.6);
   card.rates.forEach((r, i) => {
     if (i) d.append(span('xc-sep'));
@@ -41,10 +43,30 @@ function exchangeCard(card, icons) {
   // the league and how old the prices are: "CoW · 12m"
   const tag = [card.league, card.savedAt ? ago(card.savedAt) : ''].filter(Boolean).join(' · ');
   if (tag) d.append(span('xc-age', tag));
+  stack.append(d);
+  if (card.deal) stack.append(dealLine(card.deal, icons, px));
+  return stack;
+}
+// the item picked in the exchange: what one costs in each payment seen, each also in exalted, the cheapest ticked
+// ("✓ cheapest") and the others marked by how much dearer ("+1.5%"); one payment seen: a hint to pick another
+function dealLine(deal, icons, px) {
+  const d = document.createElement('div');
+  d.className = 'xc xc-deal';
+  d.append(span('xc-item', deal.item));
+  const small = Math.round(px * 0.75);
+  deal.rows.forEach((r) => {
+    d.append(span('xc-sep'));
+    const pair = span(r.best ? 'xc-pair xc-best' : 'xc-pair', orb(r.unit, icons, px), span('xc-n', r.per));
+    if (r.unit !== 'ex') pair.append(span('xc-eq', '≈'), span('xc-ex', r.ex), orb('ex', icons, small));
+    if (r.best) pair.append(span('xc-verdict', '✓ cheapest'));
+    else if (deal.rows.length > 1) pair.append(span('xc-more', `+${r.more}%`));
+    d.append(pair);
+  });
+  if (deal.rows.length === 1) d.append(span('xc-hint', 'pick another “I Have” to compare'));
   return d;
 }
-// one slim bar centred just above the window's title; no room there (title at the top of the screen): just under the
-// screen's top edge, still centred on the window
+// the bars centred just above the window's title (rates on top, the item's line under them); no room there (title at
+// the top of the screen): just under the screen's top edge, still centred on the window
 function placeCard(d, card) {
   const w = d.offsetWidth; const h = d.offsetHeight; const gap = Math.round(card.size * 0.45);
   const top = Math.max(4, card.top - gap - h);
