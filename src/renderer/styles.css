@@ -2514,6 +2514,7 @@ body.rw { background: transparent; overflow: hidden; user-select: none; }
 .xc-age { font-family: system-ui, sans-serif; font-size: 0.62em; color: #75695a; margin-left: -0.15em; }
 /* the item line: the cheapest payment gets a soft gold pill and a tick, the others how much dearer */
 .xc-deal { gap: 0.55em; }
+.xc-ghost { visibility: hidden; }
 .xc-item { font-family: system-ui, sans-serif; font-size: 0.72em; color: #b9a684; max-width: 16em; overflow: hidden; text-overflow: ellipsis; }
 .xc-ex { color: #c9bb9f; font-size: 0.85em; font-variant-numeric: tabular-nums; }
 .xc-best { background: rgba(214, 170, 90, 0.16); box-shadow: inset 0 0 0 1px rgba(214, 170, 90, 0.45); border-radius: 999px; padding: 0.05em 0.5em 0.05em 0.3em; }

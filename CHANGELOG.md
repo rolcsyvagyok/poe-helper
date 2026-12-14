@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.226 - 2026-12-14
+
+* [Settings] PoE2 Currency Exchange overlay stays put: no more jumping, and the comparison no longer disappears now and then. A moment's misread by the screen reader no longer moves the bars or resets them.
+- The rate bar keeps its place when the item line comes or goes, and closes about a second after the exchange does.
+
 ## 1.0.225 - 2026-12-14
 
 * [Settings] PoE2 Currency Exchange: selling works too. With Exalted, Chaos or Divine under "I Want" and your item under "I Have", the line shows what one item brings in each currency, and marks which pays the most ("✓ most") and how much less the others bring ("−7.7%").

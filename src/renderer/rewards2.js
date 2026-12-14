@@ -44,8 +44,16 @@ function exchangeCard(card, icons) {
   const tag = [card.league, card.savedAt ? ago(card.savedAt) : ''].filter(Boolean).join(' · ');
   if (tag) d.append(span('xc-age', tag));
   stack.append(d);
-  if (card.deal) stack.append(dealLine(card.deal, icons, px));
+  // the item line's room is always kept (empty and invisible until an item is read), so the rate bar above it never
+  // moves when the line comes or goes
+  stack.append(card.deal ? dealLine(card.deal, icons, px) : ghostLine(icons, px));
   return stack;
+}
+function ghostLine(icons, px) {
+  const d = document.createElement('div');
+  d.className = 'xc xc-deal xc-ghost';
+  d.append(span('xc-item', '·'), span('xc-pair', orb('ex', icons, px), span('xc-n', '0')));
+  return d;
 }
 // the item picked in the exchange: what one costs in each payment seen, each also in exalted, the cheapest ticked
 // ("✓ cheapest") and the others marked by how much dearer ("+1.5%"); one payment seen: a hint to pick another.

@@ -289,6 +289,18 @@ function createRewards2({ services, log = () => {} }) {
   // the Currency Exchange open: its header (title, Market Ratio and the item row, under the title) read in one go, with
   // word boxes, once its title is known; the title strip alone while it isn't (or the window moved). -> { title, row }
   let exTitle = null;
+  // steady while the window is open: OCR's boxes wobble by a few pixels from read to read and now and then miss a
+  // word, so a title within half a letter of the last one keeps the last one (the bars stay put), one missed read is
+  // not a close (the window counts as gone after two in a row), and the item's row stays up through a few seconds of
+  // misreads (a new item read replaces it at once)
+  const ROW_HOLD = 6000; let exMiss = 0; let lastRow = null; let lastRowAt = 0;
+  function steady(prev, next) {
+    if (!prev || !next) return next;
+    const h = prev.h || 16;
+    const close = Math.abs(next.x + next.w / 2 - (prev.x + prev.w / 2)) < h && Math.abs(next.y - prev.y) < h / 2 && Math.abs(next.w - prev.w) < prev.w * 0.15;
+    return close ? prev : next;
+  }
+  const heldRow = () => (lastRow && Date.now() - lastRowAt < ROW_HOLD ? lastRow : null);
   async function readExchange() {
     const rect = foreground.poeRect();
     if (exTitle && rect) {
@@ -301,19 +313,24 @@ function createRewards2({ services, log = () => {} }) {
       if (lines.error) lines = await ocr({ ...a, words: false });
       const f = titleOf(lines, 'exchange');
       if (f) {
-        exTitle = { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h || 16 };
+        exMiss = 0;
+        exTitle = steady(exTitle, { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h || 16 });
         const row = await exchangeRow(lines, f, rect);
+        if (row) { lastRow = row; lastRowAt = Date.now(); }
         // the window is up but no price could be read: what OCR saw goes to the log (at most once a minute), to look
         // at when a player reports it (only the window's own text: item and currency names, numbers)
-        if (!row) logOnce('row', 'rewards2 exchange row not read', JSON.stringify(lines.map((l) => l.text)));
-        return { title: exTitle, row };
+        else logOnce('row', 'rewards2 exchange row not read', JSON.stringify(lines.map((l) => l.text)));
+        return { title: exTitle, row: row || heldRow() };
       }
+      // the title missed once: still open, as it was
+      if (++exMiss < 2) return { title: exTitle, row: heldRow() };
       logOnce('head', 'rewards2 exchange header without its title', JSON.stringify(lines.map((l) => l.text)), JSON.stringify(a));
-      exTitle = null;
+      exMiss = 0;
     }
     const t = await readTitle('exchange');
-    exTitle = t;
-    return t ? { title: t, row: null } : null;
+    exTitle = steady(exTitle, t);
+    if (!t) { lastRow = null; return null; }
+    return { title: exTitle, row: heldRow() };
   }
   // the item, the payment and the Market Ratio (the market's price, not the row's ratio, which follows the amounts you
   // typed). Names: the row read whole when OCR got it, else by where they sit (a long name wraps over two lines).
@@ -405,7 +422,7 @@ function createRewards2({ services, log = () => {} }) {
       searchSoon(want.filter((k) => !found[k]));
       const blocks = []; let display = null;
       const ex = c.exchange && found.exchange ? await readExchange() : null;
-      if (!ex) exTitle = null;
+      if (!ex) { exTitle = null; lastRow = null; exMiss = 0; }
       if (ex) {
         const t = ex.title;
         display = screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: t.x, y: t.y }));
