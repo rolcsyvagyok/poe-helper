@@ -164,6 +164,18 @@ function exchangeRates(table, divineEx) {
   return out;
 }
 
+/** A short league name for the bar: "Conquerors of Wraeclast" -> "CoW", "HC Conquerors of Wraeclast" -> "HC CoW",
+    Standard and Hardcore as they are. */
+function leagueTag(league) {
+  const l = String(league || '').trim();
+  if (!l || !/\s/.test(l)) return l;
+  const words = l.split(/\s+/);
+  const pre = words.filter((w) => /^(hc|ssf|hcssf)$/i.test(w)).map((w) => w.toUpperCase());
+  const rest = words.filter((w) => !/^(hc|ssf|hcssf)$/i.test(w));
+  const ab = rest.map((w) => (/^(of|the|and)$/i.test(w) ? w[0].toLowerCase() : w[0].toUpperCase())).join('');
+  return [...pre, ab].join(' ');
+}
+
 // ---------- finding a panel by itself ----------
 // the titles above the lists, as OCR reads them (normalized)
 const TITLES = { prices: ['runeshape combinations'], rumours: ['island rumours', 'island rumors', 'uncharted waters'], exchange: ['currency exchange', 'market ratio'] };
@@ -311,4 +323,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, panelSpot, exchangeRates, fmtRate, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };
+module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, panelSpot, exchangeRates, fmtRate, leagueTag, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };

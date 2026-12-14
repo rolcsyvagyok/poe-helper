@@ -38,7 +38,9 @@ function exchangeCard(card, icons) {
     if (i) d.append(span('xc-sep'));
     d.append(span('xc-pair', span('xc-one', '1'), orb(r.from, icons, px), span('xc-eq', '='), span('xc-n', r.text), orb(r.to, icons, px)));
   });
-  if (card.savedAt) d.append(span('xc-age', ago(card.savedAt)));
+  // the league and how old the prices are: "CoW · 12m"
+  const tag = [card.league, card.savedAt ? ago(card.savedAt) : ''].filter(Boolean).join(' · ');
+  if (tag) d.append(span('xc-age', tag));
   return d;
 }
 // one slim bar centred just above the window's title; no room there (title at the top of the screen): just under the

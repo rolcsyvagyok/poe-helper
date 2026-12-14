@@ -66,11 +66,11 @@ function createRewards2({ services, log = () => {} }) {
   // poe.ninja's lists are saved on disk and asked for again at most once an hour, in the background: a panel is
   // always priced from what is saved, so it never waits on poe.ninja (only the very first time, with nothing saved).
   const HOUR = 60 * 60 * 1000;
-  let table = null; let checkedAt = 0; let divineEx = null; let icons = {}; let loading = null;
-  function build(lists) {
+  let table = null; let checkedAt = 0; let divineEx = null; let icons = {}; let loading = null; let tableLeague = null; let leagueNow = null; let leagueAt = 0;
+  function build(lists, league) {
     const t = R.priceTable(lists);
     for (const [k, v] of gemFound) if (v.ex != null) t.set(k, v.ex);
-    table = t; icons = R.currencyIcons(lists);
+    table = t; icons = R.currencyIcons(lists); tableLeague = league;
     const d = services.poe2.ninja2.divineFrom(lists[R.REWARD_LISTS.indexOf('Currency')]);
     if (d) divineEx = d;
   }
@@ -79,7 +79,7 @@ function createRewards2({ services, log = () => {} }) {
     const league = await services.poe2.getLeague();
     const saved = R.REWARD_LISTS.map((t) => services.poe2.ninja2.savedExchange(league, t));
     if (!saved.some(Boolean)) return;
-    build(saved.map((x) => x?.data || null));
+    build(saved.map((x) => x?.data || null), league);
     // the oldest list sets when to ask again (a list never saved: now)
     checkedAt = Math.min(...saved.map((x) => x?.savedAt || 0));
   }
@@ -88,12 +88,18 @@ function createRewards2({ services, log = () => {} }) {
       const league = await services.poe2.getLeague();
       // lists saved within the hour come from disk; only older ones are asked of poe.ninja
       const lists = await Promise.all(R.REWARD_LISTS.map((t) => services.poe2.ninja2.exchange(league, t).catch((e) => { log('rewards2 prices', t, e.message); return null; })));
-      build(lists); checkedAt = Date.now();
+      build(lists, league); checkedAt = Date.now();
       return table;
     })().finally(() => { loading = null; });
     return loading;
   }
   async function prices() {
+    // another league picked in Settings (or a new league started): that league's prices, at once. With prices up,
+    // the league is checked in the background (at most every 5 seconds), so a slow league list never holds a panel up.
+    if (table) {
+      if (Date.now() - leagueAt > 5000) { leagueAt = Date.now(); services.poe2.getLeague().then((l) => { leagueNow = l; }).catch(() => {}); }
+      if (leagueNow && leagueNow !== tableLeague) { table = null; divineEx = null; gemFound.clear(); gemAsked.clear(); }
+    }
     if (!table) await fromSaved().catch((e) => log('rewards2 saved prices', e.message));
     if (!table) return loadPrices();
     if (Date.now() - checkedAt >= HOUR) loadPrices().catch((e) => log('rewards2 prices', e.message));
@@ -284,9 +290,20 @@ function createRewards2({ services, log = () => {} }) {
     const top = dip(t.x + t.w / 2, t.y); const right = dip(t.x + t.w, t.y + t.h / 2);
     const rates = R.exchangeRates(await prices(), divineEx);
     if (!rates.length) return null;
-    const league = await services.poe2.getLeague().catch(() => null);
+    const league = tableLeague;
     const saved = league ? services.poe2.ninja2.savedExchange(league, 'Currency') : null;
-    return { cx: top.x, top: top.y, right: right.x, mid: right.y, size: t.h / k, rates, savedAt: saved?.savedAt || null };
+    freshCurrency(league, saved?.savedAt || 0);
+    return { cx: top.x, top: top.y, right: right.x, mid: right.y, size: t.h / k, rates, savedAt: saved?.savedAt || null, league: R.leagueTag(league) };
+  }
+  // the exchange is open: currency moves fast, so its rates are asked of poe.ninja again when older than 15 minutes
+  // (one request, only while the exchange is used); the bar shows the new rates as soon as they are in
+  const CURRENCY_FRESH = 15 * 60 * 1000; let currencyAsked = 0;
+  function freshCurrency(league, savedAt) {
+    if (!league || Date.now() - savedAt < CURRENCY_FRESH || Date.now() - currencyAsked < CURRENCY_FRESH) return;
+    currencyAsked = Date.now();
+    services.poe2.ninja2.exchange(league, 'Currency', { maxAge: CURRENCY_FRESH })
+      .then(() => fromSaved()).then(() => setTimeout(tick, 0))
+      .catch((e) => log('rewards2 currency', e.message));
   }
   let lastRun = 0;
   async function tick() {

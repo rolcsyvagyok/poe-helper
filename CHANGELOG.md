@@ -5,6 +5,12 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.217 - 2026-12-14
+
+* [Settings] PoE2 Currency Exchange bar: fresher rates. When you open the exchange and the rates are more than 15 minutes old, new ones are fetched from poe.ninja and the bar updates. The bar now also shows which league its prices are from (e.g. "CoW · 4m").
+- Changing the PoE2 league in Settings now switches the Expedition and Currency Exchange prices to that league at once, instead of up to an hour later.
+- poe.ninja follows the in-game market with some delay (about an hour), so in a fast-moving new league the rates can still be a little off from what the exchange shows right now.
+
 ## 1.0.216 - 2026-12-14
 
 * [Settings] PoE2: a slim bar over the Currency Exchange shows the market rates for Divine to Exalted, Chaos to Exalted and Divine to Chaos, from poe.ninja. It appears when you open the exchange and goes when you close it. Switch it off under Expedition price check.

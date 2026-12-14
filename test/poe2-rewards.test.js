@@ -205,3 +205,7 @@ test('currency exchange: found by its whole title, never by "Currency" alone', (
   assert.ok(find('Currency Exchange')); assert.ok(find('Currency Exchanqe')); assert.ok(find('Market Ratio'));
   for (const no of ['Currency', 'Stackable Currency', 'Exchange', 'Currency Shard']) assert.ok(!find(no), no);
 });
+
+test('currency exchange: a short league name for the bar', () => {
+  assert.deepStrictEqual(['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore', ''].map(R.leagueTag), ['CoW', 'HC CoW', 'Standard', 'Hardcore', '']);
+});

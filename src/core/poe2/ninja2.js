@@ -37,8 +37,8 @@ const norm = (s) => String(s || '').toLowerCase().replace(/[’']/g, '').replace
 function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => {} }) {
   const doFetch = fetchImpl || globalThis.fetch;
   const inFlight = new Map();
-  async function getJson(path, key) {
-    if (cache?.isFresh(key, TTL)) return cache.get(key).data;
+  async function getJson(path, key, maxAge = TTL) {
+    if (cache?.isFresh(key, maxAge)) return cache.get(key).data;
     if (inFlight.has(key)) return inFlight.get(key);
     const p = (async () => {
       try {
@@ -56,7 +56,8 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
     inFlight.set(key, p);
     return p;
   }
-  const exchange = (league, type) => getJson(`exchange/current/overview?league=${encodeURIComponent(league)}&type=${type}`, `ninja2_ex_${league}_${type}`);
+  // maxAge: how old the saved list may be before poe.ninja is asked again (an hour unless said)
+  const exchange = (league, type, { maxAge } = {}) => getJson(`exchange/current/overview?league=${encodeURIComponent(league)}&type=${type}`, `ninja2_ex_${league}_${type}`, maxAge);
   const items = (league, type) => getJson(`stash/current/item/overview?league=${encodeURIComponent(league)}&type=${type}`, `ninja2_it_${league}_${type}`);
 
   // an exchange list's value in Exalted Orbs: primaryValue is in the list's main currency; rates says how many of
