@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.218 - 2026-12-14
+
+* PoE2 price check: magic items on bases from the new patch (Spectral Kris and others) can be searched again. They used to fail with "The trade site doesn't list …".
+* PoE2 trade search: new totals for energy shield and movement speed (mods and runes added up), and sanctified items search "Sanctified only".
+- In the trade search, right-click a number box to clear it, and use the mouse wheel on the box you're typing in to step it up or down.
+- The Sanctified choice is under More: Sanctified or not, Sanctified only, or Not sanctified.
+
 ## 1.0.217 - 2026-12-14
 
 * [Settings] PoE2 Currency Exchange bar: fresher rates. When you open the exchange and the rates are more than 15 minutes old, new ones are fetched from poe.ninja and the bar updates. The bar now also shows which league its prices are from (e.g. "CoW · 4m").
