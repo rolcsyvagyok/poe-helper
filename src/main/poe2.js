@@ -23,13 +23,21 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
   }
 
   // ---------- items ----------
-  let basesCache = null;
-  async function bases() {
-    if (basesCache) return basesCache;
-    try { basesCache = T2.baseNames(await ggg2.tradeItems()); } catch (e) { log('poe2 item list', e.message); basesCache = []; }
+  let basesCache = null, basesRetryAt = 0;
+  async function bases(opts) {
+    if (basesCache && !opts) return basesCache;
+    try { basesCache = T2.baseNames(await ggg2.tradeItems(opts)); } catch (e) { log('poe2 item list', e.message); basesCache = basesCache || []; }
     return basesCache;
   }
-  async function readItem(text) { return T2.parseItem2(text, { bases: await bases() }); }
+  async function readItem(text) {
+    let item = T2.parseItem2(text, { bases: await bases() });
+    // a magic item whose base the list doesn't know may be a new base: a list over a day old is fetched again (once an hour at most)
+    if (item?.rarity === 'Magic' && item.baseType === item.typeLine && Date.now() - basesRetryAt > 60 * 60 * 1000) {
+      basesRetryAt = Date.now();
+      item = T2.parseItem2(text, { bases: await bases({ maxAge: 24 * 60 * 60 * 1000 }) });
+    }
+    return item;
+  }
   // currency and other stackables (by item class, not the name: "Runeforged Sekhema Sandals" are boots)
   const isStackable = (item) => item.rarity === 'Currency' || /^(Stackable Currency|Socketable|Omen|Omens|Essences?|Map Fragments|Soul Cores?|Runes?|Idols?|Uncut .* Gems|Catalysts?|Splinters?|Augment)$/i.test(item.itemClass || '');
 

@@ -246,9 +246,9 @@ class GggClient {
   }
 
   /** The trade site's list of item names (bases, uniques, gems with their transfigured "discriminator"), cached like the stats. */
-  async tradeItems() {
+  async tradeItems({ maxAge = STATS_TTL } = {}) {
     const key = `${this.ck}_trade_items`;
-    if (this.cache.isFresh(key, STATS_TTL)) return this.cache.get(key).data;
+    if (this.cache.isFresh(key, maxAge)) return this.cache.get(key).data;
     try {
       const json = await this._request('trade-data', `${WEB}/api/${this.T}/data/items`);
       this.cache.set(key, json);
