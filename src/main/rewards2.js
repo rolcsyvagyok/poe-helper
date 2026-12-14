@@ -44,7 +44,7 @@ function createRewards2({ services, log = () => {} }) {
         // an answer that can't be read still answers its request, so the queue stays in step
         let j; try { j = JSON.parse(line); } catch { j = { lines: [] }; }
         if (j.ready) continue;
-        if (j.error && !L.waiting.length) log('rewards2 ocr', j.error);
+        if (j.error) logOnce('ocr', 'rewards2 ocr error', j.error);
         L.waiting.shift()?.(j);
       }
     });
@@ -52,11 +52,15 @@ function createRewards2({ services, log = () => {} }) {
     ps.on('exit', () => { if (L.ps === ps) { L.ps = null; L.buf = ''; } while (L.waiting.length) L.waiting.shift()({ error: 'OCR stopped' }); });
     return L;
   }
+  // the same message at most once a minute (a panel is read every second)
+  const logged = new Map();
+  function logOnce(key, ...args) { if (Date.now() - (logged.get(key) || 0) > 60000) { logged.set(key, Date.now()); log(...args); } }
   function ocr(area, lane = 'quick') {
     return new Promise((resolve) => {
       const L = ocrProc(lane); const p = L.ps;
       const t = setTimeout(() => { log('rewards2 ocr', 'timed out'); p.kill(); }, 15000);
-      L.waiting.push((j) => { clearTimeout(t); resolve(j.lines || []); });
+      // an error answers with no lines, and says so on the list (lines.error)
+      L.waiting.push((j) => { clearTimeout(t); const out = j.lines || []; if (j.error) out.error = j.error; resolve(out); });
       p.stdin.write(`${JSON.stringify({ x: area.x, y: area.y, w: area.w, h: area.h, scale: area.scale || (area.h < 120 ? 3 : 2), words: !!area.words })}\n`);
     });
   }
@@ -284,7 +288,7 @@ function createRewards2({ services, log = () => {} }) {
   }
   // the Currency Exchange open: its header (title, Market Ratio and the item row, under the title) read in one go, with
   // word boxes, once its title is known; the title strip alone while it isn't (or the window moved). -> { title, row }
-  let exTitle = null; let rowMissLogged = 0;
+  let exTitle = null;
   async function readExchange() {
     const rect = foreground.poeRect();
     if (exTitle && rect) {
@@ -292,15 +296,19 @@ function createRewards2({ services, log = () => {} }) {
       const x0 = Math.max(rect.x, Math.round(t.x + t.w / 2 - W * 1.75)); const y0 = Math.max(rect.y, Math.round(t.y - t.h / 2));
       const x1 = Math.min(rect.x + rect.width, Math.round(t.x + t.w / 2 + W * 1.75)); const y1 = Math.min(rect.y + rect.height, Math.round(t.y + t.h + W * 0.65));
       const a = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, scale: 2, words: true };
-      const lines = await ocr(a); const f = titleOf(lines, 'exchange');
+      let lines = await ocr(a);
+      // word boxes failed on this PC: the same area as plain lines (the row is still found from those)
+      if (lines.error) lines = await ocr({ ...a, words: false });
+      const f = titleOf(lines, 'exchange');
       if (f) {
         exTitle = { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h || 16 };
         const row = R.readExchangeRow(lines.filter((l) => l !== f));
         // the window is up but no item row could be read: what OCR saw goes to the log (at most once a minute), to
         // look at when a player reports it (only the window's own text: item and currency names, numbers)
-        if (!row && Date.now() - rowMissLogged > 60000) { rowMissLogged = Date.now(); log('rewards2 exchange row not read', JSON.stringify(lines.map((l) => l.text))); }
+        if (!row) logOnce('row', 'rewards2 exchange row not read', JSON.stringify(lines.map((l) => l.text)));
         return { title: exTitle, row };
       }
+      logOnce('head', 'rewards2 exchange header without its title', JSON.stringify(lines.map((l) => l.text)), JSON.stringify(a));
       exTitle = null;
     }
     const t = await readTitle('exchange');

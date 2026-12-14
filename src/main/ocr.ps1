@@ -73,22 +73,26 @@ while ($null -ne ($req = [Console]::In.ReadLine())) {
     # whole game window has a hundred lines or more)
     # with "words": true each line also lists its words and their boxes (the Currency Exchange row is one line of
     # several boxes far apart: item, amounts, ratio, payment)
-    $wantWords = [bool]$r.words
+    $wantWords = $false
+    if ($r.PSObject.Properties.Name -contains 'words') { $wantWords = [bool]$r.words }
     $lines = @(foreach ($l in $res.Lines) {
       $x0 = [double]::MaxValue; $y0 = [double]::MaxValue; $x1 = 0.0; $y1 = 0.0
-      $ws = New-Object System.Collections.Generic.List[object]
+      $ws = @()
       foreach ($wd in $l.Words) {
         $b = $wd.BoundingRect
         if ($b.X -lt $x0) { $x0 = $b.X }
         if ($b.Y -lt $y0) { $y0 = $b.Y }
         if ($b.X + $b.Width -gt $x1) { $x1 = $b.X + $b.Width }
         if ($b.Y + $b.Height -gt $y1) { $y1 = $b.Y + $b.Height }
-        if ($wantWords) { $ws.Add([ordered]@{ t = $wd.Text; x = [int]($b.X / $s); y = [int]($b.Y / $s); w = [int]($b.Width / $s); h = [int]($b.Height / $s) }) }
+        if ($wantWords) { $ws += ,(@{ t = [string]$wd.Text; x = [int]($b.X / $s); y = [int]($b.Y / $s); w = [int]($b.Width / $s); h = [int]($b.Height / $s) }) }
       }
       if ($x0 -eq [double]::MaxValue) { continue }
-      $o = [ordered]@{ text = $l.Text; x = [int]($x0 / $s); y = [int]($y0 / $s); w = [int](($x1 - $x0) / $s); h = [int](($y1 - $y0) / $s) }
-      if ($wantWords) { $o.words = @($ws) }
-      $o
+      # one plain hashtable literal per case (no keys added afterwards)
+      if ($wantWords) {
+        @{ text = [string]$l.Text; x = [int]($x0 / $s); y = [int]($y0 / $s); w = [int](($x1 - $x0) / $s); h = [int](($y1 - $y0) / $s); words = $ws }
+      } else {
+        @{ text = [string]$l.Text; x = [int]($x0 / $s); y = [int]($y0 / $s); w = [int](($x1 - $x0) / $s); h = [int](($y1 - $y0) / $s) }
+      }
     })
     [Console]::Out.WriteLine((ConvertTo-Json -Compress -Depth 6 @{ lines = $lines }))
   } catch {

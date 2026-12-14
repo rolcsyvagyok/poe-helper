@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.223 - 2026-12-14
+
+* [Settings] PoE2 Currency Exchange: the line showing which payment is cheaper now also works on PCs where reading the window's word positions failed. The app then reads the window as plain lines instead.
+- Screen-reading errors for the Expedition and Currency Exchange overlays now go to the app's log (at most once a minute), so problems can be found.
+
 ## 1.0.222 - 2026-12-14
 
 * [Settings] PoE2 Currency Exchange: the line showing which payment is cheaper now shows up. It could miss the item you picked when the screen reader misread the window's "I Want" / "I Have" labels.
