@@ -1084,7 +1084,9 @@ function createCampaignWin() {
 let xpWin = null;
 let xpDismissed = '';
 function updateXpWarn(s) {
-  const key = s.following && s.xp && s.xp.share < 1 ? [s.here, s.charLvl, s.areaLvl].join('|') : '';
+  // no warning in the endgame (maps start at area level 65) or the Well of Souls (an Abyss side area)
+  const skip = s.areaLvl >= 65 || /well of souls/i.test(s.here);
+  const key = !skip && s.following && s.xp && s.xp.share < 1 ? [s.here, s.charLvl, s.areaLvl].join('|') : '';
   xpWanted = !!key && key !== xpDismissed;
   if (!xpWanted) { if (xpWin && !xpWin.isDestroyed()) xpWin.hide(); return; }
   watchGameFront();

@@ -152,6 +152,30 @@ test('a phys weapon shows its most physical DPS: 20% quality and an Iron Rune in
   assert.equal(T2.prepareSearch2([], T2.parseItem2(fx('trap-finished'))).props.dps.values.physMax, undefined);
 });
 
+test('armour shows its most energy shield: 20% quality and an Iron Rune in each socket', () => {
+  const it = T2.parseItem2(fx('helmet-es-rare'));
+  const r = T2.prepareSearch2([], it);
+  const max = r.props.defence.find((d) => d.crafted);
+  assert.deepStrictEqual([max.key, max.value, max.on, max.note], ['es', 415, false, ' (20% quality, 1 Iron Rune)']);
+  // ticked, it searches the higher of the two energy shield numbers
+  max.on = true;
+  assert.deepStrictEqual(T2.buildQuery2(it, r.mods, r.props).query.filters.equipment_filters.filters.es, { min: 415 });
+});
+
+test('armour and evasion get their crafted max too: a body armour has 2 sockets', () => {
+  const it = T2.parseItem2(fx('body-arev-rare'));
+  const max = T2.prepareSearch2([], it).props.defence.filter((d) => d.crafted).map((d) => [d.key, d.value, d.note]);
+  // now ×1.68 (50% + 18% rune) ×1.1 (Q10); best ×1.86 (50% + 2 × 18%) ×1.2 (Q20)
+  assert.deepStrictEqual(max, [['ar', 184, ' (20% quality, 2 Iron Runes)'], ['ev', 117, ' (20% quality, 2 Iron Runes)']]);
+});
+
+test('a magic item on a base the trade list lacks still finds its base (Balanced Longsword, not Longsword)', () => {
+  const it = T2.parseItem2(fx('sword-magic'), { bases: ['Ornate Longsword'] });
+  assert.deepStrictEqual([it.baseType, it.baseKnown], ['Balanced Longsword', false]);
+  const r = T2.prepareSearch2([], it);
+  assert.equal(T2.buildQuery2(it, r.mods, r.props).query.type, 'Balanced Longsword');
+});
+
 test('a magic item searches magic items, with its mods', () => {
   const item = T2.parseItem2(fx('amulet-magic'));
   const s = T2.prepareSearch2([], item);

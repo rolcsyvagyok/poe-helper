@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.219 - 2026-12-14
+
+* PoE2 price check: magic items on the newest bases (e.g. Balanced Longsword) are searched on the right base again, instead of finding nothing.
+* PoE2 price check: armour now shows its crafted max armour, evasion and energy shield, at 20% quality with an Iron Rune in each socket, like the crafted max physical DPS on weapons. Tick it to search for that much.
+* PoE2 campaign guide: the over-levelled warning no longer pops up in the endgame (area level 65 and up) or in the Well of Souls.
+- Body armours count 2 rune sockets for the crafted max, other armour 1. A corrupted item keeps the quality and sockets it has.
+
 ## 1.0.218 - 2026-12-14
 
 * PoE2 price check: magic items on bases from the new patch (Spectral Kris and others) can be searched again. They used to fail with "The trade site doesn't list …".

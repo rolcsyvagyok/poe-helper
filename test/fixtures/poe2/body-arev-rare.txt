@@ -1,0 +1,20 @@
+Item Class: Body Armours
+Rarity: Rare
+Storm Shell
+Rogue Armour
+--------
+Quality: +10% (augmented)
+Armour: 153 (augmented)
+Evasion Rating: 97 (augmented)
+--------
+Requires: Level 11, 13 Str, 13 Dex
+--------
+Sockets: S 
+--------
+Item Level: 40
+--------
+18% increased Armour, Evasion and Energy Shield (rune)
+--------
+50% increased Armour and Evasion
++20 to Armour
++30% to Cold Resistance

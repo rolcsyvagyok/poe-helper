@@ -259,7 +259,7 @@ function renderPanel(box, prep, { text, divine, onFit }) {
     const cb = h('input', { type: 'checkbox', checked: !!d.on, 'aria-label': `Search by ${d.label}`, onchange: (e) => { d.on = e.target.checked; row.classList.toggle('on', d.on); } });
     const minIn = h('input', { type: 'number', step: 'any', value: d.min ?? '', placeholder: 'min', 'aria-label': `Lowest ${d.label}` });
     minIn.addEventListener('input', () => { d.min = num(minIn.value); if (!d.on) { d.on = true; cb.checked = true; row.classList.add('on'); } });
-    const row = h('div', { class: 'tp-mod' + (d.on ? ' on' : ''), title: `${d.label}${d.note ?? ' at 20% quality'}: ${d.value}. Its armour mods are counted in this number.` },
+    const row = h('div', { class: 'tp-mod' + (d.on ? ' on' : '') + (d.crafted ? ' crafted' : ''), title: d.crafted ? 'What this armour could reach with crafting. Tick it to search armour that already has this much.' : `${d.label}${d.note ?? ' at 20% quality'}: ${d.value}. Its armour mods are counted in this number.` },
       h('label', { class: 'tp-mod-main' }, cb, h('span', { class: 'tp-text' }, `${d.label} ${d.value}`, h('span', { class: 'faint' }, d.note ?? ' at 20% quality'))), minIn, h('span', { class: 'tp-dash' }), h('span', { class: 'tp-num-empty' }));
     topRows.push(row);
   }

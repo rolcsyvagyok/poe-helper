@@ -77,10 +77,12 @@ function parseItem2(text, { bases = null } = {}) {
   // "Exceptional Hexed Blade": the trade site only knows the base name
   if (item.rarity === 'Normal' && /^Exceptional /.test(item.typeLine || '')) item.typeLine = item.baseType = item.typeLine.slice('Exceptional '.length);
   // a magic item's base: the longest base name in its name ("Chalybeous Ashen Staff of the Augur" -> Ashen Staff)
-  if (item.rarity === 'Magic' && bases?.length) {
+  // the trade site's list, and our own bases2.json for new bases the list doesn't have yet
+  if (item.rarity === 'Magic') {
     const tl = item.typeLine || '';
-    const hit = bases.filter((b) => tl.includes(b)).sort((a, b) => b.length - a.length)[0];
+    const hit = [...(bases || []), ...require('./bases2.json').bases.map((b) => b[0])].filter((b) => tl.includes(b)).sort((a, b) => b.length - a.length)[0];
     if (hit) item.baseType = hit;
+    item.baseKnown = !!(hit && bases?.includes(hit));
   }
   const props = item.properties || {};
   const num = (v) => { const m = /(-?\d+(?:\.\d+)?)/.exec(String(v ?? '')); return m ? Number(m[1]) : null; };
@@ -126,18 +128,38 @@ function maxPhys2(item, pdps) {
   const m = item.mods || {};
   const inc = incOf([...(m.explicit || []), ...(m.crafted || []), ...(m.fractured || []), ...(m.desecrated || [])]);
   const runeNow = incOf(m.rune), q = item.quality || 0;
-  const corrupted = !!item.flags?.corrupted;
-  // sockets: 2 on two-handed weapons, 1 on one-handed, more on a few bases; a corrupted item keeps what it has
-  if (!baseExtras) baseExtras = new Map(require('./bases2.json').bases.map((b) => [b[0], { two: /TwoHandWeapons/.test(b[4] || ''), lines: b[6] || [] }]));
-  const b = baseExtras.get(item.baseType);
-  const lines = (b?.lines || []).join('\n');
-  let sockets = Number(/Has (\d+) Sockets/.exec(lines)?.[1]) || ((b ? b.two : /^(Two Hand|Bows|Crossbows|Quarterstaves|Staves|Traps)/.test(item.itemClass || '')) ? 2 : 1);
-  if (/\+1 to maximum Sockets/.test(lines)) sockets++;
-  sockets = corrupted ? item.runeSockets || 0 : Math.max(sockets, item.runeSockets || 0);
-  const qMax = corrupted ? q : Math.max(q, 20);
+  const { sockets, qMax } = craftRoom(item);
   const now = (1 + (inc + runeNow) / 100) * (1 + q / 100);
   const best = (1 + (inc + sockets * IRON_RUNE) / 100) * (1 + qMax / 100);
   return { pdps: Math.floor(pdps / now * best), runes: sockets, quality: qMax };
+}
+// the most rune sockets and quality the item can have; a corrupted item keeps what it has
+function craftRoom(item) {
+  const q = item.quality || 0, corrupted = !!item.flags?.corrupted;
+  // sockets: 2 on two-handed weapons and body armours, 1 on the rest, more on a few bases
+  if (!baseExtras) baseExtras = new Map(require('./bases2.json').bases.map((b) => [b[0], { two: /TwoHandWeapons|BodyArmours/.test(b[4] || ''), lines: b[6] || [] }]));
+  const b = baseExtras.get(item.baseType);
+  const lines = (b?.lines || []).join('\n');
+  let sockets = Number(/Has (\d+) Sockets/.exec(lines)?.[1]) || ((b ? b.two : /^(Two Hand|Bows|Crossbows|Quarterstaves|Staves|Traps|Body Armours)/.test(item.itemClass || '')) ? 2 : 1);
+  if (/\+1 to maximum Sockets/.test(lines)) sockets++;
+  sockets = corrupted ? item.runeSockets || 0 : Math.max(sockets, item.runeSockets || 0);
+  return { sockets, qMax: corrupted ? q : Math.max(q, 20) };
+}
+// the same for armour, evasion or energy shield: on armour an Iron Rune gives 18% increased Armour, Evasion and Energy Shield
+const DEF_WORD = { ar: 'armour', ev: 'evasion', es: 'energy shield' };
+function maxDef2(item, key, value) {
+  if (!value) return null;
+  const incOf = (lines) => (lines || []).reduce((t, l) => {
+    const x = /^(\d+)% increased (Armour|Evasion Rating|Energy Shield|Armour and Evasion|Armour and Energy Shield|Evasion and Energy Shield|Armour, Evasion and Energy Shield)$/i.exec(String(l).trim());
+    return t + (x && x[2].toLowerCase().includes(DEF_WORD[key]) ? Number(x[1]) : 0);
+  }, 0);
+  const m = item.mods || {};
+  const inc = incOf([...(m.explicit || []), ...(m.crafted || []), ...(m.fractured || []), ...(m.desecrated || [])]);
+  const runeNow = incOf(m.rune), q = item.quality || 0;
+  const { sockets, qMax } = craftRoom(item);
+  const now = (1 + (inc + runeNow) / 100) * (1 + q / 100);
+  const best = (1 + (inc + sockets * IRON_RUNE) / 100) * (1 + qMax / 100);
+  return { value: Math.floor(value / now * best), runes: sockets, quality: qMax };
 }
 
 // ---------- stats ----------
@@ -385,6 +407,11 @@ function searchAt(stats, item, tolerance) {
       const v = n(k);
       if (v) d.push({ key: id, label, value: v, note: '', on: true, min: Math.floor(v * (1 - tolerance)) });
     }
+    // what each could be crafted to: searched only when ticked
+    for (const x of [...d]) {
+      const best = maxDef2(item, x.key, x.value);
+      if (best && best.value > x.value) d.push({ key: x.key, label: `Crafted max ${x.label}`, value: best.value, note: ` (${best.quality}% quality${best.runes ? `, ${best.runes} Iron Rune${best.runes > 1 ? 's' : ''}` : ''})`, on: false, min: best.value, crafted: true });
+    }
     if (d.length) {
       props.defence2 = d;
       props.defence = d.map((x) => ({ ...x }));
@@ -425,7 +452,8 @@ function buildQuery2(item, mods, props = {}, { status = 'securable' } = {}) {
     if (k.ele?.on) set('equipment_filters', 'edps', { min: k.ele.min });
     if (k.total?.on) set('equipment_filters', 'dps', { min: k.total.min });
   }
-  for (const d of props.defence || []) if (d.on) set('equipment_filters', d.key, { min: d.min });
+  // two rows for one defence (its own and crafted max): the higher one wins
+  for (const d of props.defence || []) if (d.on) set('equipment_filters', d.key, { min: Math.max(Number(d.min) || 0, q.filters.equipment_filters?.filters[d.key]?.min || 0) });
   if (props.corrupted === 'yes') set('misc_filters', 'corrupted', { option: 'true' });
   if (props.corrupted === 'no') set('misc_filters', 'corrupted', { option: 'false' });
   if (props.identified === 'yes') set('misc_filters', 'identified', { option: 'true' });

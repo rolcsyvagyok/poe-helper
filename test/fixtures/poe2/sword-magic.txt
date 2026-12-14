@@ -1,0 +1,18 @@
+Item Class: Two Hand Swords
+Rarity: Magic
+Flaring Balanced Longsword of the Desperate
+--------
+Physical Damage: 142-184 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.20
+--------
+Requires: Level 79, 104 (unmet) Str, 74 Dex
+--------
+Item Level: 81
+--------
+Grants Skill: Parry
+--------
+{ Prefix Modifier "Flaring" (Tier: 1) — Damage, Physical, Attack }
+Adds 50(34-51) to 60(58-86) Physical Damage
+{ Suffix Modifier "of the Desperate" (Tier: 1) — Mana, Physical, Attack }
+Leeches 8.69(8-8.9)% of Physical Damage as Mana

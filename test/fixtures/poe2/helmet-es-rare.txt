@@ -1,0 +1,28 @@
+Item Class: Helmets
+Rarity: Rare
+Honour Dome
+Sorcerous Tiara
+--------
+Energy Shield: 346 (augmented)
+--------
+Requires: Level 70, 99 Int
+--------
+Sockets: S 
+--------
+Item Level: 81
+--------
+18% increased Armour, Evasion and Energy Shield (rune)
+--------
+{ Prefix Modifier "Unassailable" (Tier: 1) — Energy Shield }
+98(92-100)% increased Energy Shield
+{ Prefix Modifier "Blazing" (Tier: 2) — Energy Shield }
++49(48-60) to maximum Energy Shield
+{ Desecrated Prefix Modifier "Sacred" (Tier: 4) — Mana, Energy Shield }
+21(21-26)% increased Energy Shield
++17(17-20) to maximum Mana
+{ Suffix Modifier "of Magma" (Tier: 2) — Elemental, Fire, Resistance }
++37(36-40)% to Fire Resistance
+{ Suffix Modifier "of the Virtuoso" (Tier: 2) — Attribute }
++31(31-33) to Intelligence
+{ Suffix Modifier "of Buffering" (Tier: 1) — Energy Shield }
+18(16-19)% increased Energy Shield Recharge Rate

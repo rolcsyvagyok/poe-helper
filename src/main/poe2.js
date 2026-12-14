@@ -32,7 +32,7 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
   async function readItem(text) {
     let item = T2.parseItem2(text, { bases: await bases() });
     // a magic item whose base the list doesn't know may be a new base: a list over a day old is fetched again (once an hour at most)
-    if (item?.rarity === 'Magic' && item.baseType === item.typeLine && Date.now() - basesRetryAt > 60 * 60 * 1000) {
+    if (item?.rarity === 'Magic' && !item.baseKnown && Date.now() - basesRetryAt > 60 * 60 * 1000) {
       basesRetryAt = Date.now();
       item = T2.parseItem2(text, { bases: await bases({ maxAge: 24 * 60 * 60 * 1000 }) });
     }
