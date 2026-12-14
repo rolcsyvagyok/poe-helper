@@ -20,7 +20,7 @@ const STATS = { result: [
     E('explicit.stat_spirit1', '# to Spirit'), E('explicit.stat_spirit2', '# to Spirit'),
     E('explicit.stat_manakill_jewel', 'Recover #% of maximum Mana on Kill (Jewel)'), E('explicit.stat_manakill', 'Recover #% of maximum Mana on Kill')] },
   { id: 'desecrated', entries: [E('desecrated.stat_fes', '# to maximum Energy Shield (Local)')] },
-  { id: 'rune', entries: [E('rune.stat_phys', '#% increased Physical Damage'), E('rune.stat_aees', '#% increased Armour, Evasion and Energy Shield')] },
+  { id: 'rune', entries: [E('rune.stat_phys', '#% increased Physical Damage'), E('rune.stat_ms', '#% increased Movement Speed'), E('rune.stat_aees', '#% increased Armour, Evasion and Energy Shield')] },
   { id: 'crafted', entries: [E('crafted.stat_spirit', '# to Spirit')] },
 ] };
 
@@ -185,4 +185,21 @@ test('poe2: a saved poe.ninja list is read however old, without asking poe.ninja
   assert.equal(n.divineFrom(s.data), 150);
   assert.equal(asked, 0);
   assert.equal(n.divineFrom({ core: { primary: 'divine', rates: { exalted: 140 } } }), 140);
+});
+
+test('poe2: energy shield and movement speed totals, sanctified', () => {
+  const it = { category: 'armour.boots', rarity: 'Rare', baseType: 'Silk Slippers', flags: { sanctified: true },
+    mods: { implicit: [], explicit: ['30% increased Movement Speed', '+40 to maximum Energy Shield'], rune: ['5% increased Movement Speed'] }, modMeta: {} };
+  const s = T2.prepareSearch2(STATS, it);
+  const ms = s.mods.find((m) => m.id === 'pseudo.pseudo_increased_movement_speed');
+  assert.equal(ms.value, 35);
+  assert.ok(ms.enabled);
+  // the boots' own ES is local: their Energy Shield filter, not a total
+  assert.ok(!s.mods.some((m) => m.id === 'pseudo.pseudo_total_energy_shield'));
+  assert.equal(s.props.sanctified, 'yes');
+  const q = T2.buildQuery2(it, s.mods, s.props).query;
+  assert.deepEqual(q.filters.misc_filters.filters.sanctified, { option: 'true' });
+  // an amulet's ES is global
+  const am = T2.prepareSearch2(STATS, { category: 'accessory.amulet', rarity: 'Rare', mods: { explicit: ['+25 to maximum Energy Shield'] }, modMeta: {} });
+  assert.equal(am.mods.find((m) => m.id === 'pseudo.pseudo_total_energy_shield')?.value, 25);
 });

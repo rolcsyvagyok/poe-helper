@@ -325,11 +325,26 @@ function searchAt(stats, item, tolerance) {
     }
     if (lifeRows.length) total('pseudo.pseudo_total_life', `+${life} total maximum Life`, life, lifeRows, true);
     if (manaRows.length > 1) total('pseudo.pseudo_total_mana', `+${mana} total maximum Mana`, mana, manaRows, true);
+    // energy shield (global only: an armour's own ES is its defence filter) and movement speed, as Exiled Exchange 2 does
+    for (const [id, re, text] of [
+      ['pseudo.pseudo_total_energy_shield', /^[+]?(\d+) to maximum Energy Shield$/i, (v) => `+${v} total maximum Energy Shield`],
+      ['pseudo.pseudo_increased_energy_shield', /^(\d+)% increased maximum Energy Shield$/i, (v) => `${v}% total increased maximum Energy Shield`],
+      ['pseudo.pseudo_increased_movement_speed', /^(\d+)% increased Movement Speed$/i, (v) => `${v}% increased Movement Speed`],
+    ]) {
+      let v = 0; const from = [];
+      for (const r of rows) {
+        if (r.unmatched || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group) || (armour && /Local/i.test(r.statText || ''))) continue;
+        const m = re.exec(r.text.trim());
+        if (m) { v += Number(m[1]); from.push(r); }
+      }
+      if (from.length) total(id, text(v), v, from, true);
+    }
   }
   // ---------- properties ----------
   const props = { corrupted: item.flags?.corrupted ? 'yes' : 'no', identified: item.flags?.unidentified ? 'no' : 'any', mirrored: item.flags?.mirrored ? 'yes' : 'no' };
   if (unique) props.uniqueName = item.name;
   if (item.flags?.twiceCorrupted) props.twiceCorrupted = true;
+  if (item.flags?.sanctified) props.sanctified = 'yes';
   if (item.itemLevel != null && item.rarity !== 'Gem') props.ilvl = { on: !unique && ['Normal', 'Magic'].includes(item.rarity) && gear, min: item.itemLevel, max: null, show: true };
   if (item.quality != null && item.quality > 0) props.quality = { on: /Gem/.test(item.rarity || ''), min: item.quality, max: null, show: true };
   if (item.runeSockets) props.runeSockets = { on: false, min: item.runeSockets, max: null, show: true };
@@ -417,6 +432,8 @@ function buildQuery2(item, mods, props = {}, { status = 'securable' } = {}) {
   if (props.identified === 'no') set('misc_filters', 'identified', { option: 'false' });
   if (props.mirrored === 'yes') set('misc_filters', 'mirrored', { option: 'true' });
   if (props.mirrored === 'no') set('misc_filters', 'mirrored', { option: 'false' });
+  if (props.sanctified === 'yes') set('misc_filters', 'sanctified', { option: 'true' });
+  if (props.sanctified === 'no') set('misc_filters', 'sanctified', { option: 'false' });
   set('trade_filters', 'collapse', { option: 'true' });
   const and = { type: 'and', filters: [] };
   const counts = [];

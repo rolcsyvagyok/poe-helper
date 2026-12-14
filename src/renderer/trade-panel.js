@@ -66,6 +66,16 @@ function renderPanel(box, prep, { text, divine, onFit }) {
   const props = prep.props;
   let status = prep.status || 'securable';
   const results = h('div', { class: 'tp-results' });
+  // number boxes: right click clears, the wheel steps a focused box by 1 (as Exiled Exchange 2); properties, not listeners, as the panel is drawn again in the same box
+  const numBox = (e) => (e.target.matches?.('input[type=number]') ? e.target : null);
+  const setNum = (inp, v) => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); };
+  box.oncontextmenu = (e) => { const inp = numBox(e); if (inp) { e.preventDefault(); setNum(inp, ''); } };
+  box.onwheel = (e) => {
+    const inp = numBox(e);
+    if (!inp || document.activeElement !== inp) return;
+    e.preventDefault();
+    setNum(inp, String(Math.max(0, (Number(inp.value) || 0) + (e.deltaY < 0 ? 1 : -1))));
+  };
 
 
   // ---------- mods ----------
@@ -308,6 +318,7 @@ function renderPanel(box, prep, { text, divine, onFit }) {
   const corr = h('select', { 'data-k': 'corrupted', 'aria-label': 'Corrupted', onchange: (e) => { props.corrupted = e.target.value; } }, [['any', 'Corrupted or not'], ['yes', props.twiceCorrupted ? 'Twice corrupted only' : 'Corrupted only'], ['no', 'Not corrupted']].map(([v, l]) => h('option', { value: v, selected: props.corrupted === v }, l)));
   const frac = props.fracturedState ? h('select', { 'data-k': 'fracturedState', 'aria-label': 'Fractured', onchange: (e) => { props.fracturedState = e.target.value; } }, [['any', 'Fractured or not'], ['yes', 'Fractured only'], ['no', 'Not fractured']].map(([v, l]) => h('option', { value: v, selected: props.fracturedState === v }, l))) : null;
   const mirr = props.mirrored ? h('select', { 'data-k': 'mirrored', 'aria-label': 'Mirrored', onchange: (e) => { props.mirrored = e.target.value; } }, [['any', 'Mirrored or not'], ['yes', 'Mirrored only'], ['no', 'Not mirrored']].map(([v, l]) => h('option', { value: v, selected: props.mirrored === v }, l))) : null;
+  const sanct = props.sanctified ? h('select', { 'data-k': 'sanctified', 'aria-label': 'Sanctified', onchange: (e) => { props.sanctified = e.target.value; } }, [['any', 'Sanctified or not'], ['yes', 'Sanctified only'], ['no', 'Not sanctified']].map(([v, l]) => h('option', { value: v, selected: props.sanctified === v }, l))) : null;
   const ident = h('select', { 'data-k': 'unid', 'aria-label': 'Identified', onchange: (e) => { props.identified = e.target.value; } }, [['any', 'Identified or not'], ['yes', 'Identified only'], ['no', 'Unidentified only']].map(([v, l]) => h('option', { value: v, selected: (props.identified || 'any') === v }, l)));
   const foul = props.foulborn?.show ? h('label', { class: 'check small tp-foul', 'data-k': 'foulborn' }, h('input', { type: 'checkbox', checked: !!props.foulborn.on, onchange: (e) => { props.foulborn.on = e.target.checked; } }), 'Foulborn only') : null;
   const infl = Object.keys(props.influences || {}).map((inf) => h('label', { class: 'check small', 'data-k': `infl:${inf}` }, h('input', { type: 'checkbox', checked: props.influences[inf], onchange: (e) => { props.influences[inf] = e.target.checked; } }), `${inf} item`));
@@ -446,7 +457,7 @@ function renderPanel(box, prep, { text, divine, onFit }) {
       results,
       topRows.length ? h('div', { class: 'tp-group tp-top' }, topRows) : null,
       groups,
-      propRows.length || infl.length || foul || frac ? h('div', { class: 'tp-group' }, h('div', { class: 'tp-ghead' }, 'More'), propRows, h('div', { class: 'row', style: { gap: '10px', padding: '3px 0', flexWrap: 'wrap' } }, corr, frac, mirr, ident, foul, infl)) : null,
+      propRows.length || infl.length || foul || frac || sanct ? h('div', { class: 'tp-group' }, h('div', { class: 'tp-ghead' }, 'More'), propRows, h('div', { class: 'row', style: { gap: '10px', padding: '3px 0', flexWrap: 'wrap' } }, corr, frac, mirr, sanct, ident, foul, infl)) : null,
       h('div', { class: 'row tp-go' }, go, statusSel, countEl, mods.length ? h('button', { class: 'quiet sm', title: 'Tick or untick every mod', onclick: () => { const on = !mods.some((m) => m.enabled && m.id); mods.forEach((m) => { if (m.id && (!m.hidden || showHidden || (byGen && AFFIX.includes(m.group)))) m.enabled = on; }); mountAgain(); } }, 'All / none') : null)));
   onFit();
 
