@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.222 - 2026-12-14
+
+* [Settings] PoE2 Currency Exchange: the line showing which payment is cheaper now shows up. It could miss the item you picked when the screen reader misread the window's "I Want" / "I Have" labels.
+- The item row is also found when the colon in the ratio is misread, or when the whole row is read as one line.
+
 ## 1.0.221 - 2026-12-14
 
 * [Settings] PoE2 Currency Exchange: a second line under the rate bar shows what one of the item you picked costs in the payment you picked, also in Exalted. Pick another "I Have" (Exalted, Chaos or Divine) and it marks which one is cheaper to pay with ("✓ cheapest") and how much more the other costs ("+1.5%").

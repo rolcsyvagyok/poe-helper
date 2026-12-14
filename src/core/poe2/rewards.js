@@ -183,11 +183,17 @@ function exNum(s) {
   const n = Number(t.replace(',', '.'));
   return n > 0 ? n : null;
 }
-const EX_LABELS = ['i want', 'i have', 'market ratio', 'place order'];
-const RATIO = /^\s*(\d[\d.,]*)\s*(?:[:;]\s*|\s+)(\d[\d.,]*)\s*$/;
+// the window's own labels, letters only (OCR often drops the space or reads I as l or 1): never an item or a payment
+const EX_LABELS = ['want', 'have', 'marketratio', 'placeorder'];
+const isLabel = (t) => { const k = norm(t).replace(/[^a-z]/g, ''); return EX_LABELS.some((l) => k === l || (k.length <= l.length + 2 && k.endsWith(l))); };
+// "2.13 : 1", "2.13:1", "1 ; 2.75", the colon read as another mark ("2.13 . 1") or lost ("2.13 1")
+const NUM = '(\\d[\\d.,]*)';
+const RATIO = new RegExp(`^\\s*${NUM}\\s*(?:[:;|!]\\s*|\\s+[.,'"]?\\s*)${NUM}\\s*$`);
+const RATIO_IN = new RegExp(`${NUM}\\s*[:;]\\s*${NUM}`);
 /** The exchange's item row from OCR lines (with words) of the area under its title: { want, have, a, b } or null.
-    Words are put in rows by height and cut into boxes where the gap is wide; the row whose ratio box has a name
-    box on each side is the one. */
+    Words are put in rows by height and cut into boxes where the gap is wide; a row whose ratio box has a name box on
+    each side is a candidate. The Market Ratio sits on the line of the "I Want" / "I Have" labels, so the candidate
+    paid in a known orb wins, then the lowest on screen (the item row is under the labels). */
 function readExchangeRow(lines) {
   const pieces = [];
   for (const l of lines || []) {
@@ -200,6 +206,10 @@ function readExchangeRow(lines) {
     const r = rows.find((q) => Math.abs(q.cy - cy) <= Math.max(q.h, p.h) * 0.6);
     if (r) { r.items.push(p); r.h = Math.max(r.h, p.h); } else rows.push({ cy, h: p.h || 12, items: [p] });
   }
+  const named = (b) => (b.t.match(/[a-z]/gi) || []).length >= 3 && !isLabel(b.t);
+  // a name box keeps only its words (an amount box read into it is dropped)
+  const name = (t) => t.split(/\s+/).filter((w) => !/^[\d.,:;]+$/.test(w)).join(' ').trim();
+  const found = [];
   for (const r of rows) {
     const ws = r.items.sort((a, b) => a.x - b.x);
     const boxes = [];
@@ -207,20 +217,27 @@ function readExchangeRow(lines) {
       const last = boxes[boxes.length - 1];
       if (last && w.x - last.x1 <= r.h * 1.1) { last.t += ` ${w.t}`; last.x1 = w.x + w.w; } else boxes.push({ t: w.t, x0: w.x, x1: w.x + w.w });
     }
-    // the window's own labels sit on the Market Ratio's line: never an item or a payment
-    const named = (b) => (b.t.match(/[a-z]/gi) || []).length >= 3 && !EX_LABELS.some((l) => norm(b.t).includes(l));
-    // a name box keeps only its words (an amount box read into it is dropped)
-    const name = (b) => b.t.split(/\s+/).filter((w) => !/^[\d.,:;]+$/.test(w)).join(' ').trim();
     for (let i = 1; i < boxes.length - 1; i++) {
       // the ratio alone, or with an amount box read into it ("100 2.13 : 1")
-      const m = boxes[i].t.match(RATIO) || boxes[i].t.match(/(\d[\d.,]*)\s*[:;]\s*(\d[\d.,]*)/);
+      const m = boxes[i].t.match(RATIO) || boxes[i].t.match(RATIO_IN);
       if (!m || named(boxes[i])) continue;
       const left = boxes.slice(0, i).reverse().find(named); const right = boxes.slice(i + 1).find(named);
       const a = exNum(m[1]); const b = exNum(m[2]);
-      if (left && right && a && b) return { want: name(left), have: name(right), a, b };
+      if (left && right && a && b) found.push({ want: name(left.t), have: name(right.t), a, b, cy: r.cy });
+    }
+    // the whole row in one box (no word gaps came through): "<want> [n] a : b [n] <have>"
+    if (boxes.length === 1) {
+      const m = boxes[0].t.match(/^(.*?[a-z].*?)\s+(?:\d[\d.,]*\s+)?(\d[\d.,]*)\s*[:;]\s*(\d[\d.,]*)\s+(?:\d[\d.,]*\s+)?(.*[a-z].*)$/i);
+      if (m && !isLabel(m[1]) && !isLabel(m[4])) {
+        const a = exNum(m[2]); const b = exNum(m[3]);
+        if (a && b) found.push({ want: name(m[1]), have: name(m[4]), a, b, cy: r.cy });
+      }
     }
   }
-  return null;
+  if (!found.length) return null;
+  found.sort((x, y) => (payUnit(y.have) ? 1 : 0) - (payUnit(x.have) ? 1 : 0) || y.cy - x.cy);
+  const { cy, ...row } = found[0];
+  return row;
 }
 /** A row's price: 1 of the wanted item costs `per` of the payment `unit`. null when the payment isn't Exalted, Chaos
     or Divine. */

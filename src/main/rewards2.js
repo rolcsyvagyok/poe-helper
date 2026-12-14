@@ -284,7 +284,7 @@ function createRewards2({ services, log = () => {} }) {
   }
   // the Currency Exchange open: its header (title, Market Ratio and the item row, under the title) read in one go, with
   // word boxes, once its title is known; the title strip alone while it isn't (or the window moved). -> { title, row }
-  let exTitle = null;
+  let exTitle = null; let rowMissLogged = 0;
   async function readExchange() {
     const rect = foreground.poeRect();
     if (exTitle && rect) {
@@ -295,7 +295,11 @@ function createRewards2({ services, log = () => {} }) {
       const lines = await ocr(a); const f = titleOf(lines, 'exchange');
       if (f) {
         exTitle = { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h || 16 };
-        return { title: exTitle, row: R.readExchangeRow(lines.filter((l) => l !== f)) };
+        const row = R.readExchangeRow(lines.filter((l) => l !== f));
+        // the window is up but no item row could be read: what OCR saw goes to the log (at most once a minute), to
+        // look at when a player reports it (only the window's own text: item and currency names, numbers)
+        if (!row && Date.now() - rowMissLogged > 60000) { rowMissLogged = Date.now(); log('rewards2 exchange row not read', JSON.stringify(lines.map((l) => l.text))); }
+        return { title: exTitle, row };
       }
       exTitle = null;
     }

@@ -211,18 +211,18 @@ test('currency exchange: a short league name for the bar', () => {
 });
 
 // the Currency Exchange's header as Windows OCR reads it (positions from a real 1440p window)
-function exchangeLines({ want = ["Armourer's", 'Scrap'], have = ['Chaos', 'Orb'], ratio = ['2.13', ':', '1'], oneLine = true } = {}) {
+function exchangeLines({ want = ["Armourer's", 'Scrap'], have = ['Chaos', 'Orb'], ratio = ['2.13', ':', '1'], oneLine = true, labels: lab = [['I', 'Want'], ['I', 'Have']] } = {}) {
   const W = (t, x, y = 310, h = 24) => ({ t, x, y, w: Math.round(t.length * 13), h });
   // words of one box follow each other with a space's gap (8 px); boxes are far apart
   const run = (ts, x, y, h) => { const out = []; for (const t of ts) { const w = W(t, x, y, h); out.push(w); x += w.w + 8; } return out; };
   const row = [...run(want.filter(Boolean), 415, 310, 24), W('100', 695), ...run(ratio, 818, 310, 24), W('47', 1056), ...run(have, 1126, 310, 24)];
   const top = [W('Market', 780, 222, 20), W('Ratio', 880, 222, 20)];
   const mr = run(ratio, 818, 255, 20);
-  const labels = [W('I', 460, 258, 20), W('Want', 478, 258, 20), W('I', 1150, 258, 20), W('Have', 1168, 258, 20)];
+  const labels = [...run(lab[0], 460, 258, 20), ...run(lab[1], 1150, 258, 20)];
   const line = (ws) => ({ text: ws.map((w) => w.t).join(' '), x: ws[0].x, y: Math.min(...ws.map((w) => w.y)), w: 100, h: ws[0].h, words: ws });
   const nw = want.filter(Boolean).length;
   const rowLines = oneLine ? [line(row)] : [line(row.slice(0, nw)), line([row[nw]]), line(row.slice(nw + 1, nw + 4)), line(row.slice(-3, -2)), line(row.slice(-2))];
-  return [line(top), line(mr), line(labels.slice(0, 2)), line(labels.slice(2)), ...rowLines];
+  return [line(top), line(mr), line(labels.filter((w) => w.x < 900)), line(labels.filter((w) => w.x >= 900)), ...rowLines];
 }
 
 test('currency exchange: the item row is read, as one OCR line or as several', () => {
@@ -249,4 +249,18 @@ test('currency exchange: which payment is cheaper, in exalted', () => {
   // a payment with no rate is left out
   assert.deepStrictEqual(R.payCompare({ ex: 2.75, div: 0.02 }, { chaos: 5.77 }).map((x) => x.unit), ['ex']);
   assert.deepStrictEqual([R.exNum('1.250'), R.exNum('2.13'), R.exNum('0,47'), R.exNum('x')], [1250, 2.13, 0.47, null]);
+});
+
+test('currency exchange: the item row is found when OCR misreads the window labels or the colon', () => {
+  const chaos = { want: "Armourer's Scrap", have: 'Chaos Orb', a: 2.13, b: 1 };
+  // "I Want" / "I Have" on the Market Ratio's line, read without the space or with l / 1 for I
+  for (const lab of [[['IWant'], ['IHave']], [['l', 'Want'], ['1', 'Have']], [['|Want'], ['lHave']]]) {
+    assert.deepStrictEqual(R.readExchangeRow(exchangeLines({ labels: lab })), chaos, JSON.stringify(lab));
+  }
+  // the colon read as a dot, or lost
+  for (const ratio of [['2.13', '.', '1'], ['2.13', '1']]) assert.deepStrictEqual(R.readExchangeRow(exchangeLines({ ratio })), chaos, ratio.join(' '));
+  // the whole row as one line with no word boxes
+  assert.deepStrictEqual(R.readExchangeRow([{ text: "Armourer's Scrap 100 2.13 : 1 47 Chaos Orb", x: 415, y: 310, w: 800, h: 24 }]), chaos);
+  // only the labels' line (no item picked): nothing
+  assert.strictEqual(R.readExchangeRow(exchangeLines({ labels: [['IWant'], ['IHave']] }).slice(0, 4)), null);
 });
