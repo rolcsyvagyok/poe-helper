@@ -1,7 +1,8 @@
 'use strict';
 /* PoE2 Expedition price check: finds the Runeshape Combinations and Island Rumours panels (or reads an area you
    marked) with Windows' own OCR about once a second while Path of Exile 2 is in front, and shows next to them
-   reward prices (poe.ninja) and Island Rumour ratings (the community sheet). */
+   reward prices (poe.ninja) and Island Rumour ratings (the community sheet). Also the Currency Exchange: a small card
+   with the Divine / Exalted / Chaos rates above its title. */
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -16,10 +17,11 @@ const LOOK = 300; // no panel up: look for one this often (a quick read of where
 const PRELOAD = path.join(__dirname, '..', 'preload.js');
 
 function createRewards2({ services, log = () => {} }) {
-  // both on unless switched off in Settings
-  const conf = () => ({ prices: true, rumours: true, ...(services.settings.get('rewards2') || {}) });
-  // prices and rumours find their panel by itself when no area is marked
-  const on = () => services.settings.get('game') === 'poe2' && process.platform === 'win32' && !!(conf().prices || conf().rumours);
+  // all on unless switched off in Settings
+  const KINDS = ['prices', 'rumours', 'exchange'];
+  const conf = () => ({ prices: true, rumours: true, exchange: true, ...(services.settings.get('rewards2') || {}) });
+  const on = () => services.settings.get('game') === 'poe2' && process.platform === 'win32' && KINDS.some((k) => conf()[k]);
+  const titleOf = (lines, k) => R.findTitle(lines, R.TITLES[k], { strict: !!R.STRICT[k] });
 
   // ---------- OCR: PowerShell processes, one request at a time each ----------
   // two lanes: 'quick' for the panels and their title strips, 'search' for the whole game window (about half a
@@ -176,7 +178,7 @@ function createRewards2({ services, log = () => {} }) {
     return win;
   }
   function send(payload) {
-    const any = payload.blocks.some((b) => b.rows.length);
+    const any = payload.blocks.some((b) => b.rows.length || b.card);
     if (!any) { if (win && !win.isDestroyed() && win.isVisible()) win.hide(); return; }
     const w = overlay(payload.display);
     const go = () => { w.webContents.send('rewards2:show', { blocks: payload.blocks, icons }); if (!w.isVisible()) w.showInactive(); };
@@ -227,6 +229,14 @@ function createRewards2({ services, log = () => {} }) {
     for (const k of kinds) {
       // found meanwhile by a quick check, or switched off
       if (found[k] || !conf()[k]) continue;
+      if (k === 'exchange') {
+        const t = titleOf(lines, k);
+        if (!t) continue;
+        const s = R.panelSpot(t, t, rect);
+        found[k] = { x: rect.x + s.title.x, y: rect.y + s.title.y, w: s.title.w, h: s.title.h };
+        keepSpot(k, s); hit = true;
+        continue;
+      }
       const f = R.findList(lines, R.TITLES[k]);
       if (!f) continue;
       const t = f.title; const x = Math.min(f.x, t.x); const y = t.y - t.h / 2;
@@ -242,7 +252,10 @@ function createRewards2({ services, log = () => {} }) {
     const rect = foreground.poeRect(); const s = spots[k];
     if (!rect || !s || s.size !== `${rect.width}x${rect.height}`) return;
     const lines = await ocr({ x: rect.x + s.title.x, y: rect.y + s.title.y, w: s.title.w, h: s.title.h });
-    if (R.findTitle(lines, R.TITLES[k])) found[k] = { x: rect.x + s.panel.x, y: rect.y + s.panel.y, w: s.panel.w, h: s.panel.h, probed: true };
+    if (!titleOf(lines, k)) return;
+    // the exchange needs only its title: the strip just read
+    const a = k === 'exchange' ? s.title : s.panel;
+    found[k] = { x: rect.x + a.x, y: rect.y + a.y, w: a.w, h: a.h, probed: true };
   }
   // a title seen at the old spot whose list then couldn't be read: the whole window is searched before trying it again
   const probeMiss = {};
@@ -257,6 +270,24 @@ function createRewards2({ services, log = () => {} }) {
     // the panel's left side: its title or list, and a gap about two titles high for the frame round it
     return { area: { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h }, lines: list, left: a.x + Math.min(f.x, f.title.x) - f.title.h * 2 };
   }
+  // the Currency Exchange is still open: its title still there (a quick read of the strip round it) -> the title's box
+  async function readTitle(k) {
+    const a = found[k]; const t = titleOf(await ocr(a), k);
+    if (!t) { found[k] = null; lastSearch = 0; return null; }
+    return { x: a.x + t.x, y: a.y + t.y, w: t.w, h: t.h || 16 };
+  }
+  // the card: centred above the title (physical px -> the window's DIP); the renderer moves it beside the title when
+  // there is no room above. Rates from the saved poe.ninja Currency list, with how old it is.
+  async function exchangeCard(t, display) {
+    const k = display.scaleFactor || 1;
+    const dip = (x, y) => { const p = screen.screenToDipPoint({ x, y }); return { x: p.x - display.bounds.x, y: p.y - display.bounds.y }; };
+    const top = dip(t.x + t.w / 2, t.y); const right = dip(t.x + t.w, t.y + t.h / 2);
+    const rates = R.exchangeRates(await prices(), divineEx);
+    if (!rates.length) return null;
+    const league = await services.poe2.getLeague().catch(() => null);
+    const saved = league ? services.poe2.ninja2.savedExchange(league, 'Currency') : null;
+    return { cx: top.x, top: top.y, right: right.x, mid: right.y, size: t.h / k, rates, savedAt: saved?.savedAt || null };
+  }
   let lastRun = 0;
   async function tick() {
     if (busy) { again = true; return; }
@@ -265,10 +296,16 @@ function createRewards2({ services, log = () => {} }) {
       if (!on()) { stop(); return; }
       if (foreground.poeInFront() === false) { send({ blocks: [] }); return; }
       const c = conf();
-      const want = ['prices', 'rumours'].filter((k) => c[k] && !found[k]);
+      const want = KINDS.filter((k) => c[k] && !found[k]);
       for (const k of want) if (Date.now() - (probeMiss[k] || 0) > 3000) await probe(k);
       searchSoon(want.filter((k) => !found[k]));
       const blocks = []; let display = null;
+      const t = c.exchange && found.exchange ? await readTitle('exchange') : null;
+      if (t) {
+        display = screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: t.x, y: t.y }));
+        const card = await exchangeCard(t, display);
+        if (card) blocks.push({ kind: 'exchange', rows: [], card });
+      }
       for (const k of ['prices', 'rumours']) {
         const p = c[k] && found[k] ? await readPanel(k) : null;
         if (!p) continue;
@@ -299,7 +336,8 @@ function createRewards2({ services, log = () => {} }) {
   function warm() {
     try { ocrProc('quick'); ocrProc('search'); } catch (e) { log('rewards2 ocr', e.message); }
     const c = conf();
-    if (c.prices) { prices().catch((e) => log('rewards2 prices', e.message)); gemNameLoad(); }
+    if (c.prices || c.exchange) prices().catch((e) => log('rewards2 prices', e.message));
+    if (c.prices) gemNameLoad();
     if (c.rumours) rumourList().catch((e) => log('rewards2 rumours', e.message));
     try { overlay(screen.getPrimaryDisplay()); } catch (e) { log('rewards2 overlay', e.message); }
   }
@@ -318,7 +356,7 @@ function createRewards2({ services, log = () => {} }) {
 
   function set(patch) {
     const c = conf();
-    const clean = Object.fromEntries(['prices', 'rumours'].filter((k) => k in (patch || {})).map((k) => [k, !!patch[k]]));
+    const clean = Object.fromEntries(KINDS.filter((k) => k in (patch || {})).map((k) => [k, !!patch[k]]));
     if (patch && 'unit' in patch) clean.unit = patch.unit === 'chaos' ? 'chaos' : 'ex';
     services.settings.set('rewards2', { ...c, ...clean });
     apply();

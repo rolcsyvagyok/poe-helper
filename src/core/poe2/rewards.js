@@ -140,9 +140,35 @@ function currencyIcons(lists) {
   return { ex: img('exalted'), div: img('divine'), chaos: img('chaos') };
 }
 
+// ---------- currency exchange: the three main rates ----------
+/** A rate for people: 142 · 14.5 · 9.82 · 0.125 */
+function fmtRate(n) {
+  if (!(n > 0)) return '?';
+  if (n >= 100) return String(Math.round(n));
+  if (n >= 10) return String(Math.round(n * 10) / 10);
+  if (n >= 1) return String(Math.round(n * 100) / 100);
+  return String(Number(n.toPrecision(2)));
+}
+/** Divine – Exalted, Chaos – Exalted and Divine – Chaos, each as "1 of the dearer = N of the cheaper", from the price table
+    (values in exalted) and a Divine Orb in exalted. -> [{ from, to, rate, text }] ('div' | 'chaos' | 'ex'); a pair with
+    a price missing is left out. */
+function exchangeRates(table, divineEx) {
+  const ex = { ex: 1, div: Number(divineEx) || Number(table?.get('divine orb')) || null, chaos: Number(table?.get('chaos orb')) || null };
+  const out = [];
+  for (const [a, b] of [['div', 'ex'], ['chaos', 'ex'], ['div', 'chaos']]) {
+    if (!(ex[a] > 0 && ex[b] > 0)) continue;
+    const [from, to] = ex[a] >= ex[b] ? [a, b] : [b, a];
+    const rate = ex[from] / ex[to];
+    out.push({ from, to, rate, text: fmtRate(rate) });
+  }
+  return out;
+}
+
 // ---------- finding a panel by itself ----------
 // the titles above the lists, as OCR reads them (normalized)
-const TITLES = { prices: ['runeshape combinations'], rumours: ['island rumours', 'island rumors', 'uncharted waters'] };
+const TITLES = { prices: ['runeshape combinations'], rumours: ['island rumours', 'island rumors', 'uncharted waters'], exchange: ['currency exchange', 'market ratio'] };
+// panels whose title is only taken whole (or nearly): "Currency" alone is on stash tabs, item classes and more
+const STRICT = { exchange: true };
 /** In OCR lines of the whole game window, a panel's title and the list under it -> the list's box
     { x, y, w, h, title: { x, y, w, h } } (same pixels as the lines), or null. The list is the lines below the title, centred under it
     (right-aligned rows reach well past the title's width), until a gap far bigger than a row. */
@@ -164,8 +190,9 @@ function findList(lines, titles) {
   return { x, y, w: Math.max(...list.map((l) => l.x + l.w)) + th - x, h: last + 4 - y, title: { x: title.x, y: title.y, w: title.w, h: th } };
 }
 /** The OCR line that is a panel's title (one of `titles`), or null. */
-function findTitle(lines, titles) {
+function findTitle(lines, titles, { strict = false } = {}) {
   const whole = (n) => titles.some((t) => n.includes(t)) || closest(n, titles, 0.8);
+  if (strict) return (lines || []).find((l) => whole(norm(l.text))) || null;
   // the Runeshape title is handwriting ("Ruweshape C.0NbiwaC10W6", "tuwesha?e Coubiwaüows"): its letters alone still
   // come out about 60% alike, item names under 30%
   const letters = (s) => s.replace(/[^a-z]/g, '');
@@ -284,4 +311,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, findList, findTitle, panelSpot, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };
+module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, panelSpot, exchangeRates, fmtRate, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };

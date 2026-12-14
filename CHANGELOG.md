@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.216 - 2026-12-14
+
+* [Settings] PoE2: a slim bar over the Currency Exchange shows the market rates for Divine to Exalted, Chaos to Exalted and Divine to Chaos, from poe.ninja. It appears when you open the exchange and goes when you close it. Switch it off under Expedition price check.
+- Each rate reads as one of the dearer orb, e.g. 1 Divine = 152 Exalted. The small number at the end is how old the prices are.
+
 ## 1.0.215 - 2026-12-13
 
 * [Settings] PoE2 Expedition price check uses saved prices, so it never waits on the internet: poe.ninja prices are updated in the background at most once an hour, and skill gem prices are kept for 3 days and searched again only every 6 hours.

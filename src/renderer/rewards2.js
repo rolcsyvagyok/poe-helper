@@ -17,8 +17,42 @@ function label(text, icons, size) {
   return out;
 }
 const span = (cls, ...kids) => { const s = document.createElement('span'); s.className = cls; s.append(...kids); return s; };
+// the Currency Exchange bar: three rates, "1 [dearer] = N [cheaper]", above the window's title, and how old they are
+const NAMES = { div: 'Divine Orb', ex: 'Exalted Orb', chaos: 'Chaos Orb' };
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? `${m}m` : `${Math.round(m / 60)}h`; };
+let cardShown = false;
+function orb(unit, icons, px) {
+  if (!icons?.[unit]) return span('xc-unit', unit);
+  const img = document.createElement('img');
+  img.src = icons[unit]; img.alt = NAMES[unit]; img.className = 'xc-orb';
+  img.style.width = img.style.height = `${px}px`;
+  return img;
+}
+function exchangeCard(card, icons) {
+  const fs = Math.max(13, Math.min(17, Math.round(card.size * 0.58)));
+  const d = document.createElement('div');
+  d.className = cardShown ? 'xc' : 'xc xc-in';
+  d.style.fontSize = `${fs}px`;
+  const px = Math.round(fs * 1.3);
+  card.rates.forEach((r, i) => {
+    if (i) d.append(span('xc-sep'));
+    d.append(span('xc-pair', span('xc-one', '1'), orb(r.from, icons, px), span('xc-eq', '='), span('xc-n', r.text), orb(r.to, icons, px)));
+  });
+  if (card.savedAt) d.append(span('xc-age', ago(card.savedAt)));
+  return d;
+}
+// one slim bar centred just above the window's title; no room there (title at the top of the screen): just under the
+// screen's top edge, still centred on the window
+function placeCard(d, card) {
+  const w = d.offsetWidth; const h = d.offsetHeight; const gap = Math.round(card.size * 0.45);
+  const top = Math.max(4, card.top - gap - h);
+  d.style.left = `${Math.round(Math.max(4, Math.min(window.innerWidth - w - 4, card.cx - w / 2)))}px`;
+  d.style.top = `${Math.round(Math.min(window.innerHeight - h - 4, top))}px`;
+}
 window.poe.on('rewards2:show', ({ blocks, icons }) => {
-  const nodes = [];
+  const nodes = []; let card = null;
+  for (const b of blocks) if (b.card) { card = { node: exchangeCard(b.card, icons), data: b.card }; nodes.push(card.node); }
+  cardShown = !!card;
   for (const b of blocks) {
     for (const r of b.rows) {
       const size = r.size || 22;
@@ -48,6 +82,7 @@ window.poe.on('rewards2:show', ({ blocks, icons }) => {
     }
   }
   box.replaceChildren(...nodes);
+  if (card) placeCard(card.node, card.data);
   // one column: every price label in a list as wide as the widest, numbers right-aligned
   for (const kind of new Set(blocks.map((b) => b.kind))) {
     const ls = [...box.querySelectorAll(`.rw-label[data-block=${kind}]`)];

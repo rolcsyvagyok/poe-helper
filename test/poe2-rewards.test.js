@@ -188,3 +188,20 @@ test('find a panel again where it was: the title strip alone, then the panel are
   const edge = R.panelSpot({ x: 5, y: 5, w: 300, h: 1400 }, { x: 5, y: 5, w: 200, h: 22 }, win);
   for (const a of [edge.title, edge.panel]) assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= 2560 && a.y + a.h <= 1440);
 });
+
+test('currency exchange: the three rates, each as 1 of the dearer orb', () => {
+  const t = new Map([['chaos orb', 8], ['divine orb', 150]]);
+  assert.deepStrictEqual(R.exchangeRates(t, 152).map((r) => `1 ${r.from} = ${r.text} ${r.to}`), ['1 div = 152 ex', '1 chaos = 8 ex', '1 div = 19 chaos']);
+  // chaos worth less than an exalted: one exalted in chaos
+  assert.deepStrictEqual(R.exchangeRates(new Map([['chaos orb', 0.125]]), 150).map((r) => `1 ${r.from} = ${r.text} ${r.to}`), ['1 div = 150 ex', '1 ex = 8 chaos', '1 div = 1200 chaos']);
+  // no chaos price: only Divine - Exalted
+  assert.strictEqual(R.exchangeRates(new Map(), 150).length, 1);
+  assert.deepStrictEqual([0.0634, 3.456, 14.55, 152.4].map(R.fmtRate), ['0.063', '3.46', '14.6', '152']);
+});
+
+test('currency exchange: found by its whole title, never by "Currency" alone', () => {
+  const at = (text) => [{ text, x: 10, y: 10, w: 200, h: 24 }];
+  const find = (text) => !!R.findTitle(at(text), R.TITLES.exchange, { strict: !!R.STRICT.exchange });
+  assert.ok(find('Currency Exchange')); assert.ok(find('Currency Exchanqe')); assert.ok(find('Market Ratio'));
+  for (const no of ['Currency', 'Stackable Currency', 'Exchange', 'Currency Shard']) assert.ok(!find(no), no);
+});

@@ -1692,10 +1692,11 @@ async function renderSettingsNow() {
               h('button', { class: 'sm', onclick: async () => { const n = await call('font:pick'); if (n) { await window.UI.loadUserFont(); toast(`Item labels now use ${n}`); renderSettings(); } } }, 'Choose font file'),
               st.labelFontPath ? h('button', { class: 'quiet sm', onclick: async () => { await call('font:clear'); toast('Back to the bundled font. Restart the app to see it everywhere.'); renderSettings(); } }, 'Reset') : null),
               'The game uses Fontin SmallCaps. It is free from exljbris.com but can\'t be shipped with this app; download it and pick the .otf file here for an exact match.'))),
-        p2 ? section('Expedition price check', 'Reads parts of the game screen (Windows OCR, about once a second while the game is in front) and shows what is there next to it. The Runeshape Combinations and Island Rumours lists are found by their titles.',
+        p2 ? section('Expedition price check', 'Reads parts of the game screen (Windows OCR, about once a second while the game is in front) and shows what is there next to it. The Runeshape Combinations and Island Rumours lists and the Currency Exchange are found by their titles.',
           h('div', { class: 'panel stack' }, [
             ['prices', 'Prices next to the Runeshape Combinations list, from poe.ninja'],
             ['rumours', 'Island Rumour ratings next to the rumour list, wherever it opens on the Atlas: the grade from the community sheet, with rewards and notes from the Mobalytics guide'],
+            ['exchange', 'Market rates over the Currency Exchange: Divine, Exalted and Chaos Orb, from poe.ninja'],
           ].map(([k, label]) => h('div', { class: 'row', style: { flexWrap: 'nowrap' } },
             h('span', { style: { flex: 1 } }, toggle(st.rewards2?.[k] !== false, async (v) => {
               await call('rewards2:set', { [k]: v }); renderSettings();
