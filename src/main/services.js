@@ -400,9 +400,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     let uniqueChoices = null;
     if (kind === 'unique' && item.flags?.unidentified) {
       try {
-        const base = item.baseType || item.typeLine;
-        const names = [];
-        for (const g of (await ggg.tradeItems())?.result || []) for (const e of g.entries || []) if (e.name && e.type === base && e.flags?.unique && !names.includes(e.name)) names.push(e.name);
+        const names = require('../core/trade').uniqueNames(await ggg.tradeItems(), item.baseType || item.typeLine);
         uniqueChoices = names;
         if (names.length === 1) props.uniqueName = names[0];
       } catch (e) { log('unique choices', e.message); }

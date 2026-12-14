@@ -364,7 +364,8 @@ function searchAt(stats, item, tolerance) {
   }
   // ---------- properties ----------
   const props = { corrupted: item.flags?.corrupted ? 'yes' : 'no', identified: item.flags?.unidentified ? 'no' : 'any', mirrored: item.flags?.mirrored ? 'yes' : 'no' };
-  if (unique) props.uniqueName = item.name;
+  // an unidentified unique's name line is its base: which unique it is, you pick (tradePrepare in main/poe2.js)
+  if (unique && !item.flags?.unidentified) props.uniqueName = item.name;
   if (item.flags?.twiceCorrupted) props.twiceCorrupted = true;
   if (item.flags?.sanctified) props.sanctified = 'yes';
   if (item.itemLevel != null && item.rarity !== 'Gem') props.ilvl = { on: !unique && ['Normal', 'Magic'].includes(item.rarity) && gear, min: item.itemLevel, max: null, show: true };

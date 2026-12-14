@@ -227,3 +227,20 @@ test('poe2: energy shield and movement speed totals, sanctified', () => {
   const am = T2.prepareSearch2(STATS, { category: 'accessory.amulet', rarity: 'Rare', mods: { explicit: ['+25 to maximum Energy Shield'] }, modMeta: {} });
   assert.equal(am.mods.find((m) => m.id === 'pseudo.pseudo_total_energy_shield')?.value, 25);
 });
+
+test('poe2: an unidentified unique is searched by its base, then as the unique you pick', () => {
+  const text = 'Item Class: Rings\nRarity: Unique\nPrismatic Ring\n--------\nRequires: Level 35\n--------\nItem Level: 80\n--------\nUnidentified\n';
+  const it = T2.parseItem2(text);
+  assert.ok(it.flags.unidentified);
+  const r = T2.prepareSearch2(STATS, it);
+  assert.equal(r.props.uniqueName, undefined); // its name line is the base, not a unique's name
+  let q = T2.buildQuery2(it, r.mods, r.props).query;
+  assert.equal(q.name, undefined);
+  assert.equal(q.type, 'Prismatic Ring');
+  assert.deepEqual(q.filters.type_filters.filters.rarity, { option: 'unique' });
+  assert.deepEqual(q.filters.misc_filters.filters.identified, { option: 'false' });
+  const items = { result: [{ id: 'accessory', entries: [{ type: 'Prismatic Ring' }, { name: 'Snakepit', type: 'Prismatic Ring', flags: { unique: true } }, { name: 'Ventor\'s Gamble', type: 'Gold Ring', flags: { unique: true } }] }] };
+  assert.deepEqual(require('../src/core/trade').uniqueNames(items, it.baseType || it.typeLine), ['Snakepit']);
+  q = T2.buildQuery2(it, r.mods, { ...r.props, uniqueName: 'Snakepit' }).query;
+  assert.deepEqual([q.name, q.type], ['Snakepit', 'Prismatic Ring']);
+});

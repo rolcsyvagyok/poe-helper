@@ -5,6 +5,10 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.220 - 2026-12-14
+
+* PoE2 price check: unidentified uniques (like unique jewels on a Diamond) can be searched now. Pick which unique it is, and it is searched as unidentified ones. A base with only one unique is searched at once.
+
 ## 1.0.219 - 2026-12-14
 
 * PoE2 price check: magic items on the newest bases (e.g. Balanced Longsword) are searched on the right base again, instead of finding nothing.

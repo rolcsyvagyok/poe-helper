@@ -82,8 +82,16 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
       if (fresh !== stats) { stats = fresh; r = T2.prepareSearch2(stats, item, { tolerance: tol }); }
     }
     for (const m of r.mods) if (m.unmatched) log(`poe2 ${m.group} not matched`, JSON.stringify(m.text));
-    const autoSearch = settings.get('tradeAutoSearch') !== false && item.rarity === 'Unique' && !item.flags?.unidentified;
-    return { mods: r.mods, props: r.props, presets: r.presets, kind: r.kind, autoSearch, uniqueChoices: null, status: settings.get('tradeStatus') || 'securable', game: 'poe2' };
+    // an unidentified unique: which uniques its base can be (as in PoE1). One: that's it; more: you pick
+    let uniqueChoices = null;
+    if (item.rarity === 'Unique' && item.flags?.unidentified) {
+      try {
+        uniqueChoices = require('../core/trade').uniqueNames(await ggg2.tradeItems(), item.baseType || item.typeLine);
+        if (uniqueChoices.length === 1) r.props.uniqueName = uniqueChoices[0];
+      } catch (e) { log('poe2 unique choices', e.message); }
+    }
+    const autoSearch = settings.get('tradeAutoSearch') !== false && item.rarity === 'Unique' && (!item.flags?.unidentified || !!r.props.uniqueName);
+    return { mods: r.mods, props: r.props, presets: r.presets, kind: r.kind, autoSearch, uniqueChoices, status: settings.get('tradeStatus') || 'securable', game: 'poe2' };
   }
   async function rates(league) {
     const divineEx = await ninja2.divineInEx(league).catch(() => null);

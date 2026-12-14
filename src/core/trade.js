@@ -1140,4 +1140,11 @@ function partTradeType(itemsJson, typeLine) {
   return null;
 }
 
-module.exports = { warrantTradeType, gemTradeType, partTradeType, prepareSearch, weaponDps, DPS_MOD, DPS_FILTERS, indexStats, matchItemMods, matchMod, buildQuery, summarizeListings, normTemplate, defaultProps, statRange, resistanceTotals, applyDefaults, CATEGORIES, TRADE_STATUSES };
+/** The uniques an unidentified item on this base can be, from the trade site's item list (PoE1 and PoE2 alike). */
+function uniqueNames(tradeItems, base) {
+  const names = [];
+  for (const g of tradeItems?.result || []) for (const e of g.entries || []) if (e.name && e.type === base && e.flags?.unique && !names.includes(e.name)) names.push(e.name);
+  return names;
+}
+
+module.exports = { uniqueNames, warrantTradeType, gemTradeType, partTradeType, prepareSearch, weaponDps, DPS_MOD, DPS_FILTERS, indexStats, matchItemMods, matchMod, buildQuery, summarizeListings, normTemplate, defaultProps, statRange, resistanceTotals, applyDefaults, CATEGORIES, TRADE_STATUSES };
