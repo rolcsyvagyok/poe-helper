@@ -227,7 +227,9 @@ function uniqueRolls(rows, item, tol) {
     // the lowest roll there is: searching for it narrows nothing
     if (sign > 0 && x.value <= x.min) r.lowest = true;
   }
-  const visible = rows.filter((r) => !r.hidden && !r.unmatched && r.id && !/indexable_skill/.test(r.id));
+  // a mod with no range (kept shown on a corrupted unique) is never ticked: it is the same on every copy
+  const visible = rows.filter((r) => !r.hidden && !r.unmatched && r.id && !/indexable_skill/.test(r.id)
+    && (r.group === 'pseudo' || (r.meta?.rolls || []).some((x) => x.min !== x.max)));
   if (item.advanced && visible.length && visible.length <= 3) for (const r of visible) r.enabled = !r.lowest;
 }
 

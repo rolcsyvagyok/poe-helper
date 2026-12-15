@@ -244,3 +244,12 @@ test('poe2: an unidentified unique is searched by its base, then as the unique y
   q = T2.buildQuery2(it, r.mods, { ...r.props, uniqueName: 'Snakepit' }).query;
   assert.deepEqual([q.name, q.type], ['Snakepit', 'Prismatic Ring']);
 });
+
+test('poe2: a unique ticks its rolls that vary, a perfect roll at its value', () => {
+  const stats = { result: [{ id: 'explicit', entries: [{ id: 'explicit.stat_448592698', text: '+# to Level of all Summon Spectre Skills', type: 'explicit' }] }] };
+  const text = ['Item Class: Jewels', 'Rarity: Unique', 'Prism of Belief', 'Diamond', '--------', 'Limited to: 1', '--------', 'Item Level: 76', '--------',
+    '{ Unique Modifier }', '+2(1-2) to Level of all Summon Spectre Skills', '--------', 'Corrupted'].join('\n');
+  const lvl = (t) => T2.prepareSearch2(stats, T2.parseItem2(t)).mods.find((m) => /Spectre/.test(m.text));
+  assert.deepEqual([lvl(text).enabled, lvl(text).min], [true, 2]);
+  assert.equal(lvl(text.replace('+2(1-2)', '+1(1-2)')).enabled, false); // the lowest roll narrows nothing
+});

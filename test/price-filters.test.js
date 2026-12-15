@@ -964,3 +964,17 @@ test('Light of Meaning: its line is ticked', () => {
   assert.equal(m.id, 'explicit.stat_1');
   assert.ok(m.enabled && !m.hidden);
 });
+
+test('a corrupted unique: a mod with no range stays shown but unticked', () => {
+  const stats = { result: [{ id: 'explicit', entries: [
+    E('explicit.stat_life', '+# to maximum Life'),
+    E('explicit.stat_ms', '#% increased Movement Speed'),
+  ] }] };
+  const it = parseItem(['Item Class: Boots', 'Rarity: Unique', 'Seven-League Step', 'Rawhide Boots', '--------', 'Item Level: 80', '--------',
+    '{ Unique Modifier }', '+40(20-50) to maximum Life', '{ Unique Modifier }', '50% increased Movement Speed', '--------', 'Corrupted'].join('\n'));
+  const s = T.prepareSearch(stats, it);
+  const row = (re) => s.mods.find((m) => re.test(m.text));
+  assert.equal(row(/Life/).enabled, true);
+  assert.equal(row(/Movement/).enabled, false);
+  assert.ok(!row(/Movement/).hidden);
+});

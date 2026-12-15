@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.227 - 2026-12-15
+
+* PoE2 price check: uniques now start with their rolls ticked (like the level on Prism of Belief), as on PoE1. A perfect roll is searched at its value.
+* Price check: a unique's mods with no roll range are no longer ticked on corrupted uniques.
+
 ## 1.0.226 - 2026-12-14
 
 * [Settings] PoE2 Currency Exchange overlay stays put: no more jumping, and the comparison no longer disappears now and then. A moment's misread by the screen reader no longer moves the bars or resets them.

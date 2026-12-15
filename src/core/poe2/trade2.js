@@ -300,10 +300,23 @@ function searchAt(stats, item, tolerance) {
     if (r.unmatched) continue;
     // uniques are found by name; a waystone by its tier (its mods are what makes it harder, not what sells it)
     if (unique || item.category === 'map.waystone') { r.enabled = false; continue; }
+    // (a unique's rolls that vary are ticked below)
     // (attribute requirements and light radius don't set a price)
     if (r.fracAny) continue;
     if (['explicit', 'fractured', 'desecrated'].includes(r.group) && !/attribute requirements|light radius|^# to accuracy rating$/i.test(r.statText || '')) r.enabled = true;
     if (r.group === 'implicit' && !gear) r.enabled = true;
+  }
+  // a unique's rolls that vary set its price (as on PoE1): ticked when there are 3 or fewer; a perfect roll at its value,
+  // the lowest roll there is left unticked (it narrows nothing)
+  if (unique) {
+    const rolled = rows.filter((r) => !r.unmatched && r.group === 'explicit' && (r.meta?.rolls || []).some((x) => x.min !== x.max));
+    if (rolled.length <= 3) for (const r of rolled) {
+      const x = r.meta.rolls[0];
+      const best = r.negate ? x.value <= Math.min(x.min, x.max) : x.value >= Math.max(x.min, x.max);
+      const worst = r.negate ? x.value >= Math.max(x.min, x.max) : x.value <= Math.min(x.min, x.max);
+      r.enabled = !worst;
+      if (best && r.min != null) r.min = r.display;
+    }
   }
   // totals: resistances and life, as Exiled Exchange 2 does; the lines that make them are then left unticked
   const pseudo = [];
