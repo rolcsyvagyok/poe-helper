@@ -5,6 +5,18 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.230 - 2026-12-16
+
+* PoE2 price check: uniques with many rolls tick their 3 best, and a stat no rare can roll is always ticked.
+* PoE2 price check: search for an open prefix or suffix, "Magic items only", fractured or not, and waystone pack size, rarity and drop chance.
+* PoE2 price check: overquality items are searched by base and quality; charms and flasks by their base and top mods.
+* While PoE2 is chosen, nothing is asked from pathofexile.com for PoE1 (stash value, saved searches, league check).
+- PoE2 price check: the "magic" tag at the top now works (it ticks "Magic items only").
+- PoE2 price check: rare jewels search their own base; item level above 82 is searched as 82 (no mod needs more); enchantments on gear start ticked; Crafting base ticks the open prefixes and suffixes.
+- WealthyExile: Map tabs are no longer asked for (GGG never sends their maps), and a tab that came back empty waits 6 hours before it is asked again.
+- WealthyExile: prices from the bulk exchange wait their turn instead of failing with "wait 15 seconds".
+- Shutting down Windows with the app open no longer counts as a crash.
+
 ## 1.0.229 - 2026-12-15
 
 * [Settings] PoE2 Currency Exchange: the price line shows again, with the item's picture instead of its name, and the bars are bigger and easier to read.

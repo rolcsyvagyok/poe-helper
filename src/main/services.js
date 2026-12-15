@@ -197,6 +197,8 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     return { diff: d, name: LAB_DIFFS.find((x) => x.id === d).name, favorite: settings.get('labFavorite') || null, date: r.date, today: r.today, stale: r.stale, page: r.page, dataUrl: `data:${mime};base64,${fs.readFileSync(r.file).toString('base64')}` };
   }
   const ggg = new GggClient({
+    // PoE2 has its own client (ggg2): while PoE2 is chosen, nothing is sent to GGG for PoE1
+    paused: () => settings.get('game') === 'poe2',
     cache,
     fetchImpl,
     userAgent: userAgent(),
@@ -510,7 +512,8 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const tag = PF.exchangeTag(await ggg.tradeStatic(), name);
     if (!tag) return null;
     const league = await getLeague();
-    const res = await ggg.tradeExchange(league, PF.exchangeQuery(tag, { status: 'online' }), { maxWaitMs: 10000 });
+    // background work: waits its turn under the rate limit (normal safety), instead of giving up after 10 s
+    const res = await ggg.tradeExchange(league, PF.exchangeQuery(tag, { status: 'online' }));
     const divine = await ninja.divinePrice(league).catch(() => null);
     const est = PF.exchangeEstimate(PF.exchangeListings(res, { me: settings.get('accountName') || '' }), divine);
     exchangeRemember(name, est);
@@ -525,7 +528,8 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       if (!e || Date.now() - e.at >= EX_TTL) {
         if (asked >= 5) { if (e?.chaos) out.set(n, e.chaos); continue; }
         asked += 1;
-        try { e = await exchangePrice(n); } catch (err) { log('exchange price', n, err.message); }
+        // a failed check is kept as "no price" for an hour too, so it isn't asked again at once
+        try { e = await exchangePrice(n); } catch (err) { log('exchange price', n, err.message); exchangeRemember(n, null); }
       }
       if (e?.chaos) out.set(n, e.chaos);
     }

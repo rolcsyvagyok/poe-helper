@@ -6,6 +6,7 @@
    Exiled Exchange 2 and Sidekick (both MIT), written here from scratch. */
 
 const { parseItem } = require('../item-parser');
+const { emptyAffix } = require('../price-filters');
 
 // item class (as the game copies it) -> the trade site's category
 const CATEGORY = {
@@ -249,10 +250,11 @@ function prepareSearch2(stats, item, { tolerance = 0.1 } = {}) {
   if (!gear || item.rarity === 'Unique' || !['Normal', 'Magic', 'Rare'].includes(item.rarity)) return { ...quick, presets: null };
   const broad = searchAt(stats, item, Math.min(0.9, tolerance + 0.1));
   const base = searchAt(stats, item, tolerance);
-  for (const m of base.mods) { m.enabled = !m.unmatched && m.group === 'fractured'; if (m.enabled) m.hidden = false; } // (no DPS here to fold it into)
+  // its fractured mods and its open prefixes / suffixes: what it is worth to craft on
+  for (const m of base.mods) { m.enabled = !m.unmatched && (m.group === 'fractured' || /^pseudo\.pseudo_number_of_empty_/.test(m.id || '')); if (m.enabled) m.hidden = false; } // (no DPS here to fold it into)
   if (base.props.base) base.props.base.on = true;
   if (base.props.ilvl) base.props.ilvl.on = true;
-  if (base.props.quality) base.props.quality.on = false;
+  if (base.props.quality) base.props.quality.on = (item.quality || 0) > 20;
   if (base.props.dps) { base.props.dps.on = false; for (const k of Object.values(base.props.dps.kinds)) k.on = false; }
   for (const d of base.props.defence || []) d.on = false;
   const active = item.rarity === 'Normal' ? 'base' : 'quick';
@@ -312,6 +314,8 @@ function searchAt(stats, item, tolerance) {
     if (r.fracAny) continue;
     if (['explicit', 'fractured', 'desecrated'].includes(r.group) && !/attribute requirements|light radius|^# to accuracy rating$/i.test(r.statText || '')) r.enabled = true;
     if (r.group === 'implicit' && !gear) r.enabled = true;
+    // enchantments on gear (corruption enchants, anoints) start ticked, as on PoE1
+    if (r.group === 'enchant' && gear && !/^flask/.test(item.category || '')) r.enabled = true;
   }
   // a unique's rolls that vary set its price (as on PoE1): up to 3 ticked; a perfect roll at its value,
   // the lowest roll there is left unticked (it narrows nothing)
@@ -387,13 +391,24 @@ function searchAt(stats, item, tolerance) {
       if (from.length) total(id, text(v), v, from, true);
     }
   }
+  // open prefixes and suffixes: searchable as "at least this many empty" (unticked to start), as on PoE1.
+  // desecrated mods take a slot too; one not yet revealed has no side, so then nothing is counted
+  const des = item.modMeta?.desecrated || [];
+  const open = item.category === 'map.waystone' || des.some((m) => !m) ? null : emptyAffix({ ...item, modMeta: { ...item.modMeta, explicit: [...(item.modMeta?.explicit || []), ...des] } });
+  for (const side of ['prefix', 'suffix']) {
+    const n = open?.[side];
+    if (!n) continue;
+    const id = `pseudo.pseudo_number_of_empty_${side}_mods`;
+    pseudo.push({ id, ids: [id], text: n === 1 ? `Has an open ${side}` : `${n} open ${side}es`, statText: `# Empty ${side === 'prefix' ? 'Prefix' : 'Suffix'} Modifiers`, value: n, display: n, min: n, max: null, negate: false, type: 'pseudo', group: 'pseudo', enabled: false });
+  }
   // ---------- properties ----------
   const props = { corrupted: item.flags?.corrupted ? 'yes' : 'no', identified: item.flags?.unidentified ? 'no' : 'any', mirrored: item.flags?.mirrored ? 'yes' : 'no' };
   // an unidentified unique's name line is its base: which unique it is, you pick (tradePrepare in main/poe2.js)
   if (unique && !item.flags?.unidentified) props.uniqueName = item.name;
   if (item.flags?.twiceCorrupted) props.twiceCorrupted = true;
   if (item.flags?.sanctified) props.sanctified = 'yes';
-  if (item.itemLevel != null && item.rarity !== 'Gem') props.ilvl = { on: !unique && ['Normal', 'Magic'].includes(item.rarity) && gear, min: item.itemLevel, max: null, show: true };
+  // 82 and over is the same for every mod (the highest any mod needs), so it isn't searched higher
+  if (item.itemLevel != null && item.rarity !== 'Gem') props.ilvl = { on: !unique && ['Normal', 'Magic'].includes(item.rarity) && gear, min: gear ? Math.min(item.itemLevel, 82) : item.itemLevel, max: null, show: true };
   if (item.quality != null && item.quality > 0) props.quality = { on: /Gem/.test(item.rarity || ''), min: item.quality, max: null, show: true };
   if (item.runeSockets) props.runeSockets = { on: false, min: item.runeSockets, max: null, show: true };
   if (item.gemLevel != null) props.gemLevel = { on: true, min: item.gemLevel, max: null, show: true };
@@ -402,7 +417,12 @@ function searchAt(stats, item, tolerance) {
   if (item.areaLevel != null && /tablet|fragment|logbook/.test(item.category || '')) props.areaLevel = { on: false, min: item.areaLevel, max: null, show: true };
   if (item.spirit != null && gear) props.spirit = { on: false, min: item.spirit, max: null, show: true };
   // the base, for rares and magic items: same base or any base of this kind
-  if (!unique && item.baseType && gear) props.base = { value: item.baseType, on: item.rarity !== 'Rare' || !!(weapon || armour), canChange: true };
+  // (a jewel's base decides what it can roll: ticked for rare jewels too)
+  if (!unique && item.baseType && gear) props.base = { value: item.baseType, on: item.rarity !== 'Rare' || !!(weapon || armour) || /^jewel/.test(item.category || ''), canChange: true };
+  // a fractured item is compared with fractured ones, and one that isn't with ones that aren't (they cost more as crafting bases)
+  if (!unique && gear && ['Magic', 'Rare'].includes(item.rarity)) props.fracturedState = item.flags?.fractured ? 'yes' : 'no';
+  // a magic item is compared with magic ones (untick for rares of the base too), as on PoE1
+  if (item.rarity === 'Magic' && item.category) props.magicOnly = { show: true, on: true };
   // weapons: their own DPS; their local damage and attack speed mods are counted in it
   const dps = weapon ? weaponDps2(item) : null;
   if (dps && !unique) {
@@ -444,7 +464,30 @@ function searchAt(stats, item, tolerance) {
       for (const r of rows) if (/^#% increased (armour|evasion rating|energy shield|armour and evasion|armour and energy shield|evasion and energy shield|armour, evasion and energy shield)$|^# to (armour|evasion rating|maximum energy shield)$/i.test(String(r.statText || '').replace(/\s*\(local\)$/i, '')) && ['explicit', 'fractured', 'desecrated'].includes(r.group)) { r.enabled = false; r.hidden = true; }
     }
   }
-  const mods = [...pseudo, ...rows];
+  // waystones: pack size, item rarity, drop chance, monster effectiveness and rare monsters (unticked: the tier is what counts)
+  if (item.category === 'map.waystone') {
+    const pv = (k) => Number(/([\d.]+)/.exec((item.properties || {})[k] || '')?.[1]) || 0;
+    props.mapStats = [['map_packsize', 'Pack Size'], ['map_iir', 'Item Rarity'], ['map_bonus', 'Waystone Drop Chance'], ['map_magic_monsters', 'Monster Effectiveness'], ['map_rare_monsters', 'Rare Monsters']]
+      .map(([key, label]) => ({ key, label, value: pv(label), on: false, min: pv(label) })).filter((d) => d.value);
+  }
+  // flasks and charms: the exact base, their top-tier mods (tier 1-2), no totals, any item level, as on PoE1
+  let pseudoKept = pseudo;
+  if (/^flask/.test(item.category || '') && !unique) {
+    if (props.base) props.base.on = true;
+    if (props.ilvl) props.ilvl.on = false;
+    pseudoKept = pseudo.filter((m) => /^pseudo\.pseudo_number_of_empty_/.test(m.id));
+    for (const r of rows) if (!r.unmatched && ['explicit', 'fractured'].includes(r.group) && !r.fracAny) r.enabled = item.advanced ? r.meta?.tier != null && r.meta.tier <= 2 : true;
+  }
+  // overquality (more than 20%): the base and the quality are the price, nothing else
+  if (!unique && gear && (item.quality || 0) > 20) {
+    for (const m of [...pseudoKept, ...rows]) m.enabled = false;
+    if (props.base) props.base.on = true;
+    props.quality = { on: true, min: item.quality, max: null, show: true };
+    if (props.ilvl) props.ilvl.on = false;
+    if (props.dps) { props.dps.on = false; for (const k of Object.values(props.dps.kinds || {})) k.on = false; }
+    for (const d of props.defence || []) d.on = false;
+  }
+  const mods = [...pseudoKept, ...rows];
   return { mods, props, kind: unique ? 'unique' : String(item.rarity || '').toLowerCase() };
 }
 
@@ -458,7 +501,7 @@ function buildQuery2(item, mods, props = {}, { status = 'securable' } = {}) {
   else if (item.baseType) q.type = item.baseType;
   if (item.category) set('type_filters', 'category', { option: item.category });
   if (item.rarity === 'Unique') set('type_filters', 'rarity', { option: 'unique' });
-  else if (item.rarity === 'Magic' && item.category) set('type_filters', 'rarity', { option: 'magic' });
+  else if (item.rarity === 'Magic' && item.category) set('type_filters', 'rarity', { option: props.magicOnly?.on === false ? 'nonunique' : 'magic' });
   else if (['Rare', 'Normal'].includes(item.rarity) && item.category) set('type_filters', 'rarity', { option: 'nonunique' });
   const range = (p) => ({ ...(p.min != null ? { min: p.min } : {}), ...(p.max != null ? { max: p.max } : {}) });
   if (props.ilvl?.on) set('type_filters', 'ilvl', range(props.ilvl));
@@ -486,6 +529,9 @@ function buildQuery2(item, mods, props = {}, { status = 'securable' } = {}) {
   if (props.identified === 'no') set('misc_filters', 'identified', { option: 'false' });
   if (props.mirrored === 'yes') set('misc_filters', 'mirrored', { option: 'true' });
   if (props.mirrored === 'no') set('misc_filters', 'mirrored', { option: 'false' });
+  if (props.fracturedState === 'yes') set('misc_filters', 'fractured_item', { option: 'true' });
+  if (props.fracturedState === 'no') set('misc_filters', 'fractured_item', { option: 'false' });
+  for (const d of props.mapStats || []) if (d.on) set('map_filters', d.key, { min: d.min });
   if (props.sanctified === 'yes') set('misc_filters', 'sanctified', { option: 'true' });
   if (props.sanctified === 'no') set('misc_filters', 'sanctified', { option: 'false' });
   set('trade_filters', 'collapse', { option: 'true' });

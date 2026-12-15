@@ -181,6 +181,8 @@ function createMainWindow() {
     if (services?.settings.get('minimizeToTray')) { e.preventDefault(); hideToTray(); }
   });
   // Windows sometimes drops the taskbar icon after the window was hidden to the tray: set it again
+  // Windows shutting down or signing out ends the app without a normal quit: that isn't a crash
+  mainWin.on('session-end', () => { log('Windows is shutting down or signing out'); markClosed(); });
   mainWin.on('show', () => applyAppIcon());
   mainWin.on('restore', () => applyAppIcon());
   taskbarIcon();
@@ -706,6 +708,8 @@ function applyAutoSnapshot() {
   services.networth.startAuto({
     minutes: s.get('autoSnapshotMin'),
     clientLogPath: s.get('clientLogPath'),
+    // PoE1 stash value: not while PoE2 is chosen
+    when: () => services.gameNow() !== 'poe2',
     onSnapshot: (snap) => mainWin?.webContents.send('networth:updated', snap),
     onError: (e) => (isAuthError(e) ? loginExpired() : notify(`Auto snapshot failed: ${e.message}`)),
   });
@@ -718,7 +722,8 @@ let tradeWatchBusy = false;
 function startTradeWatch() {
   clearInterval(tradeWatchTimer);
   const run = async () => {
-    if (tradeWatchBusy) return;
+    // saved searches are PoE1's: none while PoE2 is chosen
+    if (tradeWatchBusy || services.gameNow() === 'poe2') return;
     tradeWatchBusy = true;
     try {
       for (const r of await services.tradeWatchTick()) {
@@ -2514,7 +2519,7 @@ app.whenReady().then(async () => {
   rewards2 = require('./rewards2').createRewards2({ services, log });
   rewards2.apply();
   // which league is running: GGG's list knows a new one at once (1 request now and every 3 hours)
-  const leagueCheck = () => services.refreshLeague().then((r) => { if (r.changed) { notify(`New league: PoE Helper now uses ${r.league}.`); } }).catch((e) => log('league check', e.message));
+  const leagueCheck = () => services.gameNow() === 'poe2' ? Promise.resolve() : services.refreshLeague().then((r) => { if (r.changed) { notify(`New league: PoE Helper now uses ${r.league}.`); } }).catch((e) => log('league check', e.message));
   setTimeout(leagueCheck, 5000);
   setInterval(leagueCheck, 3 * 3600 * 1000);
   // Warm only what every price check needs (league + currency): 2 small poe.ninja requests, cached.

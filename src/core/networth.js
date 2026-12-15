@@ -240,12 +240,19 @@ class NetWorthTracker {
         this.store.set('selectedTabs', metas.map((m) => m.index));
       }
       const tabs = [];
+      // tabs not worth asking for: a Map tab (GGG's API sends its layout, never the maps), and a tab that came
+      // back empty in the last 6 hours (asked again after that, in case you put something in it)
+      const empty = this.store.get('emptyTabs') || {};
       for (const meta of metas) {
         const index = meta.index;
+        const e = empty[`${league}|${meta.id}`];
+        if (meta.type === 'MapStash' || (e && Date.now() - e < 6 * 60 * 60 * 1000)) { tabs.push({ name: meta.name, index, type: meta.type, items: [], skipped: true }); continue; }
         // Re-use items fetched in the last 60 seconds (e.g. tab 0 came with the tab list).
         const items = await this.ggg.stashTabItems(league, index, { maxAgeMs: 60 * 1000 });
         tabs.push({ name: meta.name, index, type: meta.type, items });
+        if (items.length) delete empty[`${league}|${meta.id}`]; else empty[`${league}|${meta.id}`] = Date.now();
       }
+      this.store.set('emptyTabs', empty);
       const allItems = tabs.flatMap((t) => t.items);
       const cats = neededCategories(allItems);
       const catData = {};
@@ -374,12 +381,12 @@ class NetWorthTracker {
   }
 
   /** Auto snapshots: interval >= 15 min, skipped while Client.txt shows you are idle. */
-  startAuto({ minutes, clientLogPath, onSnapshot, onError }) {
+  startAuto({ minutes, clientLogPath, when = () => true, onSnapshot, onError }) {
     this.stopAuto();
     const m = Math.max(15, Number(minutes) || 0);
     if (!minutes) return;
     this.timer = setInterval(async () => {
-      if (clientLogPath && !isPlaying(clientLogPath)) return;
+      if (!when() || (clientLogPath && !isPlaying(clientLogPath))) return;
       try {
         onSnapshot?.(await this.takeSnapshot({ reason: 'auto' }));
       } catch (e) {

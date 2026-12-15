@@ -26,9 +26,11 @@ const TAB_LIST_TTL = 6 * 60 * 60 * 1000;
 
 class BudgetExceededError extends Error {}
 class AuthError extends Error {}
+class PausedError extends Error {}
 
 class GggClient {
-  constructor({ cache, fetchImpl, userAgent, getSessionId, getAccountName, usage, dailyBudget = 300, limiter, log = () => {}, game = 'poe1' }) {
+  constructor({ cache, fetchImpl, userAgent, getSessionId, getAccountName, usage, dailyBudget = 300, limiter, log = () => {}, game = 'poe1', paused = () => false }) {
+    this.paused = paused;
     // Path of Exile 2 uses the same trade site under /trade2 and /api/trade2, with "poe2/" before the league
     this.game = game === 'poe2' ? 'poe2' : 'poe1';
     this.T = this.game === 'poe2' ? 'trade2' : 'trade';
@@ -62,6 +64,7 @@ class GggClient {
   }
 
   async _request(key, url, { method = 'GET', body, withSession = false, safety, oauth } = {}) {
+    if (this.paused()) throw new PausedError('Path of Exile 2 is chosen in Settings, so nothing is asked from pathofexile.com for Path of Exile 1.');
     // oauth: { token, userAgent }; GGG wants OAuth apps to name their client id in the User-Agent
     const headers = { 'User-Agent': oauth?.userAgent || this.userAgent, Accept: 'application/json' };
     if (body) headers['Content-Type'] = 'application/json';
@@ -385,4 +388,4 @@ function findTradeState(html) {
   try { return JSON.parse(html.slice(start, i + 1)); } catch { return null; }
 }
 
-module.exports = { GggClient, BudgetExceededError, AuthError, findTradeState, pickChallengeLeague };
+module.exports = { GggClient, BudgetExceededError, AuthError, PausedError, findTradeState, pickChallengeLeague };

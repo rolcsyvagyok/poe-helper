@@ -268,3 +268,69 @@ test('poe2: a unique with more than 3 rolls ticks its 3 best', () => {
   const low = T2.prepareSearch2(stats, T2.parseItem2(text.replace('28(20-30)', '22(20-30)'))).mods.filter((m) => m.enabled).map((m) => m.text.match(/Movement|Shield|Life|Mana|Reservation/)[0]);
   assert.deepEqual(low.sort(), ['Mana', 'Movement', 'Reservation']);
 });
+test('poe2: a magic item searches magic ones, or rares too when unticked', () => {
+  const it = T2.parseItem2(fx('sword-magic'));
+  const r = T2.prepareSearch2({ result: [] }, it);
+  assert.deepEqual(r.props.magicOnly, { show: true, on: true });
+  assert.ok(['base', 'quick', 'broad'].every((k) => r.presets[k].props.magicOnly));
+  const rarity = (props) => T2.buildQuery2(it, r.mods, props).query.filters.type_filters.filters.rarity.option;
+  assert.equal(rarity(r.props), 'magic');
+  assert.equal(rarity({ ...r.props, magicOnly: { show: true, on: false } }), 'nonunique');
+});
+
+test('poe2: a rare with an open prefix can be searched by it, desecrated mods taking their slot', () => {
+  const text = ['Item Class: Boots', 'Rarity: Rare', 'Plague Span', 'Elaborate Sandals', '--------', 'Item Level: 62', '--------',
+    '{ Prefix Modifier "Dauntless" (Tier: 3) — Energy Shield }', '70(68-79)% increased Energy Shield',
+    '{ Prefix Modifier "Blazing" (Tier: 1) — Energy Shield }', '+58(48-60) to maximum Energy Shield',
+    '{ Suffix Modifier "of the Drake" (Tier: 6) — Elemental, Fire, Resistance }', '+16(16-20)% to Fire Resistance',
+    '{ Suffix Modifier "of the Yeti" (Tier: 5) — Elemental, Cold, Resistance }', '+24(21-25)% to Cold Resistance'].join('\n');
+  const open = (t) => T2.prepareSearch2({ result: [] }, T2.parseItem2(t)).mods.filter((m) => /empty/.test(m.id || '')).map((m) => [m.id.split('_')[4], m.min, m.enabled]);
+  assert.deepEqual(open(text), [['prefix', 1, false], ['suffix', 1, false]]);
+  const des = text + '\n{ Desecrated Prefix Modifier "Hale" (Tier: 1) — Life }\n+30(20-40) to maximum Life';
+  assert.deepEqual(open(des), [['suffix', 1, false]]);
+});
+
+test('poe2: price check rules from PoE1 (jewel base, fractured, item level cap, enchants, waystones, charms, overquality)', () => {
+  const E = (id, text, type = 'explicit') => ({ id, text, type });
+  const stats = { result: [{ id: 'explicit', entries: [E('explicit.melee', '#% increased Melee Damage'), E('explicit.fire', '+#% to Fire Resistance'), E('explicit.life', '+# to maximum Life'),
+    E('explicit.lifeuse', 'Recover # Life when Used'), E('explicit.dur', '#% increased Duration')] }, { id: 'enchant', entries: [E('enchant.minion', '+# to Level of all Minion Skills', 'enchant')] }] };
+  const prep = (lines) => { const it = T2.parseItem2(lines.join('\n')); return { it, r: T2.prepareSearch2(stats, it) }; };
+  const q = (it, r) => T2.buildQuery2(it, r.mods, r.props).query.filters;
+  // a rare jewel: its base is ticked; item level 84 is searched as 82 (no mod needs more)
+  let { it, r } = prep(['Item Class: Jewels', 'Rarity: Rare', 'Dread Eye', 'Ruby', '--------', 'Item Level: 84', '--------', '{ Prefix Modifier "Fierce" (Tier: 2) }', '15(13-15)% increased Melee Damage']);
+  assert.equal(r.props.base.on, true);
+  assert.equal(r.props.ilvl.min, 82);
+  assert.deepEqual(q(it, r).misc_filters.filters.fractured_item, { option: 'false' });
+  // a fractured item is compared with fractured ones
+  ({ it, r } = prep(['Item Class: Jewels', 'Rarity: Rare', 'Dread Eye', 'Ruby', '--------', 'Item Level: 84', '--------', '15% increased Melee Damage (fractured)', '--------', 'Fractured Item']));
+  assert.equal(r.props.fracturedState, 'yes');
+  assert.deepEqual(q(it, r).misc_filters.filters.fractured_item, { option: 'true' });
+  // an enchantment on gear starts ticked
+  ({ it, r } = prep(['Item Class: Amulets', 'Rarity: Rare', 'Grim Torc', 'Gold Amulet', '--------', 'Item Level: 80', '--------', '+1 to Level of all Minion Skills (enchant)', '--------', '{ Prefix Modifier "Hale" (Tier: 1) }', '+30(20-40) to maximum Life']));
+  assert.equal(r.mods.find((m) => m.group === 'enchant').enabled, true);
+  // a charm: the exact base, its tier 1-2 mods only, no totals, any item level
+  ({ it, r } = prep(['Item Class: Charms', 'Rarity: Magic', 'Thawing Charm of the Wilds', '--------', 'Item Level: 81', '--------',
+    '{ Prefix Modifier "Healthy" (Tier: 1) }', 'Recover 30(25-30) Life when Used', '{ Suffix Modifier "of the Wilds" (Tier: 4) }', '20(18-22)% increased Duration']));
+  assert.deepEqual(r.mods.filter((m) => m.enabled).map((m) => m.id), ['explicit.lifeuse']);
+  assert.ok(!r.mods.some((m) => m.group === 'pseudo' && !/empty/.test(m.id)));
+  assert.deepEqual([r.props.base.on, r.props.ilvl.on], [true, false]);
+  // overquality: the base and the quality, nothing else
+  const sword = fx('sword-magic').replace('Item Level: 81', 'Quality: +28% (augmented)\n--------\nItem Level: 81');
+  it = T2.parseItem2(sword); r = T2.prepareSearch2(stats, it);
+  assert.ok(!r.mods.some((m) => m.enabled));
+  assert.deepEqual(q(it, r).type_filters.filters.quality, { min: 28 });
+  assert.equal(r.props.base.on, true);
+  assert.equal(r.presets.base.props.quality.on, true);
+  // a waystone: pack size, rarity, drop chance and effectiveness, unticked; ticked ones are searched
+  it = T2.parseItem2(fx('waystone')); r = T2.prepareSearch2(stats, it);
+  assert.deepEqual(r.props.mapStats.map((d) => [d.key, d.min, d.on]), [['map_packsize', 22, false], ['map_iir', 26, false], ['map_bonus', 100, false], ['map_magic_monsters', 42, false]]);
+  r.props.mapStats[2].on = true;
+  assert.deepEqual(q(it, r).map_filters.filters.map_bonus, { min: 100 });
+});
+
+test('poe2: the crafting-base search ticks open prefixes and suffixes', () => {
+  const it = T2.parseItem2(['Item Class: Boots', 'Rarity: Rare', 'Plague Span', 'Elaborate Sandals', '--------', 'Item Level: 62', '--------',
+    '{ Prefix Modifier "Blazing" (Tier: 1) — Energy Shield }', '+58(48-60) to maximum Energy Shield'].join('\n'));
+  const base = T2.prepareSearch2({ result: [] }, it).presets.base;
+  assert.deepEqual(base.mods.filter((m) => m.enabled).map((m) => m.id), ['pseudo.pseudo_number_of_empty_prefix_mods', 'pseudo.pseudo_number_of_empty_suffix_mods']);
+});
