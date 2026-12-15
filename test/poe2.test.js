@@ -253,3 +253,18 @@ test('poe2: a unique ticks its rolls that vary, a perfect roll at its value', ()
   assert.deepEqual([lvl(text).enabled, lvl(text).min], [true, 2]);
   assert.equal(lvl(text.replace('+2(1-2)', '+1(1-2)')).enabled, false); // the lowest roll narrows nothing
 });
+
+test('poe2: a unique with more than 3 rolls ticks its 3 best', () => {
+  const E = (id, text) => ({ id, text, type: 'explicit' });
+  const stats = { result: [{ id: 'explicit', entries: [E('explicit.ms', '#% increased Movement Speed'), E('explicit.es', '#% increased Energy Shield'),
+    E('explicit.life', '# to maximum Life'), E('explicit.mana', '# to maximum Mana'), E('explicit.res', '#% increased Reservation Efficiency of Skills which create Undead Minions')] }] };
+  const text = ['Item Class: Boots', 'Rarity: Unique', 'Bones of Ullr', 'Lattice Sandals', '--------', 'Item Level: 80', '--------',
+    '{ Unique Modifier }', '12(5-15)% increased Movement Speed', '{ Unique Modifier }', '50(40-60)% increased Energy Shield',
+    '{ Unique Modifier }', '+27(20-40) to maximum Life', '{ Unique Modifier }', '+35(20-40) to maximum Mana',
+    '{ Unique Modifier }', '28(20-30)% increased Reservation Efficiency of Skills which create Undead Minions'].join('\n');
+  const on = T2.prepareSearch2(stats, T2.parseItem2(text)).mods.filter((m) => m.enabled).map((m) => m.text.match(/Movement|Shield|Life|Mana|Reservation/)[0]);
+  assert.deepEqual(on.sort(), ['Mana', 'Movement', 'Reservation']);
+  // a stat no rare can roll is ticked even with a poor roll; the other two slots go to the best rolls
+  const low = T2.prepareSearch2(stats, T2.parseItem2(text.replace('28(20-30)', '22(20-30)'))).mods.filter((m) => m.enabled).map((m) => m.text.match(/Movement|Shield|Life|Mana|Reservation/)[0]);
+  assert.deepEqual(low.sort(), ['Mana', 'Movement', 'Reservation']);
+});

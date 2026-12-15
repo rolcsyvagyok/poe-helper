@@ -260,6 +260,13 @@ function prepareSearch2(stats, item, { tolerance = 0.1 } = {}) {
   return { mods: presets[active].mods, props: presets[active].props, kind: quick.kind, presets };
 }
 
+let rareStats = null;
+/** A stat line as a template to compare game and trade texts: "[Chaos|chaos] Damage", "+(10-19)", "(Local)" left out */
+function statKey(text) {
+  return String(text).replace(/\[[^\]|]*\|([^\]]*)\]/g, '$1').replace(/\[([^\]]*)\]/g, '$1').replace(/\s*\(local\)$/i, '')
+    .replace(/[+-]?(\(-?[\d.]+--?[\d.]+\)|-?\d+(\.\d+)?|#)/g, '#').toLowerCase().trim();
+}
+
 function searchAt(stats, item, tolerance) {
   const idx = indexStats(stats);
   const unique = item.rarity === 'Unique';
@@ -306,11 +313,16 @@ function searchAt(stats, item, tolerance) {
     if (['explicit', 'fractured', 'desecrated'].includes(r.group) && !/attribute requirements|light radius|^# to accuracy rating$/i.test(r.statText || '')) r.enabled = true;
     if (r.group === 'implicit' && !gear) r.enabled = true;
   }
-  // a unique's rolls that vary set its price (as on PoE1): ticked when there are 3 or fewer; a perfect roll at its value,
+  // a unique's rolls that vary set its price (as on PoE1): up to 3 ticked; a perfect roll at its value,
   // the lowest roll there is left unticked (it narrows nothing)
   if (unique) {
     const rolled = rows.filter((r) => !r.unmatched && r.group === 'explicit' && (r.meta?.rolls || []).some((x) => x.min !== x.max));
-    if (rolled.length <= 3) for (const r of rolled) {
+    // a stat no rare can roll is always ticked; the rest fill up to 3, the best rolls (by place in their range) first
+    if (!rareStats) rareStats = new Set(require('./rare-stats2.json'));
+    const only = rolled.filter((r) => !rareStats.has(statKey(r.statText || '')));
+    const place = (r) => { const x = r.meta.rolls[0]; const p = (x.value - x.min) / (x.max - x.min); return r.negate ? 1 - p : p; };
+    const rest = rolled.filter((r) => !only.includes(r)).sort((a, b) => place(b) - place(a)).slice(0, Math.max(0, 3 - only.length));
+    for (const r of [...only, ...rest]) {
       const x = r.meta.rolls[0];
       const best = r.negate ? x.value <= Math.min(x.min, x.max) : x.value >= Math.max(x.min, x.max);
       const worst = r.negate ? x.value >= Math.max(x.min, x.max) : x.value <= Math.min(x.min, x.max);
@@ -498,7 +510,7 @@ function baseNames(items) {
   return [...out];
 }
 
-module.exports = { parseItem2, prepareSearch2, buildQuery2, indexStats, matchLine, weaponDps2, baseNames, CATEGORY };
+module.exports = { statKey, parseItem2, prepareSearch2, buildQuery2, indexStats, matchLine, weaponDps2, baseNames, CATEGORY };
 
 /** The cheapest listings, priced in Exalted Orbs ("chaos" in the rows, so the trade panel draws them as it does). */
 function summarizeListings2(fetchJson, { divineEx = null, chaosEx = null, me = '' } = {}) {
