@@ -203,7 +203,23 @@ test('currency exchange: found by its whole title, never by "Currency" alone', (
   const at = (text) => [{ text, x: 10, y: 10, w: 200, h: 24 }];
   const find = (text) => !!R.findTitle(at(text), R.TITLES.exchange, { strict: !!R.STRICT.exchange });
   assert.ok(find('Currency Exchange')); assert.ok(find('Currency Exchanqe')); assert.ok(find('Market Ratio'));
-  for (const no of ['Currency', 'Stackable Currency', 'Exchange', 'Currency Shard']) assert.ok(!find(no), no);
+  for (const no of ['Currency', 'Stackable Currency', 'Exchange', 'Currency Shard', 'One of your Currency Exchange orders has been completed', 'just go to currency exchange, go to abyss']) assert.ok(!find(no), no);
+});
+
+test('currency exchange: the window, not the NPC dialog option of the same name', () => {
+  const at = (...ts) => ts.map((text) => ({ text }));
+  assert.ok(R.exchangeWindow(at('CURRENCY EXCHANGE', 'MARKET RATIO', 'I WANT', 'Click to Select')));
+  assert.ok(R.exchangeWindow(at('CURRENCY EXCHANGE', 'MARK F r ŔATiO', 'WANT', 'Chaos Orb')));
+  assert.ok(!R.exchangeWindow(at('Currency Exchange', 'Manage Shop', 'Goodbye', 'STATUE 0F HILLOCK')));
+  assert.ok(!R.exchangeWindow(at('Currency Exchange', 'Purchase Items', 'Goodbye')));
+});
+
+test('currency exchange: the currency picker open over the header', () => {
+  const at = (...ts) => ts.map((text) => ({ text }));
+  assert.ok(R.exchangePicker(at(')PULAR', 'JRRENCY', 'Divine Orb', 'Omen of Abyssal', 'Echoes')));
+  assert.ok(R.exchangePicker(at('Orb of Augmentation', 'Orb of Transmutation', 'unnentation')));
+  assert.ok(!R.exchangePicker(at('STATUE 0F HILLOCK')));
+  assert.ok(!R.exchangePicker(at('Travel to Clearfell Encampmene', 'u have', 'RELIC LOCKER', 'Mana', 'Spirit')));
 });
 
 test('currency exchange: a short league name for the bar', () => {

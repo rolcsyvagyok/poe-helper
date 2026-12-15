@@ -340,10 +340,25 @@ function findList(lines, titles) {
   // the right side reaches past the text to about the panel's edge, so labels sit outside the panel
   return { x, y, w: Math.max(...list.map((l) => l.x + l.w)) + th - x, h: last + 4 - y, title: { x: title.x, y: title.y, w: title.w, h: th } };
 }
+/** The Currency Exchange window itself, not the NPC's "Currency Exchange" dialog option: its header has the Market
+    Ratio or the I Want / I Have boxes. */
+function exchangeWindow(lines) {
+  return (lines || []).some((l) => /\bmarket\b|\bratio\b|^(i )?(want|have)$/.test(norm(l.text)));
+}
+/** The exchange's currency picker, open over its header (its title hidden): the Popular tab, or a list of orbs and omens. */
+function exchangePicker(lines) {
+  const n = (lines || []).map((l) => norm(l.text));
+  return n.some((t) => /pular$/.test(t)) || n.filter((t) => /\b(orb|omen)\b/.test(t)).length >= 2;
+}
 /** The OCR line that is a panel's title (one of `titles`), or null. */
 function findTitle(lines, titles, { strict = false } = {}) {
   const whole = (n) => titles.some((t) => n.includes(t)) || closest(n, titles, 0.8);
-  if (strict) return (lines || []).find((l) => whole(norm(l.text))) || null;
+  // strict: the line is the title and nothing more (chat says "One of your Currency Exchange orders..."), the first
+  // title in the list first (the exchange's own title before its "Market Ratio")
+  if (strict) {
+    for (const t of titles) { const l = (lines || []).find((x) => { const n = norm(x.text); return n === t || closest(n, [t], 0.8); }); if (l) return l; }
+    return null;
+  }
   // the Runeshape title is handwriting ("Ruweshape C.0NbiwaC10W6", "tuwesha?e Coubiwaüows"): its letters alone still
   // come out about 60% alike, item names under 30%
   const letters = (s) => s.replace(/[^a-z]/g, '');
@@ -462,4 +477,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, exchangeLayout, readExchangeNames, readRatio, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };
+module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, exchangeWindow, exchangePicker, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, exchangeLayout, readExchangeNames, readRatio, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };

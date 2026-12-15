@@ -301,19 +301,29 @@ function createRewards2({ services, log = () => {} }) {
     return close ? prev : next;
   }
   const heldRow = () => (lastRow && Date.now() - lastRowAt < ROW_HOLD ? lastRow : null);
+  // exSure: the header was seen with the window's own parts (Market Ratio, I Want / I Have), so "Currency Exchange" is
+  // the window and not the NPC's dialog option; nothing shows until then
+  let exSure = false; let exSeenAt = 0; let exSureAt = 0; let wordsOff = false;
   async function readExchange() {
     const rect = foreground.poeRect();
-    if (exTitle && rect) {
+    if (!exTitle) {
+      const t = await readTitle('exchange');
+      if (!t || !rect) return null;
+      exTitle = t;
+    }
+    if (rect) {
       const t = exTitle; const W = Math.max(t.w, t.h * 10);
       const x0 = Math.max(rect.x, Math.round(t.x + t.w / 2 - W * 1.75)); const y0 = Math.max(rect.y, Math.round(t.y - t.h / 2));
       const x1 = Math.min(rect.x + rect.width, Math.round(t.x + t.w / 2 + W * 1.75)); const y1 = Math.min(rect.y + rect.height, Math.round(t.y + t.h + W * 0.65));
-      const a = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, scale: 2, words: true };
+      const a = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, scale: 2, words: !wordsOff };
       let lines = await ocr(a);
-      // word boxes failed on this PC: the same area as plain lines
-      if (lines.error) lines = await ocr({ ...a, words: false });
+      // word boxes failed on this PC: the same area as plain lines (and plain lines from now on, one read not two)
+      if (lines.error && a.words) { lines = await ocr({ ...a, words: false }); if (!lines.error) wordsOff = true; }
+      // OCR itself failed: nothing learnt, the bar stays as it was
+      if (lines.error) return exSure ? { title: exTitle, row: heldRow() } : null;
       const f = titleOf(lines, 'exchange');
-      if (f) {
-        exMiss = 0;
+      if (f && R.exchangeWindow(lines)) {
+        exMiss = 0; exSure = true; exSeenAt = exSureAt = Date.now();
         exTitle = steady(exTitle, { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h || 16 });
         const row = await exchangeRow(lines, f, rect);
         if (row) { lastRow = row; lastRowAt = Date.now(); }
@@ -322,15 +332,18 @@ function createRewards2({ services, log = () => {} }) {
         else logOnce('row', 'rewards2 exchange row not read', JSON.stringify(lines.map((l) => l.text)));
         return { title: exTitle, row: row || heldRow() };
       }
-      // the title missed once: still open, as it was
-      if (++exMiss < 2) return { title: exTitle, row: heldRow() };
+      // the NPC's dialog option (or chat), not the window: nothing shown, the title checked again next time
+      if (!exSure) return null;
+      // still open with its title unread: the currency picker over the header (a click on I Want / I Have; for up to
+      // 30 s, so orb labels on the ground can't hold it up), or the title missed but the window's own parts read
+      if (f || R.exchangeWindow(lines) || (R.exchangePicker(lines) && Date.now() - exSureAt < 30000)) { exMiss = 0; exSeenAt = Date.now(); return { title: exTitle, row: heldRow() }; }
+      // nothing of the window: gone only after two reads in a row and over a second and a half (a click reads again
+      // after a quarter second, so two quick misses alone are not a close)
+      if (++exMiss < 2 || Date.now() - exSeenAt < 1500) return { title: exTitle, row: heldRow() };
       logOnce('head', 'rewards2 exchange header without its title', JSON.stringify(lines.map((l) => l.text)), JSON.stringify(a));
-      exMiss = 0;
     }
-    const t = await readTitle('exchange');
-    exTitle = steady(exTitle, t);
-    if (!t) { lastRow = null; return null; }
-    return { title: exTitle, row: heldRow() };
+    // closed or moved: the title is looked for again from its strip next time
+    return null;
   }
   // the item, the payment and the Market Ratio (the market's price, not the row's ratio, which follows the amounts you
   // typed). Names: the row read whole when OCR got it, else by where they sit (a long name wraps over two lines).
@@ -348,12 +361,17 @@ function createRewards2({ services, log = () => {} }) {
       const x0 = Math.max(rect.x, b.x); const y0 = Math.max(rect.y, b.y);
       return { x: x0, y: y0, w: Math.min(rect.x + rect.width, b.x + b.w) - x0, h: Math.min(rect.y + rect.height, b.y + b.h) - y0, scale: 4 };
     };
+    // the same pair read in the last 3 s: its ratio again, without the extra crop reads (each a whole OCR pass)
+    const same = lastRatio && lastRatio.want === names.want && lastRatio.have === names.have && Date.now() - lastRatio.at < RATIO_KEEP;
+    if (!r && same) return { ...names, a: lastRatio.a, b: lastRatio.b };
     if (!r) r = R.readRatio(await ocr(crop(L.ratio)));
     if (!r && whole) r = { a: whole.a, b: whole.b };
     if (!r) r = R.readRatio(await ocr(crop(L.rowRatio)));
     if (!r) { logOnce('ratio', 'rewards2 exchange ratio not read', names.want, names.have); return null; }
+    lastRatio = { ...names, a: r.a, b: r.b, at: Date.now() };
     return { ...names, a: r.a, b: r.b };
   }
+  const RATIO_KEEP = 3000; let lastRatio = null;
   // what one of each item cost in each payment seen (kept 15 minutes), and the orbs' own rates seen in the exchange
   // (Chaos for Exalted and so on), which beat poe.ninja's for the comparison
   const DEAL_KEEP = 15 * 60 * 1000; const deals = new Map(); const live = new Map();
@@ -422,7 +440,7 @@ function createRewards2({ services, log = () => {} }) {
       searchSoon(want.filter((k) => !found[k]));
       const blocks = []; let display = null;
       const ex = c.exchange && found.exchange ? await readExchange() : null;
-      if (!ex) { exTitle = null; lastRow = null; exMiss = 0; }
+      if (!ex) { exTitle = null; lastRow = null; exMiss = 0; exSure = false; }
       if (ex) {
         const t = ex.title;
         display = screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: t.x, y: t.y }));
