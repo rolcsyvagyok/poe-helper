@@ -29,7 +29,7 @@ function orb(unit, icons, px) {
   return img;
 }
 function exchangeCard(card, icons) {
-  const fs = Math.max(13, Math.min(17, Math.round(card.size * 0.58)));
+  const fs = Math.max(15, Math.min(20, Math.round(card.size * 0.7)));
   const stack = document.createElement('div');
   stack.className = cardShown ? 'xc-stack' : 'xc-stack xc-in';
   stack.style.fontSize = `${fs}px`;
@@ -52,7 +52,9 @@ function exchangeCard(card, icons) {
 function ghostLine(icons, px) {
   const d = document.createElement('div');
   d.className = 'xc xc-deal xc-ghost';
-  d.append(span('xc-item', '·'), span('xc-pair', orb('ex', icons, px), span('xc-n', '0')));
+  // as tall as a line with the item's picture, so the rates don't move when it comes
+  const pic = span('xc-thing'); pic.style.width = pic.style.height = `${Math.round(px * 1.15)}px`;
+  d.append(pic, span('xc-pair', orb('ex', icons, px), span('xc-n', '0')));
   return d;
 }
 // the item picked in the exchange: what one costs in each payment seen, each also in exalted, the cheapest ticked
@@ -61,7 +63,14 @@ function ghostLine(icons, px) {
 function dealLine(deal, icons, px) {
   const d = document.createElement('div');
   d.className = 'xc xc-deal';
-  d.append(span('xc-item', deal.sell ? `${deal.item} sells for` : deal.item));
+  // the item's picture; its name as text only when no picture is known
+  if (deal.icon) {
+    const img = document.createElement('img');
+    img.src = deal.icon; img.alt = deal.item; img.className = 'xc-orb xc-thing';
+    img.style.width = img.style.height = `${Math.round(px * 1.15)}px`;
+    d.append(img);
+    if (deal.sell) d.append(span('xc-item', 'sells for'));
+  } else d.append(span('xc-item', deal.sell ? `${deal.item} sells for` : deal.item));
   const small = Math.round(px * 0.75);
   deal.rows.forEach((r) => {
     d.append(span('xc-sep'));
@@ -74,11 +83,12 @@ function dealLine(deal, icons, px) {
   if (deal.rows.length === 1) d.append(span('xc-hint', deal.sell ? 'pick another “I Want” to compare' : 'pick another “I Have” to compare'));
   return d;
 }
-// the bars centred just above the window's title (rates on top, the item's line under them); no room there (title at
-// the top of the screen): just under the screen's top edge, still centred on the window
+// the bars centred just above the window's title (rates on top, the item's line under them); no room there (title near
+// the top of the screen): under the item row, never over the title or the names (the app reads them from the screen)
 function placeCard(d, card) {
   const w = d.offsetWidth; const h = d.offsetHeight; const gap = Math.round(card.size * 0.45);
-  const top = Math.max(4, card.top - gap - h);
+  const above = card.top - gap - h;
+  const top = above >= 4 || card.under == null ? Math.max(4, above) : card.under;
   d.style.left = `${Math.round(Math.max(4, Math.min(window.innerWidth - w - 4, card.cx - w / 2)))}px`;
   d.style.top = `${Math.round(Math.min(window.innerHeight - h - 4, top))}px`;
 }

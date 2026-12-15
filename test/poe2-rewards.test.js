@@ -214,6 +214,14 @@ test('currency exchange: the window, not the NPC dialog option of the same name'
   assert.ok(!R.exchangeWindow(at('Currency Exchange', 'Purchase Items', 'Goodbye')));
 });
 
+test('currency exchange: an item\'s picture by the name OCR read', () => {
+  const imgs = R.imageTable([{ core: { items: [{ id: 'exalted', name: 'Exalted Orb', image: 'ex.png' }] }, items: [{ id: 'annul', name: 'Orb of Annulment', image: 'annul.png' }, { id: 'x', name: 'No Picture' }] }]);
+  assert.strictEqual(R.imageFor(imgs, 'Orb of Annulment'), 'annul.png');
+  assert.strictEqual(R.imageFor(imgs, 'Orb of Annulmcnt'), 'annul.png');
+  assert.strictEqual(R.imageFor(imgs, 'ment'), null);
+  assert.strictEqual(R.imageFor(imgs, 'No Picture'), null);
+});
+
 test('currency exchange: the currency picker open over the header', () => {
   const at = (...ts) => ts.map((text) => ({ text }));
   assert.ok(R.exchangePicker(at(')PULAR', 'JRRENCY', 'Divine Orb', 'Omen of Abyssal', 'Echoes')));

@@ -134,6 +134,18 @@ function rowPitch(rows) {
 }
 
 /** The Exalted, Divine and Chaos Orb pictures from poe.ninja's currency list: { ex, div, chaos } (urls, or missing). */
+/** Every item's picture in the saved poe.ninja lists: name (normalized) -> image url. */
+function imageTable(lists) {
+  const t = new Map();
+  for (const l of lists) for (const x of [...(l?.core?.items || []), ...(l?.items || [])]) if (x.image && x.name) t.set(norm(x.name), x.image);
+  return t;
+}
+/** An item's picture by its name as OCR read it (a letter or two off still finds it), or null. */
+function imageFor(images, name) {
+  const n = norm(name);
+  if (!n || !images?.size) return null;
+  return images.get(n) || images.get(closest(n, [...images.keys()], 0.8)) || null;
+}
 function currencyIcons(lists) {
   const all = lists.flatMap((l) => [...(l?.core?.items || []), ...(l?.items || [])]);
   const img = (id) => all.find((x) => x.id === id)?.image || null;
@@ -477,4 +489,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, exchangeWindow, exchangePicker, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, exchangeLayout, readExchangeNames, readRatio, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };
+module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, exchangeWindow, exchangePicker, imageTable, imageFor, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, exchangeLayout, readExchangeNames, readRatio, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };

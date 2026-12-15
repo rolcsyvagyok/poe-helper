@@ -70,11 +70,11 @@ function createRewards2({ services, log = () => {} }) {
   // poe.ninja's lists are saved on disk and asked for again at most once an hour, in the background: a panel is
   // always priced from what is saved, so it never waits on poe.ninja (only the very first time, with nothing saved).
   const HOUR = 60 * 60 * 1000;
-  let table = null; let checkedAt = 0; let divineEx = null; let icons = {}; let loading = null; let tableLeague = null; let leagueNow = null; let leagueAt = 0;
+  let table = null; let checkedAt = 0; let divineEx = null; let icons = {}; let images = new Map(); let loading = null; let tableLeague = null; let leagueNow = null; let leagueAt = 0;
   function build(lists, league) {
     const t = R.priceTable(lists);
     for (const [k, v] of gemFound) if (v.ex != null) t.set(k, v.ex);
-    table = t; icons = R.currencyIcons(lists); tableLeague = league;
+    table = t; icons = R.currencyIcons(lists); images = R.imageTable(lists); tableLeague = league;
     const d = services.poe2.ninja2.divineFrom(lists[R.REWARD_LISTS.indexOf('Currency')]);
     if (d) divineEx = d;
   }
@@ -321,7 +321,9 @@ function createRewards2({ services, log = () => {} }) {
       if (lines.error && a.words) { lines = await ocr({ ...a, words: false }); if (!lines.error) wordsOff = true; }
       // OCR itself failed: nothing learnt, the bar stays as it was
       if (lines.error) return exSure ? { title: exTitle, row: heldRow() } : null;
-      const f = titleOf(lines, 'exchange');
+      // the title itself only: "Market Ratio" sits lower, and the names read by position from it would be cut off
+      // ("ment" for Orb of Annulment). Without the title the window's other parts keep the bar where it was.
+      const f = R.findTitle(lines, ['currency exchange'], { strict: true });
       if (f && R.exchangeWindow(lines)) {
         exMiss = 0; exSure = true; exSeenAt = exSureAt = Date.now();
         exTitle = steady(exTitle, { x: a.x + f.x, y: a.y + f.y, w: f.w, h: f.h || 16 });
@@ -393,13 +395,16 @@ function createRewards2({ services, log = () => {} }) {
     const back = fresh(`ex>${unit}`); if (back) return { v: 1 / back, live: true };
     return { v: fallback, live: false };
   }
+  let iconOf = {};
   function dealOf(d, table) {
     if (!d) return null;
     const chaos = orbEx('chaos', Number(table?.get('chaos orb')) || null); const div = orbEx('div', divineEx);
     const prices = Object.fromEntries(Object.entries(d.units).filter(([, v]) => Date.now() - v.at < DEAL_KEEP).map(([u, v]) => [u, v.per]));
     const rows = R.payCompare(prices, { chaos: chaos.v, div: div.v }, { sell: d.mode === 'sell' });
     if (!rows.length) return null;
-    return { item: d.name, sell: d.mode === 'sell', live: chaos.live || div.live, rows: rows.map((r) => ({ unit: r.unit, per: R.fmtRate(r.per), ex: R.fmtRate(r.ex), best: r.best, more: r.more < 10 ? Math.round(r.more * 10) / 10 : Math.round(r.more) })) };
+    // the item's picture, looked up once per item (the fuzzy match goes through every saved name)
+    if (iconOf.name !== d.name || iconOf.images !== images) iconOf = { name: d.name, images, icon: R.imageFor(images, d.name) };
+    return { item: d.name, icon: iconOf.icon, sell: d.mode === 'sell', live: chaos.live || div.live, rows: rows.map((r) => ({ unit: r.unit, per: R.fmtRate(r.per), ex: R.fmtRate(r.ex), best: r.best, more: r.more < 10 ? Math.round(r.more * 10) / 10 : Math.round(r.more) })) };
   }
   // the card: centred above the title (physical px -> the window's DIP); the renderer moves it beside the title when
   // there is no room above. Rates from the saved poe.ninja Currency list, with how old it is.
@@ -407,6 +412,9 @@ function createRewards2({ services, log = () => {} }) {
     const k = display.scaleFactor || 1;
     const dip = (x, y) => { const p = screen.screenToDipPoint({ x, y }); return { x: p.x - display.bounds.x, y: p.y - display.bounds.y }; };
     const top = dip(t.x + t.w / 2, t.y); const right = dip(t.x + t.w, t.y + t.h / 2);
+    // under the item row (over the trade list, never read): where the bars go when there is no room above the title,
+    // as the screen reader would see them over the title and lose it
+    const L = R.exchangeLayout(t); const under = dip(L.cx, L.cy + 0.68 * L.W);
     const table = await prices();
     const rates = R.exchangeRates(table, divineEx);
     if (!rates.length) return null;
@@ -415,7 +423,7 @@ function createRewards2({ services, log = () => {} }) {
     const league = tableLeague;
     const saved = league ? services.poe2.ninja2.savedExchange(league, 'Currency') : null;
     freshCurrency(league, saved?.savedAt || 0);
-    return { cx: top.x, top: top.y, right: right.x, mid: right.y, size: t.h / k, rates, savedAt: saved?.savedAt || null, league: R.leagueTag(league), deal };
+    return { cx: top.x, top: top.y, under: under.y, right: right.x, mid: right.y, size: t.h / k, rates, savedAt: saved?.savedAt || null, league: R.leagueTag(league), deal };
   }
   // the exchange is open: currency moves fast, so its rates are asked of poe.ninja again when older than 15 minutes
   // (one request, only while the exchange is used); the bar shows the new rates as soon as they are in

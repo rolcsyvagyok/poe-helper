@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.229 - 2026-12-15
+
+* [Settings] PoE2 Currency Exchange: the price line shows again, with the item's picture instead of its name, and the bars are bigger and easier to read.
+- When the exchange window is near the top of the screen, the bars go under the item row instead of over the window's title (they hid it from the screen reader, so names were read cut off, like "ment").
+
 ## 1.0.228 - 2026-12-15
 
 * [Settings] PoE2 Currency Exchange bar: no longer pops up when talking to the NPC or when chat mentions the Currency Exchange, and stays up while you pick a currency.
