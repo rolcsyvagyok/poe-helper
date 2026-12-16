@@ -55,7 +55,7 @@ test('poe2: boots with a desecrated mod, totals and a stat listed twice', () => 
   const spirit = r.mods.find((m) => /Spirit/.test(m.text));
   assert.equal(spirit.group, 'crafted');
   const des = r.mods.find((m) => m.desecrated);
-  assert.equal(des.ids[0], 'desecrated.stat_fes');
+  assert.equal(des.ids[0], 'explicit.stat_fes'); // searched as any such mod, not desecrated only
   assert.ok(des.hidden); // counted in the energy shield
   assert.deepEqual(r.props.defence.map((d) => [d.key, d.value]), [['es', 203]]);
   // "+# to Spirit" is listed twice: the search takes either

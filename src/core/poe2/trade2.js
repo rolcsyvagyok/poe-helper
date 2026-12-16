@@ -327,8 +327,13 @@ function searchAt(stats, item, tolerance) {
     const hit = matchLine(idx, 'explicit', r.text, item.category);
     if (hit) rows.splice(i + 1, 0, { ...r, id: hit.ids[0], ids: hit.ids, statText: hit.statText, type: 'explicit', group: 'explicit', fracAny: true });
   }
-  // desecrated mods are prefixes and suffixes like the rest: listed with them, marked, searched as desecrated
-  for (const r of rows) if (r.group === 'desecrated') { r.group = 'explicit'; r.desecrated = true; r.text = `${r.text} (desecrated)`; }
+  // desecrated mods are prefixes and suffixes like the rest: listed with them, marked, and searched as any such mod
+  // ("+80 to maximum Life" finds every life roll, not only desecrated ones)
+  for (const r of rows) if (r.group === 'desecrated') {
+    const hit = r.unmatched ? null : matchLine(idx, 'explicit', r.text, item.category);
+    if (hit) Object.assign(r, { id: hit.ids[0], ids: hit.ids, statText: hit.statText });
+    r.group = 'explicit'; r.desecrated = true; r.text = `${r.text} (desecrated)`;
+  }
   // a tablet's uses left
   for (const r of rows) if (r.unmatched && /^(\d+) uses? remaining$/i.test(r.text)) {
     const v = Number(/^(\d+)/.exec(r.text)[1]);
