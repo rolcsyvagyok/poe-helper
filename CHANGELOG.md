@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.234 - 2026-12-16
+
+* Price check: From Nothing and Impossible Escape now search with their keystone or notable.
+* Price check, PoE2: every mod on a Breach tablet can be searched, including "additional Rare Monsters".
+
 ## 1.0.233 - 2026-12-16
 
 * [Loot filter] PoE2: a new Base prices page (beta) under Endgame Rares & Crafting, next to Base ranks. It ranks endgame bases A to D by what they sell for as normal items, for item level 82+ and 80–81 apart.

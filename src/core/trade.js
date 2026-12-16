@@ -42,7 +42,8 @@ function indexStats(statsJson) {
   for (const group of statsJson?.result || []) {
     for (const e of group.entries || []) {
       const type = e.type || group.id;
-      const key = normTemplate(e.text);
+      // trade's "Passive Skills in Radius of X can be Allocated\n…\nPassage" is "Passives in Radius of X …" on the item (Impossible Escape, From Nothing)
+      const key = normTemplate(e.text.replace(/^Passive Skills (in Radius of .+ can be Allocated\s+without being connected to your tree)\s+Passage$/, 'Passives $1'));
       idx[type] = idx[type] || {};
       const entry = { id: e.id, text: e.text, local: /\((Local|Shields)\)$/i.test(e.text) };
       (idx[type][key] = idx[type][key] || []).push(entry);
@@ -181,12 +182,12 @@ const KEY_UNIQUE_ROLLS = [
 ];
 
 // uniques whose versions differ in a fixed line: every fixed line is ticked (the ones all versions share cost nothing)
-const VARIANT_UNIQUES = /^(Sublime Vision|Thread of Hope|Impossible Escape|Forbidden Flame|Forbidden Flesh|Megalomaniac|Split Personality|Voices|Precursor's Emblem|Grand Spectrum|Combat Focus|Impresence|Aul's Uprising|Skin of the Lords|Yriel's Fostering)$/i;
+const VARIANT_UNIQUES = /^(Sublime Vision|Thread of Hope|Impossible Escape|From Nothing|Forbidden Flame|Forbidden Flesh|Megalomaniac|Split Personality|Voices|Precursor's Emblem|Grand Spectrum|Combat Focus|Impresence|Aul's Uprising|Skin of the Lords|Yriel's Fostering)$/i;
 // version lines, whatever the unique
 const VARIANT_LINES = [
   /^Aura Skills other than .+ are Disabled$/i, // Sublime Vision
   /^Only affects Passives in .+ Ring$/i, // Thread of Hope
-  /^Passives in Radius of .+ can be Allocated/i, // Impossible Escape
+  /^Passives in Radius of .+ can be Allocated/i, // Impossible Escape, From Nothing
   /^Allocates .+ if you have the matching modifier on Forbidden (Flame|Flesh)$/i,
   /^.+ has no Reservation( if Cast as an Aura)?$/i, // Aul's Uprising, Impresence
 ];
