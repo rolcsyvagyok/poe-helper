@@ -334,6 +334,10 @@ function searchAt(stats, item, tolerance) {
       if (best && r.min != null) r.min = r.display;
     }
   }
+  // a tablet: its uses left always count; a unique tablet's own mods are what it is (they rarely show a range)
+  if (item.category === 'map.tablet') for (const r of rows) {
+    if (r.id === 'pseudo.pseudo_number_of_uses_remaining' || (unique && !r.unmatched && r.group === 'explicit')) r.enabled = true;
+  }
   // totals: resistances and life, as Exiled Exchange 2 does; the lines that make them are then left unticked
   const pseudo = [];
   if (!unique) {

@@ -334,3 +334,12 @@ test('poe2: the crafting-base search ticks open prefixes and suffixes', () => {
   const base = T2.prepareSearch2({ result: [] }, it).presets.base;
   assert.deepEqual(base.mods.filter((m) => m.enabled).map((m) => m.id), ['pseudo.pseudo_number_of_empty_prefix_mods', 'pseudo.pseudo_number_of_empty_suffix_mods']);
 });
+
+test('poe2: a tablet ticks its uses left; a unique tablet ticks its own mods', () => {
+  const S = { result: [{ id: 'explicit', entries: [E('explicit.stat_boss', 'Map Bosses have # additional Modifier')] }] };
+  const r = T2.prepareSearch2(S, T2.parseItem2(fx('tablet-unique')));
+  const on = Object.fromEntries(r.mods.map((m) => [m.text, m.enabled]));
+  assert.equal(on['5 uses remaining'], true);
+  assert.equal(on['Map Bosses have 1 additional Modifier'], true);
+  assert.equal(on['Empowers the Map Boss of a Map'], false);
+});
