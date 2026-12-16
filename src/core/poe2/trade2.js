@@ -79,7 +79,12 @@ function parseItem2(text, { bases = null } = {}) {
     item.mods.explicit = stay; item.modMeta.explicit = stayMeta;
   }
   // "Exceptional Hexed Blade": the trade site only knows the base name
-  if (item.rarity === 'Normal' && /^Exceptional /.test(item.typeLine || '')) item.typeLine = item.baseType = item.typeLine.slice('Exceptional '.length);
+  // (an unidentified unique's name line is its base too: "Exceptional Fine Belt" is a Fine Belt's uniques)
+  const unidUnique = item.rarity === 'Unique' && /^Unidentified$/m.test(text);
+  if ((item.rarity === 'Normal' || unidUnique) && /^Exceptional /.test(item.typeLine || '')) {
+    item.typeLine = item.baseType = item.typeLine.slice('Exceptional '.length);
+    if (unidUnique) item.name = item.typeLine;
+  }
   // a magic item's base: the longest base name in its name ("Chalybeous Ashen Staff of the Augur" -> Ashen Staff)
   // the trade site's list, and our own bases2.json for new bases the list doesn't have yet
   if (item.rarity === 'Magic') {
@@ -97,7 +102,7 @@ function parseItem2(text, { bases = null } = {}) {
   item.spirit = num(props.Spirit);
   item.waystoneTier = num(props['Waystone Tier']) ?? num(/\(Tier (\d+)\)/.exec(item.typeLine || '')?.[1]);
   item.areaLevel = num(props['Area Level']);
-  item.gemLevel = /Gem/.test(item.rarity || '') ? num(props.Level) : null;
+  item.gemLevel = /Gem/.test(item.rarity || '') ? (num(props.Level) ?? item.gemLevel) : null; // the parser reads "Level:" itself
   item.uncutLevel = num(/^Uncut .* \(Level (\d+)\)$/.exec(item.typeLine || '')?.[1]);
   item.flags = item.flags || {};
   if (/^Sanctified$/m.test(text)) item.flags.sanctified = true;
@@ -173,10 +178,13 @@ function templateOf(line) {
   const t = String(line).replace(/[+]?(-?\d+(?:\.\d+)?)/g, (m, n) => { values.push(Number(n)); return '#'; });
   return { t: norm(t), values };
 }
-const SWAPS = [['reduced', 'increased'], ['less', 'more'], ['increased', 'reduced'], ['more', 'less']];
+const SWAPS = [['reduced', 'increased'], ['less', 'more'], ['increased', 'reduced'], ['more', 'less'], ['slower', 'faster']];
 
 // "Has 2 Charm Slots" and "Has # Charm Slot": both kept without a plural s
 const one = (t) => t.replace(/\b(\w{3,}?)(?:ies)\b/g, '$1y').replace(/\b(\w{3,}?[^s])s\b/g, '$1');
+// the last try: numbers, "a" and "an" left out ("Expeditions contain 2 buried Strongboxes" is trade's "… contain 1 buried Strongbox",
+// "The first 2 unearthed Runic Monsters will be Rare Monsters" its "The first unearthed Runic Monster will be a Rare Monster")
+const loose = (t) => '~' + one(t.replace(/[+-]?\d+(?:\.\d+)?/g, '#')).replace(/\b(\w+x)e\b/g, '$1').split(' ').filter((w) => !['#', 'a', 'an'].includes(w)).join(' ');
 
 // a stat only for one kind of item: "Recover #% of maximum Mana on Kill (Jewel)" next to the plain one
 const SCOPE = /\s*\((jewel|charm|flask|tablets|weapons|armour)\)\s*$/i;
@@ -194,11 +202,13 @@ function indexStats(stats) {
     for (const e of g.entries || []) {
       const group = String(e.id).split('.')[0];
       // a tablet's implicit: the item has "N uses remaining" on a line of its own (searched as a total)
-      const plain = norm(String(e.text).replace(/\s*\n# uses? remaining$/i, '').replace(/\s*\((local|global)\)\s*$/i, '').replace(SCOPE, '').replace(/[+]#/g, '#'));
+      const plain = norm(String(e.text).replace(/\s*\n# uses? remaining$/i, '').replace(/\s*\((local|global)\)\s*$/i, '').replace(/ in Map \(Gold Piles\)$/i, ' in Map').replace(SCOPE, '').replace(/[+]#/g, '#'));
       (idx[group] ||= new Map());
       // "spawn an additional Rare Monster" on trade, "spawn 2 additional Rare Monsters" on the item
       const more = plain.replace(/\ban additional\b/, '# additional');
-      for (const key of new Set([plain, one(plain), one(more)])) {
+      // a stat of two fixed lines is two lines on the item ("Can only be applied to Precursor Tower Maps" / "Completing the Tower…")
+      const lines = /\n/.test(e.text) && !/#/.test(e.text) ? String(e.text).split('\n').map(norm) : [];
+      for (const key of new Set([plain, one(plain), one(more), loose(plain), ...lines])) {
         const list = idx[group].get(key) || [];
         if (!list.includes(e)) list.push(e);
         idx[group].set(key, list);
@@ -218,12 +228,23 @@ function matchLine(idx, group, line, category = '') {
   if (!hit) for (const [a, b] of SWAPS) { const tt = t.replace(new RegExp(`\\b${a}\\b`), b); if (tt !== t && get(tt)) { hit = get(tt); neg = true; break; } }
   // a line with no number ("Cannot be Stunned") or a fixed number in the stat ("1 Added Passive Skill…")
   if (!hit) hit = get(norm(line));
+  let at = null; // a loose match: the item's numbers where the stat has "#"
+  if (!hit && map.get(loose(t))) {
+    const nums = (s) => String(s).match(/#|[+-]?\d+(?:\.\d+)?/g) || [];
+    const own = nums(line).map(Number);
+    // "per 10 Dexterity" is not "per 20 Dexterity": the stats whose fixed numbers are the item's, if any
+    const fixed = (e) => nums(e.text).filter((x) => x !== '#').map(Number);
+    const same = map.get(loose(t)).filter((e) => fixed(e).every((x) => own.includes(x)));
+    hit = same.length ? same : map.get(loose(t));
+    const st = nums(hit[0].text);
+    if (st.length === own.length && st.includes('#')) at = own[st.indexOf('#')];
+  }
   if (!hit) return null;
   // the stat for this kind of item if the site has one, else the plain one
   const fit = hit.filter((e) => scopeFits(e.text, category) === true);
   const any = hit.filter((e) => scopeFits(e.text, category) === null);
   hit = fit.length ? fit : any.length ? any : hit;
-  const value = values.length ? (values.length >= 2 && /adds # to #/.test(t) ? (values[0] + values[1]) / 2 : values[0]) : null;
+  const value = at != null ? at : values.length ? (values.length >= 2 && /adds # to #/.test(t) ? (values[0] + values[1]) / 2 : values[0]) : null;
   return { ids: [...new Set(hit.map((e) => e.id))], statText: hit[0].text, value: value == null ? null : (neg ? -value : value), negate: neg };
 }
 
@@ -296,6 +317,9 @@ function searchAt(stats, item, tolerance) {
       rows.push({ id: hit.ids[0], ids: hit.ids, text: line, statText: hit.statText, value: hit.value, display: hit.value, negate: hit.negate, min: minOf(hit.value), max: maxOf(hit.value), type: group, group, enabled: false, meta });
     });
   }
+  // the second line of a two-line stat is the same search
+  // (its first line can be shared by a few stats: the second line says which)
+  for (let i = rows.length - 1; i > 0; i--) if (rows[i].id && (rows[i - 1].ids || []).includes(rows[i].id) && /\n/.test(rows[i].statText || '')) { rows[i - 1] = { ...rows[i], text: `${rows[i - 1].text} / ${rows[i].text}` }; rows.splice(i, 1); }
   // a fractured mod can also be searched fractured or not, as a plain mod (the trade site's explicit stat counts both)
   for (let i = rows.length - 1; i >= 0; i--) {
     const r = rows[i];
@@ -422,6 +446,8 @@ function searchAt(stats, item, tolerance) {
   // 82 and over is the same for every mod (the highest any mod needs), so it isn't searched higher
   if (item.itemLevel != null && item.rarity !== 'Gem') props.ilvl = { on: !unique && ['Normal', 'Magic'].includes(item.rarity) && gear, min: gear ? Math.min(item.itemLevel, 82) : item.itemLevel, max: null, show: true };
   if (item.quality != null && item.quality > 0) props.quality = { on: /Gem/.test(item.rarity || ''), min: item.quality, max: null, show: true };
+  // a gem with no quality yet: the row is there to search for one with quality
+  else if (/Gem/.test(item.rarity || '')) props.quality = { on: false, min: 0, max: null, show: true };
   if (item.runeSockets) props.runeSockets = { on: false, min: item.runeSockets, max: null, show: true };
   if (item.gemLevel != null) props.gemLevel = { on: true, min: item.gemLevel, max: null, show: true };
   if (item.gemSockets) props.gemSockets = { on: false, min: item.gemSockets, max: null, show: true };

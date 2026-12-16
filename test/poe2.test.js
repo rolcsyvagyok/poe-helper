@@ -382,3 +382,57 @@ test('a Breach tablet: "spawn 2 additional Rare Monsters" and the implicit match
   const rare = mods.find((m) => m.id === 'explicit.stat_3762913035');
   assert.equal(rare?.value, 2);
 });
+
+test('Ventor\'s Gamble: a roll range with a plus sign "+26(-40-+40)%" is read', () => {
+  const it = T2.parseItem2(['Item Class: Rings', 'Rarity: Unique', "Ventor's Gamble", 'Gold Ring', '--------', 'Item Level: 81', '--------',
+    '{ Unique Modifier — Elemental, Fire, Resistance }', '+26(-40-+40)% to Fire Resistance',
+    '{ Unique Modifier — Elemental, Cold, Resistance }', '-28(-40-+40)% to Cold Resistance'].join('\n'));
+  assert.deepEqual(it.mods.explicit, ['+26% to Fire Resistance', '-28% to Cold Resistance']);
+  const S = { result: [{ id: 'explicit', entries: [{ id: 'explicit.stat_3372524247', text: '+#% to Fire Resistance' }, { id: 'explicit.stat_4220027924', text: '+#% to Cold Resistance' }] }] };
+  const { mods } = T2.prepareSearch2(S, it);
+  assert.ok(mods.find((m) => m.id === 'explicit.stat_3372524247'));
+  assert.ok(mods.find((m) => m.id === 'explicit.stat_4220027924'));
+});
+
+test('tablet mods worded differently on trade: counts, "slower", "(Gold Piles)", fixed numbers, two-line stats', () => {
+  const S = { result: [{ id: 'explicit', entries: [
+    { id: 'explicit.stat_181823691', text: 'Expeditions contain 1 buried Strongbox in Map' },
+    { id: 'explicit.stat_3963944561', text: 'The first unearthed Runic Monster will be a Rare Monster in Map' },
+    { id: 'explicit.stat_3350944114', text: 'Delirium Fog in Map dissipates #% faster' },
+    { id: 'explicit.stat_1276056105', text: '#% increased Gold found in Map (Gold Piles)' },
+    { id: 'explicit.stat_1133965702', text: '#% increased Gold found in this Area' },
+    { id: 'explicit.stat_664606484', text: 'Abyssal Monsters have #% increased Effectiveness for each closed Pit, up to 100%' },
+    { id: 'explicit.stat_3764198549', text: 'Every 3 seconds, Consume a nearby Corpse to Recover #% of maximum Life' },
+    { id: 'explicit.stat_889691035', text: '#% increased Attack Speed per 10 Dexterity' },
+    { id: 'explicit.stat_720908147', text: '#% increased Attack Speed per 20 Dexterity' },
+    { id: 'explicit.stat_3418590244', text: 'Can only be applied to Precursor Tower Maps\nCompleting the Tower makes all nearby Maps accessible' },
+  ] }] };
+  const idx = T2.indexStats(S);
+  const m = (line) => T2.matchLine(idx, 'explicit', line, 'map.tablet');
+  assert.deepEqual([m('Expeditions contain 2 buried Strongboxes in Map').ids, m('Expeditions contain 2 buried Strongboxes in Map').value], [['explicit.stat_181823691'], 2]);
+  assert.deepEqual(m('The first 2 unearthed Runic Monsters will be Rare Monsters in Map').ids, ['explicit.stat_3963944561']);
+  assert.deepEqual([m('Delirium Fog in Map dissipates 20% slower').value, m('Delirium Fog in Map dissipates 20% slower').negate], [-20, true]);
+  assert.deepEqual(m('35% increased Gold found in Map').ids, ['explicit.stat_1276056105']);
+  assert.deepEqual(m('35% increased Gold found in this Area').ids, ['explicit.stat_1133965702']);
+  assert.equal(m('Abyssal Monsters have 12% increased Effectiveness for each closed Pit, up to 100%').value, 12);
+  assert.equal(m('Every 3 seconds, Consume a nearby Corpse to Recover 20% of maximum Life').value, 20);
+  assert.deepEqual(m('1% increased Attack Speed per 20 Dexterity').ids, ['explicit.stat_720908147']);
+  const it = { rarity: 'Rare', category: 'map.tablet', mods: { explicit: ['Can only be applied to Precursor Tower Maps', 'Completing the Tower makes all nearby Maps accessible'] } };
+  const rows = T2.prepareSearch2(S, it).mods.filter((r) => r.id === 'explicit.stat_3418590244');
+  assert.equal(rows.length, 1);
+});
+
+test('a skill gem with "Spell, Repeatable" tags: its level is searched, and a quality row is there at 0%', () => {
+  const it = T2.parseItem2(['Item Class: Skill Gems', 'Rarity: Gem', 'Powered by Verisium', '--------', 'Spell, Repeatable', 'Level: 17', 'Cost: 124 Ward',
+    'Cast Time: 0.70s', '--------', 'Requires: Level 72', '--------', 'Sockets: G G ', '--------', 'Generates 3 Verisium Infusions'].join('\n'));
+  assert.equal(it.gemLevel, 17);
+  const { props } = T2.prepareSearch2({ result: [] }, it);
+  assert.deepEqual([props.gemLevel.on, props.gemLevel.min], [true, 17]);
+  assert.deepEqual([props.quality.on, props.quality.min], [false, 0]);
+});
+
+test('an unidentified unique on an "Exceptional" base is searched by its plain base (Darkness Enthroned on a Fine Belt)', () => {
+  const it = T2.parseItem2(['Item Class: Belts', 'Rarity: Unique', 'Exceptional Fine Belt', '--------', 'Sockets: S S ', '--------', 'Item Level: 83', '--------',
+    '{ Implicit Modifier }', 'Has 2(1-2) Charm Slots', '--------', 'Unidentified'].join('\n'));
+  assert.deepEqual([it.name, it.baseType], ['Fine Belt', 'Fine Belt']);
+});

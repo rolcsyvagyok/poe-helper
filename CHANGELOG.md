@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.235 - 2026-12-16
+
+* Price check, PoE2: every tablet mod can now be searched.
+* Price check, PoE2: Ventor's Gamble resistances, gem level and quality, and unidentified uniques on Exceptional bases (like Darkness Enthroned) can now be searched.
+- Many other PoE2 mods worded a little differently on the trade site are found too, such as "+25 to Spirit while you have at least 200 Strength".
+- A gem with no quality has a quality row: type a minimum to search for one with quality.
+
 ## 1.0.234 - 2026-12-16
 
 * Price check: From Nothing and Impossible Escape now search with their keystone or notable.
