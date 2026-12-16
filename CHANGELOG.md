@@ -5,6 +5,14 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.231 - 2026-12-16
+
+* PoE2 price check: a normal item is compared with normal items only (untick "Normal items only" for magic and rares too).
+* PoE2 price check: tablets tick their uses remaining, and a unique tablet ticks its own mods.
+* [Loot filter] PoE2 Uniques page: multi-base, boss-drop and early-league uniques are on the Uniques page, as on FilterBlade.
+- PoE2 price check: Breach "Fractured Crafted" mods count as fractured, and mods that grant a skill are searched.
+- Price check: a "Grants Skill" mod on an item copied with Ctrl+Alt+C is read as a mod.
+
 ## 1.0.230 - 2026-12-16
 
 * PoE2 price check: uniques with many rolls tick their 3 best, and a stat no rare can roll is always ticked.
