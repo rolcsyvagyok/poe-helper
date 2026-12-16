@@ -351,3 +351,12 @@ test('a mod section with "Grants Skill: …" under Ctrl+Alt+C headers is read as
   assert.equal(it.mods.explicit.length, 3);
   assert.equal(it.mods.desecrated.length, 1);
 });
+
+test('a breach amulet: the "Fractured Crafted" mod is fractured, the granted skill is a ticked skill stat', () => {
+  const it = T2.parseItem2(fx('amulet-breach-skill'));
+  assert.deepEqual(it.mods.fractured, ['+20% to Maximum Quality']);
+  assert.deepEqual(it.mods.crafted, []);
+  assert.deepEqual(it.mods.skill, ['Grants Skill: Level 14 Wolf Pack']);
+  const idx = T2.indexStats({ result: [{ entries: [{ id: 'skill.wolf_pack', text: 'Grants Skill: Level # Wolf Pack' }] }] });
+  assert.deepEqual(T2.matchLine(idx, 'skill', it.mods.skill[0]).ids, ['skill.wolf_pack']);
+});

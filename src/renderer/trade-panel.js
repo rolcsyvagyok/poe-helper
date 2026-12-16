@@ -15,6 +15,7 @@ const GROUPS = [
   // Path of Exile 2: runes and soul cores in the item's sockets, desecrated mods
   ['rune', 'Runes'],
   ['desecrated', 'Desecrated'],
+  ['skill', 'Granted skill'],
   ['scourge', 'Scourge'],
   ['crucible', 'Crucible'],
   // league mods the trade site lists on their own (they start ticked)

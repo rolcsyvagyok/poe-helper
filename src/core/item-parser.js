@@ -329,8 +329,9 @@ function parseItem(rawText) {
           || (nm && SPECIAL_NAMES.has(nm[1]));
         header = { n: headerN, tier: tierM ? Number(tierM[1]) : null, gen: /\bPrefix\b/.test(line) ? 'prefix' : /\bSuffix\b/.test(line) ? 'suffix' : null, unique: /\bUnique Modifier\b/.test(line), special, ...(/\bRare-only\b/i.test(line) ? { rareOnly: true } : {}), ...(/^\{\s*Corruption Implicit\b/i.test(line) ? { corruption: true } : {}), ...(/^\{\s*Foulborn\b/i.test(line) ? { foulborn: true } : {}), ...(/^\{\s*Vestigial\b/i.test(line) ? { vestigial: true } : {}) };
         headerKind = /\bMercenary\b/i.test(line) ? 'mercenary' : /\bImbued\b/i.test(line) ? 'imbued' : /\bImplicit Modifier\b/i.test(line) ? 'implicit' : /\bEnchant(?:ment)? Modifier\b/i.test(line) ? 'enchant'
-          : /\bMaster Crafted\b|\bCrafted\b/i.test(line) ? 'crafted' : /\bScourge\b/i.test(line) ? 'scourge'
-          : /^\{\s*Fractured\b/i.test(line) ? 'fractured' : null; // "{ Fractured Suffix Modifier … }": the lines have no "(fractured)"
+          // "{ Fractured Crafted Prefix Modifier "Breachlord's" }" is fractured: the trade site lists it there
+          : /^\{\s*Fractured\b/i.test(line) ? 'fractured' // "{ Fractured Suffix Modifier … }": the lines have no "(fractured)"
+          : /\bMaster Crafted\b|\bCrafted\b/i.test(line) ? 'crafted' : /\bScourge\b/i.test(line) ? 'scourge' : null;
         continue;
       }
       // Ctrl+Alt+C writes roll ranges into the line: "+45(40-49) to maximum Life" -> "+45 to maximum Life"

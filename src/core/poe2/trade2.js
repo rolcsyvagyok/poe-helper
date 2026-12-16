@@ -26,7 +26,7 @@ const WEAPON = /^weapon\./;
 const ARMOUR = /^armour\.(chest|boots|gloves|helmet|shield|buckler|focus)$/;
 
 // lines that describe the item, not mods
-const NOT_A_MOD = /^(Creates (a|an) |Upgrades (a|an) |Place (this item|into)|Right click|Can only be (equipped|used)|Currently has \d|Lasts \d|Consumes \d|You cannot use this item|Used automatically|Travel to|Can be used|Shift click|Socket-bound|Bind |Unidentified|Corrupted|Mirrored|Sanctified|Twice Corrupted|Note:|Requires |Grants Skill: )/i;
+const NOT_A_MOD = /^(Creates (a|an) |Upgrades (a|an) |Place (this item|into)|Right click|Can only be (equipped|used)|Currently has \d|Lasts \d|Consumes \d|You cannot use this item|Used automatically|Travel to|Can be used|Shift click|Socket-bound|Bind |Unidentified|Corrupted|Mirrored|Sanctified|Twice Corrupted|Note:|Requires )/i;
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[’']/g, '\'').replace(/\s+/g, ' ').trim();
 
@@ -38,13 +38,15 @@ function parseItem2(text, { bases = null } = {}) {
   if (!item) return null;
   item.game = 'poe2';
   // mods the game marks: runes and soul cores in sockets, desecrated mods
-  const kinds = { rune: [], desecrated: [] };
+  // the skill the item grants ("Grants Skill: Level 14 Wolf Pack", its own section): searched as a skill stat
+  const kinds = { rune: [], desecrated: [], skill: item.properties?.['Grants Skill'] ? [`Grants Skill: ${item.properties['Grants Skill']}`] : [] };
   for (const g of Object.keys(item.mods || {})) {
     const keep = [];
     const keepMeta = [];
     (item.mods[g] || []).forEach((line, i) => {
       const t = String(line).trim();
       if (/\s\(rune\)$/i.test(t)) { kinds.rune.push(t.replace(/\s\(rune\)$/i, '')); return; }
+      if (/^Grants Skill: Level \d/i.test(t)) { kinds.skill.push(t); return; }
       if (/\s\(desecrated\)$/i.test(t)) { kinds.desecrated.push(t.replace(/\s\(desecrated\)$/i, '')); return; }
       if (g === 'explicit' && (NOT_A_MOD.test(t) || /[.!?"”]$/.test(t) || /^".*/.test(t) || /\(augmented\)/.test(t))) return;
       keep.push(line);
@@ -55,6 +57,7 @@ function parseItem2(text, { bases = null } = {}) {
   }
   item.mods.rune = kinds.rune;
   item.mods.desecrated = [...kinds.desecrated];
+  item.mods.skill = kinds.skill;
   // an advanced copy's "{ Desecrated Prefix Modifier … }": the lines under it are desecrated mods too
   const desecratedN = new Set();
   {
@@ -280,7 +283,7 @@ function searchAt(stats, item, tolerance) {
   const minOf = (v) => (v == null || v < 0 ? null : cut(v));
   const maxOf = (v) => (v == null || v >= 0 ? null : cut(v));
   const rows = [];
-  const GROUPS = [['enchant', 'enchant'], ['implicit', 'implicit'], ['rune', 'rune'], ['fractured', 'fractured'], ['explicit', 'explicit'], ['desecrated', 'desecrated'], ['crafted', 'crafted']];
+  const GROUPS = [['enchant', 'enchant'], ['implicit', 'implicit'], ['rune', 'rune'], ['fractured', 'fractured'], ['explicit', 'explicit'], ['desecrated', 'desecrated'], ['crafted', 'crafted'], ['skill', 'skill']];
   for (const [kind, group] of GROUPS) {
     (item.mods?.[kind] || []).forEach((line, i) => {
       const meta = item.modMeta?.[kind]?.[i] || null;
@@ -314,6 +317,8 @@ function searchAt(stats, item, tolerance) {
     if (r.fracAny) continue;
     if (['explicit', 'fractured', 'desecrated'].includes(r.group) && !/attribute requirements|light radius|^# to accuracy rating$/i.test(r.statText || '')) r.enabled = true;
     if (r.group === 'implicit' && !gear) r.enabled = true;
+    // a granted skill (a minion amulet's Wolf Pack) makes the item, unless a mod already names it ("Grants Skill: Purity of Ice")
+    if (r.group === 'skill' && !rows.some((o) => o.group !== 'skill' && /^Grants Skill: /.test(o.text))) r.enabled = true;
     // enchantments on gear (corruption enchants, anoints) start ticked, as on PoE1
     if (r.group === 'enchant' && gear && !/^flask/.test(item.category || '')) r.enabled = true;
   }

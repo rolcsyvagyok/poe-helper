@@ -1,0 +1,30 @@
+Item Class: Amulets
+Rarity: Rare
+Viper Collar
+Portent Amulet
+--------
+Requires: Level 48
+--------
+Item Level: 65
+--------
+{ Implicit Modifier }
+-1 Suffix Modifier allowed
+--------
+Grants Skill: Level 14 Wolf Pack
+--------
+{ Fractured Crafted Prefix Modifier "Breachlord's" (Tier: 1) }
++20% to Maximum Quality — Unscalable Value
+{ Prefix Modifier "Hunter's" (Tier: 2) — Attack }
++308(237-346) to Accuracy Rating
+{ Prefix Modifier "Occultist's" (Tier: 2) — Damage, Caster }
+38(33-38)% increased Spell Damage
+{ Desecrated Suffix Modifier "of the Lion" (Tier: 5) — Attribute }
++20(17-20) to Strength
+{ Suffix Modifier "of Calamity" (Tier: 3) — Critical }
+28(25-29)% increased Critical Hit Chance
+--------
+We reach for the promises lost...
+--------
+Fractured Item
+--------
+Note: ~b/o 4 divine
