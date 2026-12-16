@@ -277,6 +277,14 @@ test('poe2: a magic item searches magic ones, or rares too when unticked', () =>
   assert.equal(rarity(r.props), 'magic');
   assert.equal(rarity({ ...r.props, magicOnly: { show: true, on: false } }), 'nonunique');
 });
+test('poe2: a normal item searches normal ones, or any rarity when unticked', () => {
+  const it = T2.parseItem2(fx('sword-magic').replace('Rarity: Magic\nFlaring Balanced Longsword of the Desperate', 'Rarity: Normal\nBalanced Longsword'));
+  const r = T2.prepareSearch2({ result: [] }, it);
+  assert.deepEqual(r.props.normalOnly, { show: true, on: true });
+  const rarity = (props) => T2.buildQuery2(it, r.mods, props).query.filters.type_filters.filters.rarity.option;
+  assert.equal(rarity(r.props), 'normal');
+  assert.equal(rarity({ ...r.props, normalOnly: { show: true, on: false } }), 'nonunique');
+});
 
 test('poe2: a rare with an open prefix can be searched by it, desecrated mods taking their slot', () => {
   const text = ['Item Class: Boots', 'Rarity: Rare', 'Plague Span', 'Elaborate Sandals', '--------', 'Item Level: 62', '--------',

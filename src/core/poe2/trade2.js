@@ -432,6 +432,7 @@ function searchAt(stats, item, tolerance) {
   if (!unique && gear && ['Magic', 'Rare'].includes(item.rarity)) props.fracturedState = item.flags?.fractured ? 'yes' : 'no';
   // a magic item is compared with magic ones (untick for rares of the base too), as on PoE1
   if (item.rarity === 'Magic' && item.category) props.magicOnly = { show: true, on: true };
+  if (item.rarity === 'Normal' && item.category && gear) props.normalOnly = { show: true, on: true };
   // weapons: their own DPS; their local damage and attack speed mods are counted in it
   const dps = weapon ? weaponDps2(item) : null;
   if (dps && !unique) {
@@ -511,7 +512,8 @@ function buildQuery2(item, mods, props = {}, { status = 'securable' } = {}) {
   if (item.category) set('type_filters', 'category', { option: item.category });
   if (item.rarity === 'Unique') set('type_filters', 'rarity', { option: 'unique' });
   else if (item.rarity === 'Magic' && item.category) set('type_filters', 'rarity', { option: props.magicOnly?.on === false ? 'nonunique' : 'magic' });
-  else if (['Rare', 'Normal'].includes(item.rarity) && item.category) set('type_filters', 'rarity', { option: 'nonunique' });
+  else if (item.rarity === 'Normal' && item.category) set('type_filters', 'rarity', { option: props.normalOnly?.on === false || !props.normalOnly ? 'nonunique' : 'normal' });
+  else if (item.rarity === 'Rare' && item.category) set('type_filters', 'rarity', { option: 'nonunique' });
   const range = (p) => ({ ...(p.min != null ? { min: p.min } : {}), ...(p.max != null ? { max: p.max } : {}) });
   if (props.ilvl?.on) set('type_filters', 'ilvl', range(props.ilvl));
   if (props.quality?.on) set('type_filters', 'quality', range(props.quality));

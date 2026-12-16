@@ -308,6 +308,10 @@ function renderPanel(box, prep, { text, divine, onFit }) {
   }
   rangeRow('areaLevel', 'Area level');
   // "rare" in the header: only rares (else rares and magic items of the base)
+  if (props.normalOnly?.show) {
+    const cb = h('input', { type: 'checkbox', checked: !!props.normalOnly.on, onchange: (e) => { props.normalOnly.on = e.target.checked; e.target.closest('.tp-mod').classList.toggle('on', props.normalOnly.on); } });
+    propRows.push(h('div', { class: 'tp-mod' + (props.normalOnly.on ? ' on' : ''), 'data-k': 'normalOnly' }, h('label', { class: 'tp-mod-main' }, cb, h('span', { class: 'tp-text' }, 'Normal items only', h('span', { class: 'faint' }, ' (untick for magic and rares too)')))));
+  }
   if (props.magicOnly?.show) {
     const cb = h('input', { type: 'checkbox', checked: !!props.magicOnly.on, onchange: (e) => { props.magicOnly.on = e.target.checked; e.target.closest('.tp-mod').classList.toggle('on', props.magicOnly.on); } });
     propRows.push(h('div', { class: 'tp-mod' + (props.magicOnly.on ? ' on' : ''), 'data-k': 'magicOnly' }, h('label', { class: 'tp-mod-main' }, cb, h('span', { class: 'tp-text' }, 'Magic items only', h('span', { class: 'faint' }, ' (untick for rares too)')))));
