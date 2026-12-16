@@ -404,6 +404,16 @@ test('a skill-choice mod shortened to "(...)" is read and searched', () => {
   assert.ok(skill && skill.enabled && !skill.hidden);
 });
 
+test('From Nothing: "Iron Reflexes()" is read and matches the trade site\'s "Passive Skills in Radius of … Passage"', () => {
+  const p = parseItem(['Item Class: Jewels', 'Rarity: Unique', 'From Nothing', 'Diamond', '--------', 'Item Level: 81', '--------', '{ Unique Modifier }',
+    'Passives in Radius of Iron Reflexes() can be Allocated', 'without being connected to your tree — Unscalable Value', '--------', 'Corrupted'].join('\n'));
+  assert.deepEqual(p.mods.explicit, ['Passives in Radius of Iron Reflexes can be Allocated without being connected to your tree']);
+  const S = { result: [{ id: 'explicit', entries: [{ id: 'explicit.stat_2422708892|10661', text: 'Passive Skills in Radius of Iron Reflexes can be Allocated\nwithout being connected to your tree\nPassage', type: 'explicit' }] }] };
+  const m = T.prepareSearch(S, p).mods[0];
+  assert.equal(m.id, 'explicit.stat_2422708892|10661');
+  assert.ok(m.enabled);
+});
+
 test('a Wickerman part: a buff wrapped onto two lines is one mod; its trade name comes from the item list', () => {
   const p = parseItem("Item Class: Viscera\nGreater Golemic Stone\n--------\nTorso\n--------\nItem Level: 83\n--------\n{ Implicit Modifier }\nYou cannot be Stunned if you've been Stunned or Blocked\na Stunning Hit in the past 2 seconds\n--------\nTake this to the Wickerman in a town or hideout to attach it.");
   assert.deepEqual(p.mods.implicit, ["You cannot be Stunned if you've been Stunned or Blocked a Stunning Hit in the past 2 seconds"]);

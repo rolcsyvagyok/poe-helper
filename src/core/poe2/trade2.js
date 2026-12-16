@@ -193,9 +193,12 @@ function indexStats(stats) {
   for (const g of stats?.result || []) {
     for (const e of g.entries || []) {
       const group = String(e.id).split('.')[0];
-      const plain = norm(String(e.text).replace(/\s*\((local|global)\)\s*$/i, '').replace(SCOPE, '').replace(/[+]#/g, '#'));
+      // a tablet's implicit: the item has "N uses remaining" on a line of its own (searched as a total)
+      const plain = norm(String(e.text).replace(/\s*\n# uses? remaining$/i, '').replace(/\s*\((local|global)\)\s*$/i, '').replace(SCOPE, '').replace(/[+]#/g, '#'));
       (idx[group] ||= new Map());
-      for (const key of new Set([plain, one(plain)])) {
+      // "spawn an additional Rare Monster" on trade, "spawn 2 additional Rare Monsters" on the item
+      const more = plain.replace(/\ban additional\b/, '# additional');
+      for (const key of new Set([plain, one(plain), one(more)])) {
         const list = idx[group].get(key) || [];
         if (!list.includes(e)) list.push(e);
         idx[group].set(key, list);

@@ -368,3 +368,17 @@ test('a breach amulet: the "Fractured Crafted" mod is fractured, the granted ski
   const idx = T2.indexStats({ result: [{ entries: [{ id: 'skill.wolf_pack', text: 'Grants Skill: Level # Wolf Pack' }] }] });
   assert.deepEqual(T2.matchLine(idx, 'skill', it.mods.skill[0]).ids, ['skill.wolf_pack']);
 });
+
+test('a Breach tablet: "spawn 2 additional Rare Monsters" and the implicit match the trade site\'s wording', () => {
+  const it = T2.parseItem2(['Item Class: Tablet', 'Rarity: Rare', 'Transcendental Summons', 'Breach Tablet', '--------', 'Item Level: 72', '--------',
+    '{ Implicit Modifier }', 'Adds an Otherworldy Breach to a Map', '10 uses remaining', '--------',
+    '{ Suffix Modifier "of the Invasion" (Tier: 1) }', 'Unstable Breaches in Map spawn 2(1-2) additional Rare Monsters when Stabilised'].join('\n'));
+  const S = { result: [
+    { id: 'implicit', entries: [{ id: 'implicit.stat_2219129443', text: 'Adds an Otherworldy Breach to a Map \n# use remaining' }] },
+    { id: 'explicit', entries: [{ id: 'explicit.stat_3762913035', text: 'Unstable Breaches in Map spawn an additional Rare Monster when Stabilised' }] },
+  ] };
+  const { mods } = T2.prepareSearch2(S, it);
+  assert.ok(mods.some((m) => m.id === 'implicit.stat_2219129443'));
+  const rare = mods.find((m) => m.id === 'explicit.stat_3762913035');
+  assert.equal(rare?.value, 2);
+});
