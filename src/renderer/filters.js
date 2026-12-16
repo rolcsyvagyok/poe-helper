@@ -160,8 +160,8 @@ function splitTypes(view) {
       return { ...y, ...(name ? { customName: name } : {}), ...(copy ? { rankCopy: copy.part } : {}) };
     });
   }
-  // PoE2: the two base matrices are pages of their own (no tiers)
-  if (isP2()) for (const p of ['gear', 'jewellery']) types.push({ key: `__m2:${p}`, type: `__m2:${p}`, label: 'Control Tiering', tiers: [] });
+  // PoE2: Base ranks is a page of its own (no tiers): the matrix and the show-by-rarity rows
+  if (isP2()) types.push({ key: '__m2:ranks', type: '__m2:ranks', label: 'Base ranks', tiers: [] });
   return { ...view, types };
 }
 // Regular maps: only the tiers by map tier (no highlight rules), Tier 16 first
@@ -721,8 +721,8 @@ function renderTiers(body, view) {
     const conds = !folded && !lookOnly && hasCondEditor(t);
     const card = h('div', { class: 'fb-tier' + (t.generated ? ' generated' : '') + (hidden ? ' is-hidden' : '') + (state === 'Off' ? ' is-off' : ''), 'data-key': t.key }, head,
       conds ? condEditor(t) : null,
-      rank2 && !folded ? h('div', { class: 'fb-chips small faint' }, t.rankCopy ? 'This rule has the bases of its rank, set in Control Tiering. Here you switch it on or off and change its look. ' : 'Which bases are in each rank is set in Control Tiering. Here you switch this rule on or off and change its look. ',
-        h('button', { class: 'quiet sm', onclick: () => { FB.type = (t.rankCopy || (type.type === 'rr' ? 'gear' : 'jewellery')) === 'gear' ? '__m2:gear' : '__m2:jewellery'; FB.selected.clear(); renderFilters(); } }, 'Open Control Tiering')) :
+      rank2 && !folded ? h('div', { class: 'fb-chips small faint' }, t.rankCopy ? 'This rule has the bases of its rank, set on Base ranks. Here you switch it on or off and change its look. ' : 'Which bases are in each rank is set on Base ranks. Here you switch this rule on or off and change its look. ',
+        h('button', { class: 'quiet sm', onclick: () => { FB.m2part = (t.rankCopy || (type.type === 'rr' ? 'gear' : 'jewellery')) === 'gear' ? 'gear' : 'jewellery'; FB.type = '__m2:ranks'; FB.selected.clear(); renderFilters(); } }, 'Open Base ranks')) :
       lookOnly && !folded ? h('div', { class: 'fb-chips small faint' }, 'Which bases and tiers show is set on Base ranks (Unid item tier, Memory Strands). Here you change the look. ',
         h('button', { class: 'quiet sm', onclick: () => { window.showInFilter({ special: 'basematrix' }); renderFilters(); } }, 'Open Base ranks')) :
       folded || (conds && checkBases(t)) ? null : t.hasBaseList ? h('div', { class: 'fb-chips' }, bases.map((b) => chip(b, t)), !bases.length ? h('span', { class: 'small faint' }, t.stackSize ? 'Empty: your filter has no cards here right now. (Items can\'t be moved in: they would leave their own tier.)' : canAdd ? 'Empty. Drag bases here or add one below.' : 'Empty.') : null) : (/rest/i.test(t.tier) ? restBox(t) : h('div', { class: 'fb-chips small faint' }, 'Items not listed in another tier land here. Bases can\'t be moved into it.')),
@@ -1177,7 +1177,7 @@ function renderTiers(body, view) {
   mount(body, h('div', { class: 'fb' },
     h('aside', {}, cats),
     h('div', {},
-      h('div', { class: 'fb-typehead' }, iconPicker(type.type), h('h2', {}, type.key === CLUSTER_SIZE_TYPE ? 'Cluster jewels: looks by size' : merge ? merge.label : type.label), type.scrollsView ? h('span', { class: 'small muted' }, 'Every scroll rule of your filter in one list, from the stacked, campaign and currency sections, biggest stacks first. Each keeps FilterBlade\'s look; change a look or show or hide it here.') : rulesOnly2(type) ? h('span', { class: 'small muted' }, 'Switch each rule on or off, or change its look. Which bases are in a rank is set in Control Tiering.') : h('span', { class: 'small muted' }, 'Click bases to select them, or drag them between tiers.'), h('span', { class: 'spacer' }),
+      h('div', { class: 'fb-typehead' }, iconPicker(type.type), h('h2', {}, type.key === CLUSTER_SIZE_TYPE ? 'Cluster jewels: looks by size' : merge ? merge.label : type.label), type.scrollsView ? h('span', { class: 'small muted' }, 'Every scroll rule of your filter in one list, from the stacked, campaign and currency sections, biggest stacks first. Each keeps FilterBlade\'s look; change a look or show or hide it here.') : rulesOnly2(type) ? h('span', { class: 'small muted' }, 'Switch each rule on or off, or change its look. Which bases are in a rank is set on Base ranks.') : h('span', { class: 'small muted' }, 'Click bases to select them, or drag them between tiers.'), h('span', { class: 'spacer' }),
         // league start: every currency tier shows (hidden and switched-off ones too), each with its own look
         /^currency(->|$)/.test(type.type) ? (() => { const on = !!S.settings.showAllCurrency; return h('button', { class: on ? 'primary sm' : 'sm', 'aria-pressed': on ? 'true' : 'false',
           title: on ? 'Every currency tier shows, hidden ones too. Click to go back to your filter\'s choices' : 'League start: show every currency, also the tiers your filter hides or switched off',
@@ -2072,7 +2072,7 @@ const M2_ARMOUR = ['Body Armours', 'Boots', 'Gloves', 'Helmets', 'Bucklers', 'Fo
 const M2_WEAPON = ['One Hand Maces', 'Spears', 'One Hand Swords', 'Daggers', 'Two Hand Maces', 'Quarterstaves', 'Talismans', 'Two Hand Swords', 'Traps', 'Sceptres', 'Staves', 'Wands', 'Bows', 'Quivers', 'Crossbows'];
 const M2_JEWEL = ['Amulets', 'Rings', 'Belts'];
 async function renderMatrix2(body, view) {
-  const part = FB.type === '__m2:jewellery' ? 'jewellery' : 'gear';
+  const part = FB.m2part === 'jewellery' ? 'jewellery' : 'gear';
   const cats = sidebar(view, new Set());
   let data;
   try { data = await call('matrix2:get'); } catch (e) { mount(body, h('div', { class: 'fb' }, h('aside', {}, cats), h('div', { class: 'panel' }, e.message))); return; }
@@ -2152,14 +2152,48 @@ async function renderMatrix2(body, view) {
     h('span', { class: 'small muted' }, 'Select brush:'),
     brushes.map((r) => h('button', { class: `m2-brush r-${r || 'u'}${r === brush ? ' on' : ''}`, role: 'radio', 'aria-checked': r === brush ? 'true' : 'false', onclick: () => { FB.m2brush[part] = r; renderFilters(); } },
       r === brush ? '☑ ' : '☐ ', rankWord(r))));
+  const partBar = h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': 'Which items' },
+    [['gear', 'Weapons & Armours'], ['jewellery', 'Rings, Amulets, Belts']].map(([p, l]) => h('button', { class: `quiet sm${p === part ? ' on' : ''}`, role: 'radio', 'aria-checked': p === part ? 'true' : 'false', onclick: () => { FB.m2part = p; renderFilters(); } }, p === part ? `☑ ${l}` : `☐ ${l}`)));
   mount(body, h('div', { class: 'fb' },
     h('aside', {}, cats),
     h('div', {},
-      h('div', { class: 'fb-typehead' }, h('h2', {}, `Control Tiering: ${jewel ? 'Rings, Amulets, Belts' : 'Weapons & Armours'}`)),
-      h('p', { class: 'small muted' }, jewel ? 'Rare rings, amulets and belts by rank. The rank sets how strongly a rare of that base shows (the RARES rules), in maps and at lower waystones alike.'
-        : 'Rare weapons and armour by rank. Rank A shows the most; Untiered bases fall to the last rare rule, which hides first as strictness goes up. Click a base, or drag over several, to give them the brush\'s rank.'),
+      h('div', { class: 'fb-typehead' }, h('h2', {}, 'Base ranks')),
+      partBar,
+      h('p', { class: 'small muted' }, jewel ? 'Rings, amulets and belts by rank. Click a base, or drag over several, to give them the brush\'s rank.'
+        : 'Weapons and armour by rank. Rank A is the best; Untiered bases have no rank. Click a base, or drag over several, to give them the brush\'s rank.'),
       h('div', { class: 'm2-bar' }, select, brushBar),
-      grid, card)));
+      grid, card,
+      kindRows2(data))));
+}
+
+// Show by rarity (maps): per kind of drop, the lowest rank shown. Lower ranks are hidden; kept ranks show with the filter's look.
+const MIN2 = [['off', 'Filter decides'], ['A', 'A only'], ['B', 'B and up'], ['C', 'C and up'], ['D', 'A to D'], ['all', 'All, untiered too'], ['none', 'Hide all']];
+function kindRows2(data) {
+  const save = async (args, msg) => {
+    try { const r = await call('matrix2:kind', args); Object.assign(data, r); toast(msg); } catch (e) { toast(e.message); }
+  };
+  const num = (value, label, onSet) => h('input', { type: 'number', min: 1, max: 100, value, class: 'm2-num', 'aria-label': label, onchange: (e) => onSet(Math.max(1, Math.min(100, Math.round(+e.target.value) || 1))) });
+  const minSel = (k, name) => h('select', { 'aria-label': `${name}: lowest rank shown`, onchange: (e) => save({ kind: k, min: e.target.value }, `${name}: ${MIN2.find(([v]) => v === e.target.value)[1]}`) },
+    MIN2.map(([v, l]) => h('option', { value: v, selected: (data.kinds[k] || 'off') === v }, l)));
+  const row = (k, name, extra) => h('div', { class: 'm2-kind' }, h('b', {}, name), minSel(k, name), extra || h('span'));
+  const lvl = (k, name) => h('label', { class: 'small muted' }, 'Item level ≥ ', num(data.ilvls[k] || 1, `${name}: lowest item level`, (v) => save({ kind: k, ilvl: v }, v > 1 ? `${name}: item level ${v} and up` : `${name}: any item level`)));
+  const hi = data.hiIlvl || 82;
+  // item tier (unidentified magic and rare): per rank, the lowest tier the filter's own "by item tier" rules show
+  const tiers = data.unidTiers;
+  const tierSel = (r, name) => h('select', { 'aria-label': `${name}: lowest item tier shown`, onchange: (e) => save({ unidTiers: { ...(tiers || {}), [r]: +e.target.value || null } }, `${name}: ${e.target.value ? `item tier ${e.target.value} and up` : 'not by item tier'}`).then(() => renderFilters()) },
+    h('option', { value: '', selected: !tiers?.[r] }, 'Not by item tier'), [2, 3, 4, 5].map((t) => h('option', { value: t, selected: tiers?.[r] === t }, `Tier ${t}${t < 5 ? '+' : ''}`)));
+  return h('div', { class: 'm2-kinds' },
+    h('h3', {}, 'Show by rarity'),
+    h('p', { class: 'small muted' }, 'In maps (area level 65+), for weapons, armour and jewellery. Ranks below your choice are hidden; the ranks you keep show with your filter\'s look for that rank, even where the filter itself would hide them. Corrupted and mirrored items are left to the filter.'),
+    row('normal', 'Normal', lvl('normal', 'Normal')), row('magic', 'Magic', lvl('magic', 'Magic')), row('rare', 'Rare', lvl('rare', 'Rare')),
+    h('h3', {}, 'High item level'),
+    h('p', { class: 'small muted' }, 'Items of this item level and up have their own choice; the rows above then leave them alone.'),
+    h('label', { class: 'small muted' }, 'Item level ≥ ', num(hi, 'High item level', (v) => save({ hiIlvl: v }, `High item level: ${v} and up`).then(() => renderFilters()))),
+    row('normal82', `Normal ${hi}+`), row('magic82', `Magic ${hi}+`), row('rare82', `Rare ${hi}+`),
+    h('h3', {}, 'Item tier'),
+    h('p', { class: 'small muted' }, 'Unidentified magic and rare items show their item tier. Per rank, the lowest item tier your filter\'s "by item tier" rules show. D also takes untiered bases.'),
+    h('label', { class: 'check small' }, h('input', { type: 'checkbox', checked: !!tiers, onchange: (e) => save({ unidTiers: e.target.checked ? { A: 2, B: 3, C: 4, D: 5 } : null }, e.target.checked ? 'Item tiers by rank: on' : 'Item tiers: the filter decides').then(() => renderFilters()) }), 'Set item tiers by rank'),
+    tiers ? ['A', 'B', 'C', 'D'].map((r) => h('div', { class: 'm2-kind' }, h('b', {}, `Rank ${r}`), tierSel(r, `Rank ${r}`), h('span'))) : null);
 }
 
 async function renderMyBases(body, view) {
@@ -2358,6 +2392,7 @@ const TREE2 = {
     ['Rares to salvage in maps', 'rare->salvagable'],
     ['Items to salvage in the campaign', 'leveling->salvagable']]]],
   rares: [
+    [null, [['Base ranks (set the ranks, show by rarity)', '__m2:ranks']]],
     ['Hide by type', [
       ['Rares: weapon types', 'endgame->conditionalhiders->rare', /^hideweaponsbytype$/],
       ['Rares: armour types', 'endgame->conditionalhiders->rare'],
@@ -2368,14 +2403,12 @@ const TREE2 = {
       ['Normal and magic items', 'endgame->normalcraft->decorator']]],
     [null, [['Valuable crafting bases', 'endgame->normalcraft->economy']]],
     ['Rings, Amulets, Belts', [
-      ['Control Tiering (set the ranks)', '__m2:jewellery'],
       ['Rares, item level 82+', 'rr->jewelleryeg'],
       ['Rares, item level 65+', 'rr->jewellery'],
       ['Rares by item tier', 'ut->rare', /^j\d|j$/],
       ['Magic items by item tier', 'ut->magic', /^j\d|j$/],
       ['Normal and magic items', 'endgame->jewellery']]],
     ['Weapons & Armours', [
-      ['Control Tiering (set the ranks)', '__m2:gear'],
       ['Rares in high waystones', 'rr', /_(top|a1)$|^t1_other$/],
       ['Rares in lower waystones', 'rr'],
       ['Rares by item tier', 'ut->rare'],

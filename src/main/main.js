@@ -1488,6 +1488,7 @@ function registerIpc() {
   handle('matrix:get', () => services.baseMatrixView());
   handle('matrix2:get', () => services.baseMatrix2());
   handle('matrix2:set', ({ part, names, rank } = {}) => services.setBaseRank2(String(part), (names || []).map(String), rank ? String(rank) : null));
+  handle('matrix2:kind', (a) => services.setRankKind2(a || {}));
   handle('cluster:get', () => services.clusterView());
   handle('stream:source', () => streamSource());
   handle('stream:open', () => { openStreamWin(); return true; });

@@ -22,6 +22,7 @@ const os = require('os');
 const { parse, renderBlock, serialize, blocks } = require('./parser');
 const { applyTierPatch, tierView, HIDDEN_TIER, HIDE } = require('./tiers');
 const { withStrictness, levelFor } = require('./strictness');
+const R2 = require('./ranks2');
 const { BASES, GROUPS } = require('../base-data');
 const cluster = require('../cluster');
 
@@ -1325,7 +1326,8 @@ class FilterManager {
     const base = this.basePath();
     const patch0 = this.store.get('tierPatch') || {};
     const baseText = this.readBase();
-    const check = nameChecker(baseText, [...this.verifiedNames2 || []]);
+    // the game's own base list counts as known: Base ranks name bases the filter never names
+    const check = nameChecker(baseText, [...this.verifiedNames2 || [], ...require('../poe2/bases2.json').bases.map((b) => b[0])]);
     const forced = new Set(this.store.get('forcedNames') || []);
     const fix = (v) => (forced.has(v) ? v : check.fix(v));
     const moves = {};
@@ -1338,15 +1340,31 @@ class FilterManager {
     let text = applyTierPatch(baseText, patch);
     if (this.store.get('showAllCurrency')) text = showAllCurrency(text, new Set(Object.entries(patch.actions || {}).filter(([, a]) => a === 'Hide').map(([k]) => k)));
     if (text.startsWith('#Online Item Filter')) text = text.replace(/^(#(Online Item Filter|[a-zA-Z]+:[^\n]*)\r?\n)+/, '');
+    // Base ranks by rarity: your lowest rank per kind of drop, and the item tier rules per rank
+    const unid2 = this.store.get('rankUnidTier2');
+    if (unid2) text = R2.unidTiers2(text, unid2);
+    const kinds2 = this.store.get('rankKinds2') || {};
+    let rank2 = { top: [], shows: { normalMagic: [], rare: [] }, afterTiers: [] };
+    if (Object.keys(kinds2).length) {
+      const types = tierView(text, {}).types;
+      rank2 = R2.rankRules2(R2.ranksOf2(text, require('../poe2/bases2.json').bases, types), R2.looksOf2(types),
+        { kinds: kinds2, ilvls: this.store.get('rankIlvl2') || {}, hiIlvl: this.store.get('rankHiIlvl2') || 82, unidTiers: unid2, protect: R2.protectedOf2(types) });
+    }
+    const clean = (list) => list.map((r) => cleanRule(r, fix)).filter(Boolean);
+    const topShows = []; // when the filter has no hide layer to put them before
+    for (const [key, re] of [['normalMagic', /\$type->hidelayer\s+\$tier->normalmagicendgame\b/], ['rare', /\$type->hidelayer\s+\$tier->raresendgame\b/]]) {
+      const at = R2.insertBefore(text, re, clean(rank2.shows[key]));
+      if (at === false) topShows.push(...rank2.shows[key]); else text = at;
+    }
     const myBases = (this.store.get('myBases') || []).filter((e) => e.enabled !== false && e.base).map((e) => myBaseRule(e, this.store.get('myBasesStyle') || MY_BASES_STYLE));
     const hidden = hiddenBaseRules(baseText, patch, {});
     const collected = collectedRules(this.store.get('collectedHideBases') || [], { poe2: true });
-    const overrides = [...myBases, ...this.overrides(), ...collected, ...hidden].map((r) => cleanRule(r, fix)).filter(Boolean);
+    const overrides = clean([...myBases, ...this.overrides(), ...collected, ...hidden, ...rank2.top, ...topShows]);
     this.lastDropped = [...check.dropped].filter((v) => !forced.has(v));
     const droppedKey = this.lastDropped.join('\u0001');
     if (this.lastDropped.length && droppedKey !== this.lastDroppedLogged) this.log('left out unknown item names', this.lastDropped.join(', '));
     this.lastDroppedLogged = droppedKey;
-    let out = finalCheck(buildHelperFilter({ baseText: text, overrides, economy: [], header: { baseName: onlineFilterName(base) || path.basename(base) } }), fix, this.log);
+    let out = finalCheck(insertAfterItemTiers(buildHelperFilter({ baseText: text, overrides, economy: [], header: { baseName: onlineFilterName(base) || path.basename(base) } }), clean(rank2.afterTiers)), fix, this.log);
     out = showMissingUniques(out, this.store.get('collectMissingBases') || []);
     const sizes = this.store.get('sizeAdjust');
     if (sizes && Object.values(sizes).some((v) => Number(v))) out = adjustSizes(out, sizes);
