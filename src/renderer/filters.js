@@ -161,7 +161,7 @@ function splitTypes(view) {
     });
   }
   // PoE2: Base ranks is a page of its own (no tiers): the matrix and the show-by-rarity rows
-  if (isP2()) types.push({ key: '__m2:ranks', type: '__m2:ranks', label: 'Base ranks', tiers: [] });
+  if (isP2()) types.push({ key: '__m2:ranks', type: '__m2:ranks', label: 'Base ranks', tiers: [] }, { key: '__m2:prices', type: '__m2:prices', label: 'Base prices (beta)', tiers: [] });
   return { ...view, types };
 }
 // Regular maps: only the tiers by map tier (no highlight rules), Tier 16 first
@@ -422,6 +422,7 @@ function renderTiers(body, view) {
   }
   if (FB.type === MY_BASES) return renderMyBases(body, view);
   if (FB.type === BASE_MATRIX) return renderBaseMatrix(body, view);
+  if (FB.type === '__m2:prices') return renderPrices2(body, view);
   if (String(FB.type).startsWith('__m2:')) return renderMatrix2(body, view);
   if (FB.type === CLUSTER_GRID) return renderClusterGrid(body, view);
   if (FB.type === CAMPAIGN_HIDE) return renderCampaignHide(body, view);
@@ -2166,6 +2167,37 @@ async function renderMatrix2(body, view) {
       kindRows2(data))));
 }
 
+// Base prices (beta, PoE2): endgame bases tiered by their trade price as normal items; item level 82+ and 80-81 apart
+async function renderPrices2(body, view) {
+  const cats = sidebar(view, new Set());
+  let data;
+  try { data = await call('prices2:bases'); } catch (e) { mount(body, h('div', { class: 'fb' }, h('aside', {}, cats), h('div', { class: 'panel' }, e.message))); return; }
+  const level = data.levels.find((l) => l.id === FB.p2level) || data.levels[0];
+  const part = FB.m2part === 'jewellery' ? 'jewellery' : 'gear';
+  const rows = level.rows.filter((r) => r.jewel === (part === 'jewellery'));
+  const ex = (v) => `${v >= 10 ? Math.round(v) : v} ex`;
+  const tierWord = { A: `A: ${data.tiers[0][1]} ex and up`, B: `B: ${data.tiers[1][1]}–${data.tiers[0][1] - 1} ex`, C: `C: ${data.tiers[2][1]}–${data.tiers[1][1] - 1} ex`, D: `D: under ${data.tiers[2][1]} ex`, U: 'Unknown' };
+  const cell = (r) => h('div', {
+    class: `m2-cell r-${r.tier === 'U' ? 'u' : r.tier}`, style: { cursor: 'default' }, tabindex: '0',
+    title: r.priced ? (r.listed ? `${r.name} (${r.cls}): middle price ${ex(r.median)}, cheapest ${ex(r.cheapest)}, ${r.listed} listed` : `${r.name} (${r.cls}): none listed`) : `${r.name} (${r.cls}): not priced yet`,
+  }, h('span', { class: 'm2-r', 'aria-hidden': 'true' }, r.tier === 'U' ? '?' : r.tier), h('span', { class: 'm2-n' }, r.name),
+  h('span', { class: 'small', style: { marginLeft: 'auto', opacity: 0.8 } }, r.listed ? ex(r.median) : r.priced ? 'none listed' : ''));
+  const cols = ['A', 'B', 'C', 'D', 'U'].map((t) => [t, rows.filter((r) => r.tier === t)]);
+  const grid = h('div', { class: 'm2-grid', style: { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' } },
+    cols.map(([t, list]) => h('div', { class: 'm2-head' }, `${tierWord[t]} (${list.length})`)),
+    cols.map(([, list]) => h('div', { class: 'm2-col' }, list.map(cell))));
+  const bar = (items, on, set, label) => h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': label },
+    items.map(([id, l]) => h('button', { class: `quiet sm${id === on ? ' on' : ''}`, role: 'radio', 'aria-checked': id === on ? 'true' : 'false', onclick: () => { set(id); renderFilters(); } }, id === on ? `☑ ${l}` : `☐ ${l}`)));
+  mount(body, h('div', { class: 'fb' },
+    h('aside', {}, cats),
+    h('div', {},
+      h('div', { class: 'fb-typehead' }, h('h2', {}, 'Base prices (beta)')),
+      bar([['gear', 'Weapons & Armours'], ['jewellery', 'Rings, Amulets, Belts']], part, (p) => { FB.m2part = p; }, 'Which items'),
+      bar(data.levels.map((l) => [l.id, l.label]), level.id, (id) => { FB.p2level = id; }, 'Item level'),
+      h('p', { class: 'small muted' }, `Normal items on the trade site, ${data.date}: the middle price of the 10 cheapest instant buyouts, in exalted (1 divine = ${Math.round(data.divineEx)} ex, 1 chaos = ${Math.round(data.chaosEx * 10) / 10} ex). Unknown: not priced yet, or none listed. Asking prices, not sales. Nothing here changes your filter.`),
+      grid)));
+}
+
 // Show by rarity (maps): per kind of drop, the lowest rank shown. Lower ranks are hidden; kept ranks show with the filter's look.
 const MIN2 = [['off', 'Filter decides'], ['A', 'A only'], ['B', 'B and up'], ['C', 'C and up'], ['D', 'A to D'], ['all', 'All, untiered too'], ['none', 'Hide all']];
 function kindRows2(data) {
@@ -2392,7 +2424,7 @@ const TREE2 = {
     ['Rares to salvage in maps', 'rare->salvagable'],
     ['Items to salvage in the campaign', 'leveling->salvagable']]]],
   rares: [
-    [null, [['Base ranks (set the ranks, show by rarity)', '__m2:ranks']]],
+    [null, [['Base ranks (set the ranks, show by rarity)', '__m2:ranks'], ['Base prices (beta)', '__m2:prices']]],
     ['Hide by type', [
       ['Rares: weapon types', 'endgame->conditionalhiders->rare', /^hideweaponsbytype$/],
       ['Rares: armour types', 'endgame->conditionalhiders->rare'],
