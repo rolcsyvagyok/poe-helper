@@ -5,6 +5,10 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.236 - 2026-12-17
+
+* Price check, PoE2: a desecrated mod now finds any item with that mod, like any life roll, not only desecrated ones.
+
 ## 1.0.235 - 2026-12-16
 
 * Price check, PoE2: every tablet mod can now be searched.
