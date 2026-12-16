@@ -215,7 +215,8 @@ function parseItem(rawText) {
     }
 
     // a section of mod lines ("Added Small Passive Skills grant: … (enchant)" has a colon but is a mod)
-    if (nonFlag.some((l) => /\((enchant|implicit|crafted|fractured)\)$/.test(l))) { modSections.push(nonFlag); continue; }
+    // (and a section under Ctrl+Alt+C mod headers: "Grants Skill: Purity of Ice" there is a mod)
+    if (nonFlag.some((l) => /\((enchant|implicit|crafted|fractured)\)$/.test(l) || isAdvancedHeader(l))) { modSections.push(nonFlag); continue; }
     let consumed = false;
     for (const line of nonFlag) {
       // heist contracts: "Requires Lockpicking (Level 5)"

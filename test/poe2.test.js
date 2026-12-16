@@ -343,3 +343,11 @@ test('poe2: a tablet ticks its uses left; a unique tablet ticks its own mods', (
   assert.equal(on['Map Bosses have 1 additional Modifier'], true);
   assert.equal(on['Empowers the Map Boss of a Map'], false);
 });
+
+test('a mod section with "Grants Skill: …" under Ctrl+Alt+C headers is read as mods, not properties', () => {
+  const it = T2.parseItem2(fx('belt-grants-skill'));
+  assert.deepEqual(it.mods.fractured, ['Grants Skill: Purity of Ice']);
+  assert.deepEqual(it.mods.crafted, ["Minions' Strikes have Melee Splash"]);
+  assert.equal(it.mods.explicit.length, 3);
+  assert.equal(it.mods.desecrated.length, 1);
+});

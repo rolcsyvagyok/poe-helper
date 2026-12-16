@@ -1,0 +1,30 @@
+Item Class: Belts
+Rarity: Rare
+Pain Clasp
+Double Belt
+--------
+Requires: Level 59
+--------
+Item Level: 76
+--------
+{ Implicit Modifier — Charm }
+23(20-30)% increased Charm Charges gained
+{ Implicit Modifier — Charm }
+Has 2(1-2) Charm Slots
+--------
+Grants Skill: Level 17 Purity of Ice
+--------
+{ Prefix Modifier "Jagged" (Tier: 1) — Damage, Physical }
+120(101-151) to 214(152-220) Physical Thorns damage
+{ Prefix Modifier "Galvanising" (Tier: 2) — Mana }
+30(29-34)% increased Flask Mana Recovery rate
+{ Desecrated Prefix Modifier "Virile" (Tier: 3) — Life }
++134(120-139) to maximum Life
+{ Fractured Suffix Modifier "of Blood" (Tier: 1) }
+Grants Skill: Purity of Ice — Unscalable Value
+{ Suffix Modifier "of Storming" (Tier: 1) — Minion }
+Minions have 19(17-20)% increased Area of Effect
+{ Crafted Suffix Modifier "of Ravaging" (Tier: 1) }
+Minions' Strikes have Melee Splash — Unscalable Value
+--------
+Fractured Item
