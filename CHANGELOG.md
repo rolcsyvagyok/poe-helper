@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.233 - 2026-12-16
+
+* [Loot filter] PoE2: a new Base prices page (beta) under Endgame Rares & Crafting, next to Base ranks. It ranks endgame bases A to D by what they sell for as normal items, for item level 82+ and 80–81 apart.
+- Prices are the middle of the 10 cheapest instant buyouts on the trade site, in exalted: A 50 and up, B 20–49, C 10–19, D under 10.
+- Bases not priced yet show as Unknown. For now: most weapons and armour at item level 82+. The rest, item level 80–81 and jewellery come in a later update.
+- The page only shows prices. It never changes your filter.
+
 ## 1.0.232 - 2026-12-16
 
 * [Loot filter] PoE2: a new Base ranks page under Endgame Rares & Crafting. Rank your bases, then pick the lowest rank you want to see for normal, magic and rare items in maps, as on PoE1.
