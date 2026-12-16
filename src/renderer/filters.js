@@ -2414,7 +2414,7 @@ const TREE2 = {
       ['Charms', 'leveling->charms']]]],
   misc: [
     [null, [
-      ['Special uniques', 'uniques', /^(sekhemaring|twicecorrupteduniques|vaalmodunique|multispecial(high)?|overqualityuniques|oversocketuniques\d|earlyleague|loreweaverecipe|corrupteduniques|vaaltypeuniques|t3boss)$/],
+      ['Special uniques', 'uniques', /^(sekhemaring|twicecorrupteduniques|vaalmodunique|overqualityuniques|oversocketuniques\d|loreweaverecipe|corrupteduniques|vaaltypeuniques)$/],
       ['Relics', 'relics->generic'],
       ['Wombgifts', 'specialcurrency->wombgifts']]],
     ['Last rules of the filter', [
