@@ -5,6 +5,14 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.232 - 2026-12-16
+
+* [Loot filter] PoE2: a new Base ranks page under Endgame Rares & Crafting. Rank your bases, then pick the lowest rank you want to see for normal, magic and rare items in maps, as on PoE1.
+* [Loot filter] PoE2 Base ranks: high item level items (82+, you can change it) get their own choice, and unidentified items can show from an item tier you pick per rank.
+- The ranks you keep show with your filter's own look for that rank; lower ranks are hidden.
+- Never hidden by a rank: your filter's special, Breach, chancing and valuable crafting bases, items with 21%+ quality or 2+ sockets, and corrupted or mirrored items.
+- The two Control Tiering pages are now one: switch between Weapons & Armours and Rings, Amulets, Belts at the top of Base ranks.
+
 ## 1.0.231 - 2026-12-16
 
 * PoE2 price check: a normal item is compared with normal items only (untick "Normal items only" for magic and rares too).
