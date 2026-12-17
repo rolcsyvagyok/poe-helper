@@ -1359,7 +1359,9 @@ class FilterManager {
     const myBases = (this.store.get('myBases') || []).filter((e) => e.enabled !== false && e.base).map((e) => myBaseRule(e, this.store.get('myBasesStyle') || MY_BASES_STYLE));
     const hidden = hiddenBaseRules(baseText, patch, {});
     const collected = collectedRules(this.store.get('collectedHideBases') || [], { poe2: true });
-    const overrides = clean([...myBases, ...this.overrides(), ...collected, ...hidden, ...rank2.top, ...topShows]);
+    // Base prices: valuable normal bases, above the Base ranks hides but under your own rules and hides
+    const price2 = this.store.get('basePrices2Show') === false ? [] : require('../poe2/base-prices2').priceRules2(require('../poe2/bases2.json').bases, require('../poe2/base-prices2.json'));
+    const overrides = clean([...myBases, ...this.overrides(), ...collected, ...hidden, ...price2, ...rank2.top, ...topShows]);
     this.lastDropped = [...check.dropped].filter((v) => !forced.has(v));
     const droppedKey = this.lastDropped.join('\u0001');
     if (this.lastDropped.length && droppedKey !== this.lastDroppedLogged) this.log('left out unknown item names', this.lastDropped.join(', '));
