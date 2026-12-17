@@ -264,6 +264,9 @@ function exchangeLayout(t) {
     // the number under "Market Ratio", and the one between the amounts in the item row
     ratio: box(-0.26, 0.26, 0.19, 0.36),
     rowRatio: box(-0.22, 0.22, 0.39, 0.55),
+    // the text of the item boxes, without their icons (a bright gem icon throws the reader off in the big read)
+    wantName: box(-1.35, -0.56, 0.35, 0.61),
+    haveName: box(0.77, 1.58, 0.35, 0.61),
   };
 }
 /** The item (left box) and payment (right box) names from the header's lines (same pixel space as the title): a long
@@ -282,6 +285,15 @@ function readExchangeNames(lines, title) {
     .map((l) => String(l.text).split(/\s+/).filter((w) => !/^[\d.,:;]+$/.test(w)).join(' '))
     .join(' ').replace(/\s+/g, ' ').trim();
   return { want: pick(-1), have: pick(1) };
+}
+/** A name from the OCR lines of a crop of one item box: its lines top to bottom, without amounts, labels and the
+    placeholder shown before anything is picked ("Click to Select"). '' when there is none. */
+function boxName(lines) {
+  const t = (lines || []).filter((l) => (String(l.text || '').match(/[a-z]/gi) || []).length >= 2 && !isLabel(l.text))
+    .sort((a, b) => a.y - b.y)
+    .map((l) => String(l.text).split(/\s+/).filter((w) => !/^[\d.,:;]+$/.test(w)).join(' '))
+    .join(' ').replace(/\s+/g, ' ').trim();
+  return /click to select|select currency/i.test(t) ? '' : t;
 }
 /** "a : b" from the OCR lines of a small crop round a ratio (the "Market Ratio" label may be in it too). */
 function readRatio(lines) {
@@ -515,4 +527,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, exchangeWindow, exchangePicker, imageTable, imageFor, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, itemKey, itemWords, exchangeLayout, readExchangeNames, readRatio, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };
+module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, exchangeWindow, exchangePicker, imageTable, imageFor, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, itemKey, itemWords, boxName, exchangeLayout, readExchangeNames, readRatio, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };

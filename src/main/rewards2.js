@@ -61,7 +61,7 @@ function createRewards2({ services, log = () => {} }) {
       const t = setTimeout(() => { log('rewards2 ocr', 'timed out'); p.kill(); }, 15000);
       // an error answers with no lines, and says so on the list (lines.error)
       L.waiting.push((j) => { clearTimeout(t); const out = j.lines || []; if (j.error) out.error = j.error; resolve(out); });
-      p.stdin.write(`${JSON.stringify({ x: area.x, y: area.y, w: area.w, h: area.h, scale: area.scale || (area.h < 120 ? 3 : 2), words: !!area.words })}\n`);
+      p.stdin.write(`${JSON.stringify({ x: area.x, y: area.y, w: area.w, h: area.h, scale: area.scale || (area.h < 120 ? 3 : 2), words: !!area.words, invert: !!area.invert })}\n`);
     });
   }
   const killOcr = () => { for (const L of Object.values(lanes)) L.ps?.kill(); };
@@ -353,23 +353,43 @@ function createRewards2({ services, log = () => {} }) {
   // picture), else the row's.
   async function exchangeRow(lines, f, rect) {
     const whole = R.readExchangeRow(lines.filter((l) => l !== f));
-    const names = whole ? { want: whole.want, have: whole.have } : R.readExchangeNames(lines, f);
+    const blank = (t) => (/click to select|select currency/i.test(t || '') ? '' : (t || ''));
+    const read = whole ? { want: whole.want, have: whole.have } : R.readExchangeNames(lines, f);
+    const names = { want: blank(read.want), have: blank(read.have) };
+    const L = R.exchangeLayout(exTitle);
+    const crop = (b, scale = 4, invert = false) => {
+      const x0 = Math.max(rect.x, b.x); const y0 = Math.max(rect.y, b.y);
+      return { x: x0, y: y0, w: Math.min(rect.x + rect.width, b.x + b.w) - x0, h: Math.min(rect.y + rect.height, b.y + b.h) - y0, scale, invert };
+    };
+    // a name the big read missed (a bright gem icon beside it throws the reader off): its box read up close
+    const seen = [];
+    for (const side of ['want', 'have']) {
+      if (names[side]) continue;
+      const got = await ocr(crop(side === 'want' ? L.wantName : L.haveName, 3));
+      seen.push(`${side}: ${JSON.stringify(got.map((l) => l.text))}`);
+      names[side] = R.boxName(got);
+    }
     // an orb on one side: buying the item with it, or selling the item for it
-    if (!names.want || !names.have || !(R.payUnit(names.have) || R.payUnit(names.want))) return null;
+    if (!names.want || !names.have || !(R.payUnit(names.have) || R.payUnit(names.want))) {
+      if (seen.length) logOnce('names', 'rewards2 exchange names not read', JSON.stringify(names), seen.join(' '));
+      return null;
+    }
     const inBox = (l, b) => { const mx = l.x + l.w / 2; const my = l.y + (l.h || 0) / 2; return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h; };
     let r = R.readRatio(lines.filter((l) => inBox(l, R.exchangeLayout(f).ratio)));
-    const L = R.exchangeLayout(exTitle);
-    const crop = (b) => {
-      const x0 = Math.max(rect.x, b.x); const y0 = Math.max(rect.y, b.y);
-      return { x: x0, y: y0, w: Math.min(rect.x + rect.width, b.x + b.w) - x0, h: Math.min(rect.y + rect.height, b.y + b.h) - y0, scale: 4 };
-    };
     // the same pair read in the last 3 s: its ratio again, without the extra crop reads (each a whole OCR pass)
     const same = lastRatio && lastRatio.want === names.want && lastRatio.have === names.have && Date.now() - lastRatio.at < RATIO_KEEP;
     if (!r && same) return { ...names, a: lastRatio.a, b: lastRatio.b };
-    if (!r) r = R.readRatio(await ocr(crop(L.ratio)));
-    if (!r && whole) r = { a: whole.a, b: whole.b };
-    if (!r) r = R.readRatio(await ocr(crop(L.rowRatio)));
-    if (!r) { logOnce('ratio', 'rewards2 exchange ratio not read', names.want, names.have); return null; }
+    // the Market Ratio up close; if that reads nothing, once more in black on white with more contrast; then the
+    // row's ratio (the amounts you typed) the same two ways
+    const tries = [];
+    for (const [box, inv] of [[L.ratio, false], [L.ratio, true], [null, null], [L.rowRatio, false], [L.rowRatio, true]]) {
+      if (r) break;
+      if (!box) { if (whole) r = { a: whole.a, b: whole.b }; continue; }
+      const got = await ocr(crop(box, 4, inv));
+      tries.push(JSON.stringify(got.map((l) => l.text)));
+      r = R.readRatio(got);
+    }
+    if (!r) { logOnce('ratio', 'rewards2 exchange ratio not read', names.want, names.have, tries.join(' ')); return null; }
     lastRatio = { ...names, a: r.a, b: r.b, at: Date.now() };
     return { ...names, a: r.a, b: r.b };
   }

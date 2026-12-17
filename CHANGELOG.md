@@ -8,7 +8,10 @@ button to that page. Lines starting with `- ` are the full notes.
 ## 1.0.245 - 2026-12-17
 
 * [Tier designer] A sound you pick for a tier now plays in the game. Sounds you added yourself (and the app's tinks) were swapped for the game's alert sound when the filter was written.
+* [Settings] PoE2 Currency Exchange: the cheaper-currency line now works for gems (like Uncut Skill Gem (Level 20)) and other items where it didn't show. When the screen reader misses the item's name or the Market Ratio, that part is read again up close.
 - Tiers you haven't given a sound still get the theme's game sound, and "No sound" stays silent.
+- Currency Exchange: a name read a little differently from one second to the next still counts as the same item (a Level 19 gem stays apart from a Level 20 one), so the comparison doesn't break up.
+- Currency Exchange: the Market Ratio is read once more in high contrast when the first close-up read gets nothing, before falling back to the ratio of the amounts you typed.
 
 ## 1.0.244 - 2026-12-17
 

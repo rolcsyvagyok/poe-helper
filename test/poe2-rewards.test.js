@@ -339,3 +339,20 @@ test('currency exchange: one item however OCR reads its name; levels stay apart'
   assert.strictEqual(R.itemKey('Uncut Skill Gem (Level', known, []), 'uncut skill gem level');
   assert.strictEqual(R.itemWords('uncut skill gem level 20'), 'uncut skill gem level');
 });
+
+test('currency exchange: the item and payment boxes read up close (real window, a Level 20 gem)', () => {
+  const k = 2560 / 1456; const P = (text, x0, y0, x1, y1) => ({ text, x: Math.round(x0 * k), y: Math.round(y0 * k), w: Math.round((x1 - x0) * k), h: Math.round((y1 - y0) * k) });
+  const title = P('CURRENCY EXCHANGE', 387, 93, 565, 107);
+  const L = R.exchangeLayout(title);
+  const inside = (b, x0, y0, x1, y1) => b.x <= x0 * k && b.y <= y0 * k && b.x + b.w >= x1 * k && b.y + b.h >= y1 * k;
+  // "Uncut Skill Gem" / "(Level 20)" at 236-330, 169-196 (icon at 205-232 left out); "Exalted Orb" at 615-680, 177-189 (icon at 584-610)
+  assert.ok(inside(L.wantName, 236, 169, 330, 196), JSON.stringify(L.wantName));
+  assert.ok(L.wantName.x >= 234 * k && L.wantName.x <= 236 * k, 'between the gem icon (ends at 234) and the text (236.8)');
+  assert.ok(inside(L.haveName, 615, 177, 680, 189), JSON.stringify(L.haveName));
+  assert.ok(L.haveName.x >= 611 * k && L.haveName.x <= 615 * k, 'between the orb icon (ends at 611.8) and the text (614.7)');
+  // the amounts and the row ratio stay out of the name boxes
+  assert.ok(L.wantName.x + L.wantName.w < 380 * k && L.haveName.x > 575 * k);
+  assert.strictEqual(R.boxName([{ text: '(Level 20)', y: 30 }, { text: 'Uncut Skill Gem', y: 5 }]), 'Uncut Skill Gem (Level 20)');
+  assert.strictEqual(R.boxName([{ text: 'Click to Select', y: 1 }]), '');
+  assert.strictEqual(R.boxName([{ text: 'Select currency.„', y: 1 }]), '');
+});
