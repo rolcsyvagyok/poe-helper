@@ -429,8 +429,7 @@ function renderTiers(body, view) {
   else if (!isP2() && String(FB.type).startsWith('__m2:')) FB.type = BASE_MATRIX;
   if (FB.type === MY_BASES) return renderMyBases(body, view);
   if (FB.type === BASE_MATRIX) return renderBaseMatrix(body, view);
-  if (FB.type === '__m2:prices') { FB.type = '__m2:ranks'; FB.m2mode = 'normal'; } // the old Base prices page
-  if (String(FB.type).startsWith('__m2:')) return renderMatrix2(body, view);
+  if (String(FB.type).startsWith('__m2:')) return renderPrices2(body, view);
   if (FB.type === CLUSTER_GRID) return renderClusterGrid(body, view);
   if (FB.type === CAMPAIGN_HIDE) return renderCampaignHide(body, view);
   if (FB.type === RARE_LOOKS) return renderRareLooks(body, view);
@@ -2079,105 +2078,13 @@ const M2_DEF = [['es', 'Energy Shield'], ['eves', 'ES / Evasion'], ['ev', 'Evasi
 const M2_ARMOUR = ['Body Armours', 'Boots', 'Gloves', 'Helmets', 'Bucklers', 'Foci', 'Targes', 'Crest Shields', 'Tower Shields'];
 const M2_WEAPON = ['One Hand Maces', 'Spears', 'One Hand Swords', 'Daggers', 'Two Hand Maces', 'Quarterstaves', 'Talismans', 'Two Hand Swords', 'Traps', 'Sceptres', 'Staves', 'Wands', 'Bows', 'Quivers', 'Crossbows'];
 const M2_JEWEL = ['Amulets', 'Rings', 'Belts'];
-async function renderMatrix2(body, view) {
-  if (FB.m2mode === 'normal') return renderPrices2(body, view);
-  const part = FB.m2part === 'jewellery' ? 'jewellery' : 'gear';
-  const cats = sidebar(view, new Set());
-  let data;
-  try { data = await call('matrix2:get'); } catch (e) { mount(body, h('div', { class: 'fb' }, h('aside', {}, cats), h('div', { class: 'panel' }, e.message))); return; }
-  const ranks = data.ranks[part] || {};
-  const jewel = part === 'jewellery';
-  const all = data.bases.filter((b) => (jewel ? M2_JEWEL : [...M2_ARMOUR, ...M2_WEAPON]).includes(b[1]));
-  FB.m2view = FB.m2view || {};
-  const v = FB.m2view[part] || (jewel ? 'c:Amulets' : 'd:es');
-  const brushes = jewel ? M2_RANKS : [...M2_RANKS, null];
-  FB.m2brush = FB.m2brush || {};
-  const brush = brushes.includes(FB.m2brush[part]) ? FB.m2brush[part] : 'A';
-  const rankWord = (r) => (r ? `Rank ${r}` : 'Untiered');
-  const byRank = (list) => [...M2_RANKS, null].map((r) => [rankWord(r), list.filter((b) => (ranks[b[0]] || null) === r)]);
-  const byClass = (list, classes) => classes.map((c) => [c, list.filter((b) => b[1] === c)]);
-  const [mode, key] = v.split(':');
-  const columns = mode === 'd' ? byClass(all.filter((b) => b[2] === key), M2_ARMOUR)
-    : mode === 'c' ? byRank(all.filter((b) => b[1] === key))
-      : mode === 'r' ? byClass(all.filter((b) => (ranks[b[0]] || null) === (key || null)), jewel ? M2_JEWEL : [...M2_ARMOUR, ...M2_WEAPON])
-        : mode === 'ar' ? byRank(all)
-          : byClass(all, jewel ? M2_JEWEL : [...M2_ARMOUR, ...M2_WEAPON]);
-  const shown = columns.filter(([, list]) => list.length || mode === 'c' || mode === 'ar');
-
-  // painting: press on a cell, drag over others, let go to save them in one go
-  let painting = null;
-  const paint = (cell, name) => {
-    if (!painting || painting.has(name)) return;
-    painting.add(name);
-    cell.className = `m2-cell r-${brush || 'u'}`;
-    cell.firstChild.textContent = brush || '–';
-  };
-  const finish = async () => {
-    if (!painting) return;
-    const names = [...painting].filter((n) => (ranks[n] || null) !== brush);
-    painting = null;
-    if (!names.length) return;
-    try { await call('matrix2:set', { part, names, rank: brush }); } catch (e) { toast(e.message); }
-    toast(`${rankWord(brush)}: ${names.length > 3 ? `${names.length} bases` : names.join(', ')}`);
-    renderFilters();
-  };
-  // hover: the base's picture (loaded from the RePoE mirror, only when you hover), level and rank
-  const card = h('div', { class: 'm2-card', hidden: true });
-  const hideCard = () => { card.hidden = true; };
-  const showCard = (el, b, r) => {
-    mount(card, b[4] ? h('img', { src: `https://repoe-fork.github.io/poe2/Art/${b[4]}.webp`, alt: '', onerror: (e) => e.target.remove() }) : null,
-      h('b', {}, b[0]), h('span', { class: 'small muted' }, `${b[1]}, drops from level ${b[3]}`),
-      (b[5] || []).length ? h('div', { class: 'm2-stats' }, b[5].map((l) => h('div', {}, l))) : null,
-      (b[6] || []).length ? h('div', { class: 'm2-stats m2-imp' }, b[6].map((l) => h('div', {}, l))) : null,
-      h('span', { class: `m2-brush r-${r || 'u'}` }, rankWord(r)));
-    card.hidden = false;
-    const at = el.getBoundingClientRect();
-    const w = 260;
-    card.style.left = `${Math.round(at.right + 8 + w > window.innerWidth ? at.left - 8 - w : at.right + 8)}px`;
-    card.style.top = `${Math.round(Math.max(8, Math.min(at.top - 40, window.innerHeight - card.offsetHeight - 8)))}px`;
-  };
-  const cell = (b) => {
-    const r = ranks[b[0]] || null;
-    const el = h('button', { class: `m2-cell r-${r || 'u'}`, 'aria-label': `${b[0]} (level ${b[3]}): ${rankWord(r)}` }, h('span', { class: 'm2-r', 'aria-hidden': 'true' }, r || '–'), h('span', { class: 'm2-n' }, b[0]));
-    el.addEventListener('mousedown', (e) => { if (e.button !== 0) return; e.preventDefault(); painting = new Set(); paint(el, b[0]); document.addEventListener('mouseup', finish, { once: true }); });
-    el.addEventListener('mouseenter', () => { paint(el, b[0]); if (!painting) showCard(el, b, r); });
-    el.addEventListener('mouseleave', hideCard);
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); painting = new Set(); paint(el, b[0]); finish(); } });
-    return el;
-  };
-  const grid = h('div', { class: 'm2-grid', style: { gridTemplateColumns: `repeat(${Math.max(1, shown.length)}, minmax(0, 1fr))` } },
-    shown.map(([title]) => h('div', { class: 'm2-head' }, title)),
-    shown.map(([, list]) => h('div', { class: 'm2-col' }, list.map(cell))));
-
-  const opt = (val, label) => h('option', { value: val, selected: val === v }, label);
-  const select = h('select', { 'aria-label': 'Which bases', onchange: (e) => { FB.m2view[part] = e.target.value; renderFilters(); } },
-    jewel ? [M2_JEWEL.map((c) => opt(`c:${c}`, c)), opt('a:', 'Show ALL by class'), opt('ar:', 'Show ALL by rank')]
-      : [h('optgroup', { label: 'Defence Types' }, M2_DEF.map(([id, n]) => opt(`d:${id}`, n))),
-        h('optgroup', { label: 'Armour Classes' }, M2_ARMOUR.map((c) => opt(`c:${c}`, c))),
-        h('optgroup', { label: 'Weapon Classes' }, M2_WEAPON.map((c) => opt(`c:${c}`, c))),
-        h('optgroup', { label: 'All' }, opt('a:', 'Show ALL by class'), opt('ar:', 'Show ALL by rank')),
-        h('optgroup', { label: 'Ranks' }, [...M2_RANKS, null].map((r) => opt(`r:${r || ''}`, rankWord(r))))]);
-  const brushBar = h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': 'Brush' },
-    h('span', { class: 'small muted' }, 'Select brush:'),
-    brushes.map((r) => h('button', { class: `m2-brush r-${r || 'u'}${r === brush ? ' on' : ''}`, role: 'radio', 'aria-checked': r === brush ? 'true' : 'false', onclick: () => { FB.m2brush[part] = r; renderFilters(); } },
-      r === brush ? '☑ ' : '☐ ', rankWord(r))));
-  const partBar = h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': 'Which items' },
-    [['gear', 'Weapons & Armours'], ['jewellery', 'Rings, Amulets, Belts']].map(([p, l]) => h('button', { class: `quiet sm${p === part ? ' on' : ''}`, role: 'radio', 'aria-checked': p === part ? 'true' : 'false', onclick: () => { FB.m2part = p; renderFilters(); } }, p === part ? `☑ ${l}` : `☐ ${l}`)));
-  mount(body, h('div', { class: 'fb' },
-    h('aside', {}, cats),
-    h('div', {},
-      h('div', { class: 'fb-typehead' }, h('h2', {}, 'Base ranks')),
-      ranksModeBar(),
-      partBar,
-      h('p', { class: 'small muted' }, jewel ? 'Rings, amulets and belts by rank. Click a base, or drag over several, to give them the brush\'s rank.'
-        : 'Weapons and armour by rank. Rank A is the best; Untiered bases have no rank. Click a base, or drag over several, to give them the brush\'s rank.'),
-      h('div', { class: 'm2-bar' }, select, brushBar),
-      grid, card,
-      kindRows2(data))));
-}
-
-// Base ranks → Normal items (PoE2): endgame bases tiered by their trade price as normal items, item level 82+ and 80-81 apart;
-// paint a base to move it by hand, and give S, A and B your own look
+// Base ranks (PoE2): every endgame base has a tier, S, A, B or C (its trade price as a normal item; paint to move it).
+// Eight kinds of drop (normal, magic, rare, tiered rare, at item level 80-81 and 82+) each show the tiers you pick with
+// their own look; every other normal, magic or rare base is hidden in maps.
+const KIND_PICKS2 = [['S', 'Tier S only'], ['A', 'Tiers S and A'], ['B', 'Tiers S to B'], ['C', 'All tiers (S to C)'], ['none', 'Nothing (hidden)']];
+// one kind's look for one tier, as the filter writes it (lookOf2 in base-prices2.js): S biggest with a beam, C no icon
+const tierLook2 = (base, t) => ({ ...base, fontSize: { S: 45, A: 40, B: 36, C: 32 }[t], beam: t === 'S' ? { color: base.icon?.color || 'White', temp: true } : null,
+  sound: t === 'S' ? base.sound || { id: 2, volume: 300 } : base.sound, icon: t === 'C' || !base.icon ? null : { ...base.icon, size: { S: 0, A: 1, B: 2 }[t] } });
 async function renderPrices2(body, view) {
   const cats = sidebar(view, new Set());
   let data;
@@ -2187,24 +2094,48 @@ async function renderPrices2(body, view) {
   const rows = level.rows.filter((r) => r.jewel === (part === 'jewellery'));
   const ex = (v) => `${v >= 10 ? Math.round(v) : v} c`;
   const [[, s], [, a], [, b]] = data.tiers;
-  const tierWord = { S: `S: ${s}+ chaos`, A: `A: ${a}–${s} chaos`, B: `B: ${b}–${a} chaos`, C: `C: under ${b} chaos`, U: 'Unknown' };
+  const TIERS = ['S', 'A', 'B', 'C'];
+  const tierWord = { S: `S: ${s}+ chaos`, A: `A: ${a}–${s} chaos`, B: `B: ${b}–${a} chaos`, C: `C: under ${b} chaos, or no price` };
   const few = (r) => r.listed && r.listed < data.few;
   const BRUSHES = ['S', 'A', 'B', 'C', null]; // null: back to its price
   const brush = BRUSHES.includes(FB.p2brush) ? FB.p2brush : 'S';
   const brushWord = (t) => (t ? `Tier ${t}` : 'By price');
-  // S, A and B wear their filter look (as currency tiers do); C and Unknown are left to the filter, so they keep the plain colours
-  const rgb = (a) => (a ? `rgba(${a[0]},${a[1]},${a[2]},${((a[3] ?? 255) / 255).toFixed(3)})` : '');
-  const lookCss = (t) => { const st = data.looks[t]?.style; return st ? { background: rgb(st.background), color: rgb(st.text), borderColor: rgb(st.border) } : null; }; // C and Unknown: the theme's own cell
-  // painting, as on Rare ranks: press on a cell, drag over others, let go to save them in one go
+
+  // ---------- what shows: the eight kinds of drop ----------
+  const sampleOf = (t) => level.rows.find((r) => !r.jewel && r.tier === t)?.name || 'Greatsword';
+  const kindRow = (c, l) => {
+    const key = `${c.id}:${l.id}`;
+    const name = `${c.name}, ${l.label.toLowerCase()}`;
+    const look = data.looks[key];
+    const editing = FB.editing === `base2:${key}`;
+    const kept = TIERS.slice(0, data.min[key] === 'none' ? 0 : TIERS.indexOf(data.min[key]) + 1);
+    const strip = h('div', { class: 'p2-strip' });
+    const draw = () => mount(strip, TIERS.map((t) => h('div', { class: `p2-label${kept.includes(t) ? '' : ' p2-off'}` },
+      dropLabel(sampleOf(t), tierLook2(editing ? FB.draft : look.style, t), { rarity: c.rarity, game: true }),
+      h('span', { class: 'small' }, kept.includes(t) ? `Tier ${t}` : `Tier ${t}: hidden`))));
+    draw();
+    const save = (st) => call('prices2:bases', { look: { key, style: st } });
+    return h('div', { class: 'fb-tier' },
+      h('div', { class: 'fb-tier-head ground p2-kind' },
+        h('div', { class: 'fb-tier-meta' }, h('div', { class: 'fb-tier-name' }, c.name), h('div', { class: 'small muted' }, look.own ? 'Your look' : 'Default look')),
+        h('select', { 'aria-label': `${name}: tiers shown`, onchange: async (e) => {
+          try { await call('prices2:bases', { min: { key, value: e.target.value } }); toast(`${name}: ${KIND_PICKS2.find(([v]) => v === e.target.value)[1]}`); } catch (err) { toast(err.message); }
+          renderFilters();
+        } }, KIND_PICKS2.map(([v, label]) => h('option', { value: v, selected: data.min[key] === v }, label))),
+        strip,
+        h('button', { class: editing ? 'primary sm' : 'sm', onclick: () => { if (editing) FB.editing = null; else { FB.editing = `base2:${key}`; FB.draft = structuredClone(look.style); } renderFilters(); } }, editing ? 'Close' : 'Edit look')),
+      editing ? lookEditor({ key, tier: key, customName: name, style: look.style }, () => renderFilters(), draw, { name, onSave: save, onReset: () => save(null), resetLabel: 'Use the default look' }) : null);
+  };
+  const kinds = data.levels.map((l) => h('div', { class: 'p2-tiers' }, h('h3', {}, l.label), data.cats.map((c) => kindRow(c, l))));
+
+  // ---------- the tiers: paint bases ----------
   let painting = null;
   const paint = (el, r) => {
     if (!painting || painting.has(r.name)) return;
     painting.add(r.name);
     const t = brush || r.priceTier;
-    el.className = `m2-cell r-${t === 'U' ? 'u' : t}`;
-    el.removeAttribute('style');
-    Object.assign(el.style, lookCss(t) || {});
-    el.firstChild.textContent = t === 'U' ? '?' : t;
+    el.className = `m2-cell r-${t}`;
+    el.firstChild.textContent = t;
   };
   const finish = async () => {
     if (!painting) return;
@@ -2214,19 +2145,17 @@ async function renderPrices2(body, view) {
     renderFilters();
   };
   const cell = (r) => {
-    const price = r.priced ? (r.listed ? `middle price ${ex(r.median)}, cheapest ${ex(r.cheapest)}, ${r.listed} listed${few(r) ? ' (few, so at most B)' : ''}` : 'none listed') : 'not priced yet';
+    const price = r.priced ? (r.listed ? `middle price ${ex(r.median)}, cheapest ${ex(r.cheapest)}, ${r.listed} listed${few(r) ? ' (few, so at most B)' : ''}` : 'none listed') : 'not priced';
     const el = h('button', {
-      class: `m2-cell r-${r.tier === 'U' ? 'u' : r.tier}${r.moved ? ' m2-moved' : ''}`, style: lookCss(r.tier) || {},
-      title: `${r.name} (${r.cls}): ${price}${r.moved ? `. Moved by you (its price says ${r.priceTier === 'U' ? 'Unknown' : r.priceTier})` : ''}`,
-    }, h('span', { class: 'm2-r', 'aria-hidden': 'true' }, r.tier === 'U' ? '?' : r.tier), h('span', { class: 'm2-n' }, r.moved ? `✎ ${r.name}` : r.name),
-    h('span', { class: 'small', style: { marginLeft: 'auto', opacity: 0.8 } }, r.listed ? `${few(r) ? '≈ ' : ''}${ex(r.median)}` : r.priced ? 'none listed' : ''));
+      class: `m2-cell r-${r.tier}${r.moved ? ' m2-moved' : ''}`,
+      title: `${r.name} (${r.cls}): ${price}${r.moved ? `. Moved by you (its price says ${r.priceTier})` : ''}`,
+    }, h('span', { class: 'm2-r', 'aria-hidden': 'true' }, r.tier), h('span', { class: 'm2-n' }, r.moved ? `✎ ${r.name}` : r.name),
+    h('span', { class: 'small', style: { marginLeft: 'auto', opacity: 0.8 } }, r.listed ? `${few(r) ? '≈ ' : ''}${ex(r.median)}` : ''));
     el.addEventListener('mousedown', (e) => { if (e.button !== 0) return; e.preventDefault(); painting = new Set(); paint(el, r); document.addEventListener('mouseup', finish, { once: true }); });
     el.addEventListener('mouseenter', () => paint(el, r));
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); painting = new Set(); paint(el, r); finish(); } });
     return el;
   };
-  // views, as on Rare ranks (FilterBlade's Control Tiering): by defence type, by class, by tier, or all
-  const TIERS = ['S', 'A', 'B', 'C', 'U'];
   const jewel = part === 'jewellery';
   const classes = jewel ? M2_JEWEL : [...M2_ARMOUR, ...M2_WEAPON, ...new Set(rows.map((r) => r.cls).filter((c) => !M2_ARMOUR.includes(c) && !M2_WEAPON.includes(c)))];
   FB.p2view = FB.p2view || {};
@@ -2242,20 +2171,11 @@ async function renderPrices2(body, view) {
   // one box per class or tier, packed into as many columns as fit, so names are never cut short
   const grid = h('div', { class: 'p2-cols' }, cols.map(([title, list]) => h('section', { class: 'p2-box' },
     h('div', { class: 'p2-box-head' }, title), h('div', { class: 'm2-col' }, list.length ? list.map(cell) : h('span', { class: 'small faint' }, 'No bases here.')))));
-  const saveLook = (t) => (st) => call('prices2:bases', { look: { tier: t, style: st } });
-  const tierBlocks = () => h('div', { class: 'p2-tiers' }, TIERS.map((t) => {
-    const list = rows.filter((r) => r.tier === t);
-    const bases = h('div', { class: 'p2-bases' }, list.length ? list.map(cell) : h('span', { class: 'small faint' }, 'No bases here.'));
-    const name = `${tierWord[t]} (${list.length})`;
-    if (data.looks[t]) return lookRow2(`price2:${t}`, name, data.looks[t], list[0]?.name || sample, 'Normal', saveLook(t), () => saveLook(t)(null), 'Use the default look', bases);
-    return h('div', { class: 'fb-tier' }, h('div', { class: 'fb-tier-head ground' }, h('div', { class: 'fb-tier-meta' }, h('div', { class: 'fb-tier-name' }, name),
-      h('div', { class: 'small muted' }, t === 'U' ? 'Not priced or none listed: left to your filter' : 'Left to your filter'))), bases);
-  }));
   const opt = (val, label) => h('option', { value: val, selected: val === v }, label);
-  const tierOpts = h('optgroup', { label: 'Tiers' }, TIERS.map((t) => opt(`r:${t}`, t === 'U' ? 'Unknown' : `Tier ${t}`)));
+  const tierOpts = h('optgroup', { label: 'Tiers' }, TIERS.map((t) => opt(`r:${t}`, `Tier ${t}`)));
   const select = h('select', { 'aria-label': 'Which bases', onchange: (e) => { FB.p2view[part] = e.target.value; renderFilters(); } },
-    jewel ? [h('optgroup', { label: 'All' }, opt('ar:', 'Show ALL by tier'), opt('a:', 'Show ALL by class')), h('optgroup', { label: 'Classes' }, M2_JEWEL.map((c) => opt(`c:${c}`, c))), tierOpts]
-      : [h('optgroup', { label: 'All' }, opt('ar:', 'Show ALL by tier'), opt('a:', 'Show ALL by class')),
+    jewel ? [h('optgroup', { label: 'All' }, opt('ar:', 'All by tier'), opt('a:', 'All by class')), h('optgroup', { label: 'Classes' }, M2_JEWEL.map((c) => opt(`c:${c}`, c))), tierOpts]
+      : [h('optgroup', { label: 'All' }, opt('ar:', 'All by tier'), opt('a:', 'All by class')),
         h('optgroup', { label: 'Defence Types' }, M2_DEF.map(([id, n]) => opt(`d:${id}`, n))),
         h('optgroup', { label: 'Armour Classes' }, M2_ARMOUR.map((c) => opt(`c:${c}`, c))),
         h('optgroup', { label: 'Weapon Classes' }, classes.filter((c) => !M2_ARMOUR.includes(c)).map((c) => opt(`c:${c}`, c))),
@@ -2263,104 +2183,22 @@ async function renderPrices2(body, view) {
   const bar = (items, on, set, label) => h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': label },
     items.map(([id, l]) => h('button', { class: `quiet sm${id === on ? ' on' : ''}`, role: 'radio', 'aria-checked': id === on ? 'true' : 'false', onclick: () => { set(id); renderFilters(); } }, id === on ? `☑ ${l}` : `☐ ${l}`)));
   const brushBar = h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': 'Brush' },
-    h('span', { class: 'small muted' }, 'Select brush:'),
-    BRUSHES.map((t) => h('button', { class: `m2-brush r-${t || 'u'}${t === brush ? ' on' : ''}`, style: lookCss(t) || {}, role: 'radio', 'aria-checked': t === brush ? 'true' : 'false', onclick: () => { FB.p2brush = t; renderFilters(); } }, t === brush ? '☑ ' : '☐ ', brushWord(t))));
+    h('span', { class: 'small muted' }, 'Brush:'),
+    BRUSHES.map((t) => h('button', { class: `m2-brush r-${t || 'u'}${t === brush ? ' on' : ''}`, role: 'radio', 'aria-checked': t === brush ? 'true' : 'false', onclick: () => { FB.p2brush = t; renderFilters(); } }, t === brush ? '☑ ' : '☐ ', brushWord(t))));
   const moved = level.rows.filter((r) => r.moved);
-  const allByTier = mode !== 'd' && mode !== 'c' && mode !== 'r' && mode !== 'a';
-  const sample = rows.find((r) => r.tier === 'S')?.name || (part === 'jewellery' ? 'Gold Ring' : 'Greatsword');
   mount(body, h('div', { class: 'fb' },
     h('aside', {}, cats),
     h('div', {},
       h('div', { class: 'fb-typehead' }, h('h2', {}, 'Base ranks')),
-      ranksModeBar(),
+      h('p', { class: 'small muted' }, 'In maps (area level 65+), weapons, armour and jewellery: each kind of drop shows the tiers you pick, with its own look. Everything else normal, magic or rare is hidden. Corrupted items, quality 21+, 2+ sockets and the filter\'s special and chancing bases are left to the filter.'),
+      kinds,
+      h('h3', {}, 'Tiers'),
+      h('p', { class: 'small muted' }, `Each base's tier comes from its trade price as a normal item, ${data.date}: the middle price of the 10 cheapest instant buyouts, in chaos (1 divine = ${Math.round(data.divineEx / data.chaosEx)} chaos). ≈: fewer than ${data.few} listed, so at most B. Click a base, or drag over several, to give them the brush's tier; ✎ marks the ones you moved, "By price" puts them back.`),
       bar([['gear', 'Weapons & Armours'], ['jewellery', 'Rings, Amulets, Belts']], part, (p) => { FB.m2part = p; }, 'Which items'),
       bar(data.levels.map((l) => [l.id, l.label]), level.id, (id) => { FB.p2level = id; }, 'Item level'),
-      h('p', { class: 'small muted' }, `Normal items on the trade site, ${data.date}: the middle price of the 10 cheapest instant buyouts, in chaos (1 divine = ${Math.round(data.divineEx / data.chaosEx)} chaos). ≈: fewer than ${data.few} listed, so at most B. Unknown: not priced yet, or none listed. Asking prices, not sales. Click a base, or drag over several, to move them to the brush's tier; ✎ marks the ones you moved, "By price" puts them back.`),
       h('div', { class: 'm2-bar' }, select, brushBar,
         moved.length ? h('button', { class: 'quiet sm', onclick: async () => { if (!confirm(`Put all ${moved.length} bases you moved at ${level.label.toLowerCase()} back to their price?`)) return; await call('prices2:bases', { move: { level: level.id, names: moved.map((r) => r.name), tier: null } }); toast('Back to their prices'); renderFilters(); } }, `Undo all my moves here (${moved.length})`) : null),
-      allByTier ? tierBlocks() : grid,
-      h('h3', {}, 'In your filter'),
-      h('p', { class: 'small muted' }, 'Normal and rare items of the ticked tiers show with these looks (rares keep their yellow text). Corrupted ones are left to the filter.'),
-      data.levels.map((l) => h('div', { class: 'm2-brushes' }, h('span', { class: 'small', style: { minWidth: '130px' } }, l.label), ['S', 'A', 'B'].map((t) => h('label', { class: 'check small' }, h('input', { type: 'checkbox', checked: data.show[l.id].includes(t), onchange: async (e) => {
-        const tiers = ['S', 'A', 'B'].filter((x) => (x === t ? e.target.checked : data.show[l.id].includes(x)));
-        try { await call('prices2:bases', { show: { level: l.id, tiers } }); toast(`${l.label}, tier ${t}: ${e.target.checked ? 'shown' : 'not shown'}`); } catch (err) { toast(err.message); }
-        renderFilters();
-      } }), `Show tier ${t}`)))),
-      h('label', { class: 'check small' }, h('input', { type: 'checkbox', checked: data.hide, onchange: async (e) => {
-        try { await call('prices2:bases', { hide: e.target.checked }); toast(e.target.checked ? 'Other normal and rare bases: hidden in maps' : 'Other normal and rare bases: the filter decides'); } catch (err) { toast(err.message); }
-        renderFilters();
-      } }), 'Hide every other normal and rare base in maps (area 65+). Quality 21+, 2+ sockets, corrupted, special and chancing bases are never hidden.'),
-      // the tier blocks above carry the looks in the "all by tier" view
-      allByTier ? null : ['S', 'A', 'B'].map((t) => lookRow2(`price2:${t}`, `Tier ${t} normal`, data.looks[t], sample, 'Normal', saveLook(t), () => saveLook(t)(null))))));
-}
-
-/** Base ranks: Rare ranks (the filter's ranking) or Normal items (by price). */
-function ranksModeBar() {
-  const on = FB.m2mode === 'normal' ? 'normal' : 'rare';
-  return h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': 'Which ranks' },
-    [['rare', 'Rare ranks (your filter\'s ranking)'], ['normal', 'Normal items (by trade price)']].map(([id, l]) => h('button', { class: `sm${id === on ? ' primary' : ' quiet'}`, role: 'radio', 'aria-checked': id === on ? 'true' : 'false', onclick: () => { FB.m2mode = id; renderFilters(); } }, l)));
-}
-
-/** One look you can change: a preview, Edit look, and back to the default. look: { style, own }. */
-function lookRow2(key, name, look, sample, rarity, onSave, onReset, resetLabel = 'Use the default look', below = null) {
-  const editing = FB.editing === key;
-  const preview = h('div', { class: 'fb-preview' });
-  const draw = () => mount(preview, dropLabel(sample, editing ? FB.draft : look.style, { rarity, game: true }), soundButton(window.UI.normalizeStyle(editing ? FB.draft : look.style).sound));
-  draw();
-  return h('div', { class: 'fb-tier' },
-    h('div', { class: 'fb-tier-head ground' }, preview,
-      h('div', { class: 'fb-tier-meta' }, h('div', { class: 'fb-tier-name' }, name), h('div', { class: 'small muted' }, look.own ? 'Your look' : resetLabel === 'Use the default look' ? 'Default look' : 'The filter\'s look')),
-      h('span', { class: 'spacer' }),
-      h('button', { class: editing ? 'primary sm' : 'sm', onclick: () => { if (editing) FB.editing = null; else { FB.editing = key; FB.draft = structuredClone(look.style || {}); } renderFilters(); } }, editing ? 'Close' : 'Edit look')),
-    editing ? lookEditor({ key, tier: key, customName: name, style: look.style }, () => renderFilters(), draw, { name, onSave, onReset, resetLabel }) : null, below);
-}
-
-// Show by rarity (maps): per kind of drop, the lowest rank shown. Lower ranks are hidden; kept ranks show with the filter's look.
-const MIN2 = [['off', 'Filter decides'], ['A', 'A only'], ['B', 'B and up'], ['C', 'C and up'], ['D', 'A to D'], ['all', 'All, untiered too'], ['none', 'Hide all']];
-function kindRows2(data) {
-  const save = async (args, msg) => {
-    try { const r = await call('matrix2:kind', args); Object.assign(data, r); toast(msg); } catch (e) { toast(e.message); }
-  };
-  const num = (value, label, onSet) => h('input', { type: 'number', min: 1, max: 100, value, class: 'm2-num', 'aria-label': label, onchange: (e) => onSet(Math.max(1, Math.min(100, Math.round(+e.target.value) || 1))) });
-  const minSel = (k, name) => h('select', { 'aria-label': `${name}: lowest rank shown`, onchange: (e) => save({ kind: k, min: e.target.value }, `${name}: ${MIN2.find(([v]) => v === e.target.value)[1]}`) },
-    MIN2.map(([v, l]) => h('option', { value: v, selected: (data.kinds[k] || 'off') === v }, l)));
-  const row = (k, name, extra) => h('div', { class: 'm2-kind' }, h('b', {}, name), minSel(k, name), extra || h('span'));
-  const lvl = (k, name) => h('label', { class: 'small muted' }, 'Item level ≥ ', num(data.ilvls[k] || 1, `${name}: lowest item level`, (v) => save({ kind: k, ilvl: v }, v > 1 ? `${name}: item level ${v} and up` : `${name}: any item level`)));
-  const hi = data.hiIlvl || 82;
-  // item tier (unidentified magic and rare): per rank, the lowest tier the filter's own "by item tier" rules show
-  const tiers = data.unidTiers;
-  const tierSel = (r, name) => h('select', { 'aria-label': `${name}: lowest item tier shown`, onchange: (e) => save({ unidTiers: { ...(tiers || {}), [r]: +e.target.value || null } }, `${name}: ${e.target.value ? `item tier ${e.target.value} and up` : 'not by item tier'}`).then(() => renderFilters()) },
-    h('option', { value: '', selected: !tiers?.[r] }, 'Not by item tier'), [2, 3, 4, 5].map((t) => h('option', { value: t, selected: tiers?.[r] === t }, `Tier ${t}${t < 5 ? '+' : ''}`)));
-  return h('div', { class: 'm2-kinds' },
-    h('h3', {}, 'Show by rarity'),
-    h('p', { class: 'small muted' }, 'In maps (area level 65+), for weapons, armour and jewellery. Ranks below your choice are hidden; the ranks you keep show with your filter\'s look for that rank, even where the filter itself would hide them. Corrupted and mirrored items are left to the filter.'),
-    row('normal', 'Normal', lvl('normal', 'Normal')), row('magic', 'Magic', lvl('magic', 'Magic')), row('rare', 'Rare', lvl('rare', 'Rare')),
-    h('h3', {}, 'High item level'),
-    h('p', { class: 'small muted' }, 'Items of this item level and up have their own choice; the rows above then leave them alone.'),
-    h('label', { class: 'small muted' }, 'Item level ≥ ', num(hi, 'High item level', (v) => save({ hiIlvl: v }, `High item level: ${v} and up`).then(() => renderFilters()))),
-    row('normal82', `Normal ${hi}+`), row('magic82', `Magic ${hi}+`), row('rare82', `Rare ${hi}+`),
-    h('h3', {}, 'Item tier'),
-    h('p', { class: 'small muted' }, 'Unidentified magic and rare items show their item tier. Per rank, the lowest item tier your filter\'s "by item tier" rules show. D also takes untiered bases.'),
-    h('label', { class: 'check small' }, h('input', { type: 'checkbox', checked: !!tiers, onchange: (e) => save({ unidTiers: e.target.checked ? { A: 2, B: 3, C: 4, D: 5 } : null }, e.target.checked ? 'Item tiers by rank: on' : 'Item tiers: the filter decides').then(() => renderFilters()) }), 'Set item tiers by rank'),
-    tiers ? ['A', 'B', 'C', 'D'].map((r) => h('div', { class: 'm2-kind' }, h('b', {}, `Rank ${r}`), tierSel(r, `Rank ${r}`), h('span'))) : null,
-    looksRows2(data));
-}
-
-/** Your own look per rank and rarity, used for the ranks you keep in Show by rarity (else the filter's own look). */
-function looksRows2(data) {
-  if (!data.looks) return null;
-  const rarity = ['Normal', 'Magic', 'Rare'].includes(FB.m2lookRarity) ? FB.m2lookRarity : 'Rare';
-  const sampleOf = (r) => Object.keys(data.ranks?.gear || {}).find((b) => data.ranks.gear[b] === r) || 'Vaal Regalia';
-  return h('div', {},
-    h('h3', {}, 'Looks'),
-    h('p', { class: 'small muted' }, 'The look of each rank, per rarity. It is used where Show by rarity keeps that rank; with "Filter decides" the filter keeps its own looks.'),
-    h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': 'Rarity' },
-      ['Normal', 'Magic', 'Rare'].map((x) => h('button', { class: `quiet sm${x === rarity ? ' on' : ''}`, role: 'radio', 'aria-checked': x === rarity ? 'true' : 'false', onclick: () => { FB.m2lookRarity = x; renderFilters(); } }, x === rarity ? `☑ ${x}` : `☐ ${x}`))),
-    ['A', 'B', 'C', 'D', 'U'].map((r) => {
-      const name = `${rarity} ${r === 'U' ? 'untiered' : `rank ${r}`}`;
-      const set = (style) => call('matrix2:kind', { look: { rarity, rank: r, style } });
-      return lookRow2(`rank2:${rarity}:${r}`, name, data.looks[`${rarity}:${r}`], sampleOf(r), rarity, set, () => set(null), 'Use the filter\'s look');
-    }));
+      grid)));
 }
 
 async function renderMyBases(body, view) {
@@ -3687,8 +3525,8 @@ window.showInFilter = (g) => {
   FB.tab = 'tiers';
   FB.revealNav = true;
   // PoE Helper's own pages (My bases, Base ranks, Cluster jewels, Campaign)
-  // PoE2 has one Base ranks page: Rare ranks, or Normal items for the price rules
-  if (isP2() && (g.special === 'basematrix' || g.special === 'normalitems')) { FB.goto = null; FB.type = '__m2:ranks'; FB.m2mode = g.special === 'normalitems' ? 'normal' : 'rare'; return; }
+  // PoE2 has its own Base ranks page
+  if (isP2() && g.special === 'basematrix') { FB.goto = null; FB.type = '__m2:ranks'; return; }
   const special = { mybases: MY_BASES, basematrix: BASE_MATRIX, clustergrid: CLUSTER_GRID, campaignhide: CAMPAIGN_HIDE, rarelooks: RARE_LOOKS, talismans: TALISMANS }[g.special];
   if (special) { FB.goto = null; FB.type = special; FB.matrixFocus = special === BASE_MATRIX && g.base ? g.base : null; FB.cjFocus = special === CLUSTER_GRID ? g.cluster || null : null; return; }
   // the cluster jewel rules aren't shown as tiers: their price table instead

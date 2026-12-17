@@ -1340,38 +1340,20 @@ class FilterManager {
     let text = applyTierPatch(baseText, patch);
     if (this.store.get('showAllCurrency')) text = showAllCurrency(text, new Set(Object.entries(patch.actions || {}).filter(([, a]) => a === 'Hide').map(([k]) => k)));
     if (text.startsWith('#Online Item Filter')) text = text.replace(/^(#(Online Item Filter|[a-zA-Z]+:[^\n]*)\r?\n)+/, '');
-    // Base ranks by rarity: your lowest rank per kind of drop, and the item tier rules per rank
-    const unid2 = this.store.get('rankUnidTier2');
-    if (unid2) text = R2.unidTiers2(text, unid2);
-    const kinds2 = this.store.get('rankKinds2') || {};
-    let rank2 = { top: [], shows: { normalMagic: [], rare: [] }, afterTiers: [] };
-    if (Object.keys(kinds2).length) {
-      const types = tierView(text, {}).types;
-      const filterLook = R2.looksOf2(types);
-      const ownLooks = this.store.get('rankLooks2') || {}; // { 'Rare:A': style }: your look for a rank and rarity, else the filter's
-      rank2 = R2.rankRules2(R2.ranksOf2(text, require('../poe2/bases2.json').bases, types), (part, rarity, hi, rank) => ownLooks[`${rarity}:${rank}`] || filterLook(part, rarity, hi, rank),
-        { kinds: kinds2, ilvls: this.store.get('rankIlvl2') || {}, hiIlvl: this.store.get('rankHiIlvl2') || 82, unidTiers: unid2, protect: R2.protectedOf2(types) });
-    }
     const clean = (list) => list.map((r) => cleanRule(r, fix)).filter(Boolean);
-    const topShows = []; // when the filter has no hide layer to put them before
-    for (const [key, re] of [['normalMagic', /\$type->hidelayer\s+\$tier->normalmagicendgame\b/], ['rare', /\$type->hidelayer\s+\$tier->raresendgame\b/]]) {
-      const at = R2.insertBefore(text, re, clean(rank2.shows[key]));
-      if (at === false) topShows.push(...rank2.shows[key]); else text = at;
-    }
     const myBases = (this.store.get('myBases') || []).filter((e) => e.enabled !== false && e.base).map((e) => myBaseRule(e, this.store.get('myBasesStyle') || MY_BASES_STYLE));
     const hidden = hiddenBaseRules(baseText, patch, {});
     const collected = collectedRules(this.store.get('collectedHideBases') || [], { poe2: true });
-    // Base prices (Normal items): the tiers shown for normal and rare items, and a hide for the rest in maps; above the
-    // Base ranks rules but under your own rules and hides. Special, chancing and valuable bases are never hidden.
-    const price2 = require('../poe2/base-prices2').priceRules2(require('../poe2/bases2.json').bases, require('../poe2/base-prices2.json'),
-      { moves: this.store.get('priceMoves2') || {}, looks: this.store.get('priceLooks2') || {}, show: this.store.get('basePrices2Show'), hide: this.store.get('basePrices2Hide'),
-        protect: R2.protectedOf2(tierView(text, {}).types) });
-    const overrides = clean([...myBases, ...this.overrides(), ...collected, ...hidden, ...price2, ...rank2.top, ...topShows]);
+    // Base ranks: the tiers each kind of drop shows, and a hide for the rest in maps; under your own rules and hides.
+    // The filter's special and chancing bases are never hidden.
+    const base2 = require('../poe2/base-prices2').baseRules2(require('../poe2/bases2.json').bases, require('../poe2/base-prices2.json'),
+      { moves: this.store.get('priceMoves2') || {}, min: this.store.get('baseMin2'), looks: this.store.get('baseLooks2') || {}, protect: R2.protectedOf2(tierView(text, {}).types) });
+    const overrides = clean([...myBases, ...this.overrides(), ...collected, ...hidden, ...base2]);
     this.lastDropped = [...check.dropped].filter((v) => !forced.has(v));
     const droppedKey = this.lastDropped.join('\u0001');
     if (this.lastDropped.length && droppedKey !== this.lastDroppedLogged) this.log('left out unknown item names', this.lastDropped.join(', '));
     this.lastDroppedLogged = droppedKey;
-    let out = finalCheck(insertAfterItemTiers(buildHelperFilter({ baseText: text, overrides, economy: [], header: { baseName: onlineFilterName(base) || path.basename(base) } }), clean(rank2.afterTiers)), fix, this.log);
+    let out = finalCheck(buildHelperFilter({ baseText: text, overrides, economy: [], header: { baseName: onlineFilterName(base) || path.basename(base) } }), fix, this.log);
     out = showMissingUniques(out, this.store.get('collectMissingBases') || []);
     const sizes = this.store.get('sizeAdjust');
     if (sizes && Object.values(sizes).some((v) => Number(v))) out = adjustSizes(out, sizes);
