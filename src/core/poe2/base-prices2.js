@@ -16,11 +16,26 @@ function priceTier2(p) {
   return 'C';
 }
 
+// every base of these classes counts: jewellery, and sceptres (none drops at 65+, and each grants its own skill)
+const ALL_OF = [...JEWEL, 'Sceptres'];
+/** Endgame bases (drop level 65+, all jewellery and sceptres): the bases Normal items and Rare ranks list. [DNT] bases are unreleased. */
+const endgame2 = (b) => !b[0].startsWith('[') && (ALL_OF.includes(b[1]) || (b[3] || 0) >= 65);
+
+// shown by default: S at item level 80-81, S and A at 82+ (everything else normal or rare is hidden in maps)
+const DEFAULT_SHOW2 = { i82: ['S', 'A'], i80: ['S'] };
+/** The tiers shown at one item level band, from settings.basePrices2Show ({ i82: ['S', 'A'], i80: [] }); anything else
+ * (unset, or the old true/false and single list) is the default. */
+const shownTiers2 = (v, level) => {
+  const list = v && typeof v === 'object' && !Array.isArray(v) && Array.isArray(v[level]) ? v[level] : DEFAULT_SHOW2[level] || [];
+  return Object.keys(LOOKS2).filter((t) => list.includes(t));
+};
+/** settings.basePrices2Show for every band, defaults filled in. */
+const showAll2 = (v) => Object.fromEntries(LEVELS2.map(([l]) => [l, shownTiers2(v, l)]));
+
 /** Every endgame base (drop level 65+, all jewellery) with its price and tier at one item level ('i82' or 'i80'); moves: { base: tier } you set by hand. */
 function priceTiers2(bases, data, level, moves = {}) {
   const rows = data?.rows || {};
-  // [DNT] bases are unreleased
-  return bases.filter((b) => !b[0].startsWith('[') && (JEWEL.includes(b[1]) || (b[3] || 0) >= 65)).map((b) => {
+  return bases.filter(endgame2).map((b) => {
     const p = rows[b[0]]?.[level];
     const moved = PRICE_TIERS2.includes(moves[b[0]]);
     return { name: b[0], cls: b[1], def: b[2] || '', jewel: JEWEL.includes(b[1]), tier: moved ? moves[b[0]] : priceTier2(p), moved, priceTier: priceTier2(p), median: p ? p[0] : null, cheapest: p ? p[1] : null, listed: p ? p[2] : null, priced: !!p };
@@ -35,21 +50,38 @@ const LOOKS2 = {
 };
 const BANDS2 = { i82: [['>=', '82']], i80: [['>=', '80'], ['<=', '81']] };
 
-/** Show rules for normal (not corrupted) bases in S, A or B, one per tier and item level band. s: { moves: { i82: { base: tier } }, looks: { S: style } } */
+const RARE_TEXT = [255, 255, 119, 255]; // a rare keeps the tier's frame and background, with the game's rare yellow text
+// high quality or many sockets: never hidden by the catch-all (as Base ranks does)
+const NOT_EXCEPTIONAL = [{ keyword: 'Quality', op: '<', values: ['21'] }, { keyword: 'Sockets', op: '<', values: ['2'] }];
+
+/**
+ * Normal items decides normal and rare items: the shown tiers per item level band (normal and rare, not corrupted),
+ * then, unless s.hide is false, one hide for every other normal or rare equipment base in maps (area 65+).
+ * s: { moves: { i82: { base: tier } }, looks: { S: style }, show: basePrices2Show, hide: basePrices2Hide, protect: Set of bases never hidden }
+ */
 function priceRules2(bases, data, s = {}) {
   const out = [];
   for (const [level, label] of LEVELS2) {
     const rows = priceTiers2(bases, data, level, s.moves?.[level]);
-    for (const t of Object.keys(LOOKS2)) {
+    for (const t of shownTiers2(s.show, level)) {
       const list = rows.filter((r) => r.tier === t).map((r) => r.name).sort();
       if (!list.length) continue;
-      out.push({ id: `price2-${level}-${t}`, enabled: true, action: 'Show', group: 'prices2', label: `Base prices: normal ${label.toLowerCase()}, tier ${t}`,
-        conditions: [{ keyword: 'Rarity', values: ['Normal'] }, { keyword: 'Corrupted', values: ['False'] },
-          ...BANDS2[level].map(([op, v]) => ({ keyword: 'ItemLevel', op, values: [v] })), { keyword: 'BaseType', op: '==', values: list }],
-        style: s.looks?.[t] || LOOKS2[t] });
+      const look = s.looks?.[t] || LOOKS2[t];
+      for (const rarity of ['Normal', 'Rare']) {
+        out.push({ id: `price2-${level}-${t}${rarity === 'Rare' ? '-rare' : ''}`, enabled: true, action: 'Show', group: 'prices2', label: `Base prices: ${rarity.toLowerCase()} ${label.toLowerCase()}, tier ${t}`,
+          conditions: [{ keyword: 'Rarity', values: [rarity] }, { keyword: 'Corrupted', values: ['False'] },
+            ...BANDS2[level].map(([op, v]) => ({ keyword: 'ItemLevel', op, values: [v] })), { keyword: 'BaseType', op: '==', values: list }],
+          style: rarity === 'Rare' ? { ...look, text: RARE_TEXT } : look });
+      }
     }
+  }
+  if (s.hide !== false) {
+    const all = [...new Set(bases.filter((b) => !b[0].startsWith('[') && !s.protect?.has(b[0])).map((b) => b[0]))].sort();
+    if (all.length) out.push({ id: 'price2-hide', enabled: true, action: 'Hide', group: 'prices2', label: 'Base prices: other normal and rare bases in maps',
+      conditions: [{ keyword: 'Rarity', values: ['Normal', 'Rare'] }, { keyword: 'AreaLevel', op: '>=', values: ['65'] }, { keyword: 'Mirrored', values: ['False'] }, { keyword: 'Corrupted', values: ['False'] },
+        ...NOT_EXCEPTIONAL, { keyword: 'BaseType', op: '==', values: all }], style: { disableDropSound: true } });
   }
   return out;
 }
 
-module.exports = { PRICE_TIERS2, TIERS2, FEW2, LEVELS2, LOOKS2, priceRules2, priceTier2, priceTiers2 };
+module.exports = { PRICE_TIERS2, TIERS2, FEW2, LEVELS2, LOOKS2, DEFAULT_SHOW2, endgame2, shownTiers2, showAll2, priceRules2, priceTier2, priceTiers2 };
