@@ -328,3 +328,14 @@ test('currency exchange: selling, with an orb under "I Want" and the item under 
   const title = P('CURRENCY EXCHANGE', 387, 93, 565, 107);
   assert.deepStrictEqual(R.readExchangeNames([title, P('Chaos Orb', 236, 177, 300, 189), P("Farrul's Rune of the", 615, 169, 727, 181), P('Hunt', 615, 183, 641, 195)], title), { want: 'Chaos Orb', have: "Farrul's Rune of the Hunt" });
 });
+
+test('currency exchange: one item however OCR reads its name; levels stay apart', () => {
+  const known = ['uncut skill gem level 19', 'uncut skill gem level 20', 'farruls rune of the hunt'];
+  for (const n of ['Uncut Skill Gem (Level 20)', 'Uncut Skill Gem (Leve1 2O)', 'Uncut Skil Gem Level 20']) assert.strictEqual(R.itemKey(n, known), 'uncut skill gem level 20', n);
+  assert.strictEqual(R.itemKey('Uncut Skill Gem (Level 19)', known), 'uncut skill gem level 19');
+  assert.strictEqual(R.itemKey('Farruls Rune of tne Hunt', known), 'farruls rune of the hunt');
+  // read without its level: the gem just looked at, else kept apart
+  assert.strictEqual(R.itemKey('Uncut Skill Gem (Level', known, ['uncut skill gem level 20']), 'uncut skill gem level 20');
+  assert.strictEqual(R.itemKey('Uncut Skill Gem (Level', known, []), 'uncut skill gem level');
+  assert.strictEqual(R.itemWords('uncut skill gem level 20'), 'uncut skill gem level');
+});

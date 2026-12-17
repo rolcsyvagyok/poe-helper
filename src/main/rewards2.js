@@ -377,11 +377,22 @@ function createRewards2({ services, log = () => {} }) {
   // what one of each item cost in each payment seen (kept 15 minutes), and the orbs' own rates seen in the exchange
   // (Chaos for Exalted and so on), which beat poe.ninja's for the comparison
   const DEAL_KEEP = 15 * 60 * 1000; const deals = new Map(); const live = new Map();
-  function notePrice(row) {
+  function notePrice(row, table) {
     const p = R.rowPrice(row);
     if (!p) return null;
-    // buying and selling the same item are kept apart
-    const key = `${p.mode}:${R.norm(p.item)}`;
+    // buying and selling the same item are kept apart; the name read this time snaps to the item it is (OCR reads a
+    // name a little differently from second to second, and each currency's price must land on the same item)
+    const pre = `${p.mode}:`;
+    const mine = [...deals.entries()].filter(([k]) => k.startsWith(pre));
+    const seen = mine.map(([k]) => k.slice(pre.length));
+    // newest first: the item you are looking at
+    const recent = mine.sort((a, b) => Math.max(...Object.values(b[1].units).map((u) => u.at)) - Math.max(...Object.values(a[1].units).map((u) => u.at))).map(([k]) => k.slice(pre.length));
+    const key = `${pre}${R.itemKey(p.item, [...seen, ...(table ? table.keys() : [])], recent)}`;
+    // a deal first read without the item's numbers joins it once the full name is read
+    if (!deals.has(key) && /\d/.test(key)) {
+      const short = `${pre}${R.itemWords(key.slice(pre.length))}`;
+      if (short !== key && deals.has(short)) { deals.set(key, deals.get(short)); deals.delete(short); }
+    }
     const d = deals.get(key) || { name: p.item, mode: p.mode, units: {} };
     d.units[p.unit] = { per: p.per, at: Date.now() }; d.name = p.item; deals.set(key, d);
     const wantUnit = R.payUnit(row.want);
@@ -419,7 +430,7 @@ function createRewards2({ services, log = () => {} }) {
     const rates = R.exchangeRates(table, divineEx);
     if (!rates.length) return null;
     // the item picked and what it costs in the payment picked; with the others seen for it, which is cheapest
-    const deal = row ? dealOf(notePrice(row), table) : null;
+    const deal = row ? dealOf(notePrice(row, table), table) : null;
     const league = tableLeague;
     const saved = league ? services.poe2.ninja2.savedExchange(league, 'Currency') : null;
     freshCurrency(league, saved?.savedAt || 0);
