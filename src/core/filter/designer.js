@@ -124,12 +124,14 @@ const PRESETS = [
 
 /**
  * Every tier keeps FilterBlade's own sound for it (Currency Tier 1 the Divine sound 6, uniques 3, maps 4 and 5,
- * and so on): a design changes the look, not the sound. A sound file you added yourself stays.
+ * and so on): a design changes the look, not the sound. A sound file you picked for a tier stays: one of the app's
+ * tinks or one you added (both live in poehelper-sounds/; the themes' own tinks of old versions were taken out of
+ * everyone's settings by the gameSoundsV1 upgrade, so a sound file on a tier now is always your pick).
  */
+const ownSound = (st) => !!st?.customSound;
 function withFilterSound(st) {
   if (!st) return st;
-  const own = st.customSound && !/^poehelper-sounds\//.test(st.customSound);
-  if (own) return st;
+  if (ownSound(st)) return st;
   const { sound: _s, customSound: _c, customVolume: _v, ...rest } = st;
   return { ...rest, keepSound: true };
 }
@@ -143,8 +145,7 @@ function withLevelSound(st, level) {
   if (!st) return st;
   const id = LEVEL_SOUNDS[level];
   if (!id) return withFilterSound(st);
-  const own = st.customSound && !/^poehelper-sounds\//.test(st.customSound);
-  if (own || st.noSound || (st.sound?.id && !st.keepSound)) return st; // a sound you picked (or "No sound") stays
+  if (ownSound(st) || st.noSound || (st.sound?.id && !st.keepSound)) return st; // a sound you picked (or "No sound") stays
   const { sound: _s, customSound: _c, customVolume: _v, keepSound: _k, ...rest } = st;
   return { ...rest, sound: { id, volume: 300 } };
 }

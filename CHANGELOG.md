@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.245 - 2026-12-17
+
+* [Tier designer] A sound you pick for a tier now plays in the game. Sounds you added yourself (and the app's tinks) were swapped for the game's alert sound when the filter was written.
+- Tiers you haven't given a sound still get the theme's game sound, and "No sound" stays silent.
+
 ## 1.0.244 - 2026-12-17
 
 * [Loot filter] PoE2: a new League mechanics category: Conquerors, Abyss, Breach, Expedition, Essences, Delirium, Temple and Ritual, each with its own items (fluxes, bones, omens, splinters, Soul Cores and more).
