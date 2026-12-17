@@ -1886,6 +1886,8 @@ function registerIpc() {
   });
   handle('art:icons', (names) => services.categoryArt(Array.isArray(names) ? names.map(String).slice(0, 60) : []));
   handle('tray:hide', () => { hideToTray(); return true; });
+  // Settings → Quit: the same as the tray menu's Quit, for when the taskbar or tray icon can't be reached
+  handle('app:quit', () => { quitting = true; setTimeout(() => app.quit(), 50); return true; });
   // small pictures (the menu, Settings) use the version drawn for small sizes, so they don't turn muddy
   // 'mark': the flask alone, without its square, for the menu next to the app's name
   const smallIcon = (kind) => {

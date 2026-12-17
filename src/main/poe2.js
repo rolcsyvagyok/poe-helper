@@ -175,11 +175,15 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     const lists = listsForType2(type);
     if (!lists.length) return null;
     const league = await getLeague();
+    // the loot filter prices PoE2 in chaos: poe.ninja's exalted values over a Chaos Orb's worth in exalted
+    const chaosEx = await ninja2.chaosInEx(league).catch(() => null);
+    if (!(chaosEx > 0)) throw new Error('poe.ninja has no Chaos Orb price for PoE2 right now.');
     const data = {};
     for (const l of lists) {
-      try { data[l] = await ninja2.rows(league, l); } catch (e) { log('poe2 tier prices', l, e.message); }
+      try { data[l] = (await ninja2.rows(league, l)).map((r) => ({ ...r, chaos: r.chaos / chaosEx })); } catch (e) { log('poe2 tier prices', l, e.message); }
     }
-    return { league, data, divine: await ninja2.divineInEx(league).catch(() => null) };
+    const div = await ninja2.divineInEx(league).catch(() => null);
+    return { league, data, divine: div > 0 ? div / chaosEx : null, chaosEx };
   }
 
   // item pictures for PoE2 (its Divine Orb, not PoE1's): only GGG's image server
@@ -195,7 +199,8 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     if (!plain.length) return {};
     const league = await getLeague();
     const m = await ninja2.art(league, plain, { uniques });
-    return Object.fromEntries(Object.entries(m).filter(([, u]) => /^https:\/\/web\.poecdn\.com\//.test(u || '')));
+    // GGG's image server, or poe.ninja's own (where its PoE2 lists point now)
+    return Object.fromEntries(Object.entries(m).filter(([, u]) => /^https:\/\/(web\.poecdn\.com|assets\.poe\.ninja)\//.test(u || '')));
   }
 
   return { art, tierPriceData, priceText, tradePrepare, tradeSiteUrl, tradeSearch, tradeBulk, getLeague, leagues, ninja2, gemNames, gemPrice, gemSaved };

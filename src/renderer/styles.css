@@ -2468,6 +2468,9 @@ td.cj-here .cj-cell { box-shadow: 0 0 0 2px #4a90d9; }
 :is(.m2-cell, .m2-brush).r-C { background: #f6c443; }
 :is(.m2-cell, .m2-brush).r-D { background: #f08c3a; }
 :is(.m2-cell, .m2-brush).r-u { background: #8e1c24; color: #f3d6d6; border: 1px dashed #f3d6d6; }
+.p2-tiers { display: grid; gap: 10px; margin: 8px 0 14px; }
+.p2-bases { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px; }
+.p2-bases .m2-cell { width: 250px; }
 .m2-cell.m2-moved { border: 1px dashed #111; }
 .m2-cell:hover, .m2-cell:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .m2-card { position: fixed; z-index: 50; width: 260px; display: grid; justify-items: center; gap: 4px; padding: 10px; background: var(--panel, #15151a); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px #000a; pointer-events: none; text-align: center; }
