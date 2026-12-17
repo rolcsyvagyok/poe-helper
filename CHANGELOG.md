@@ -5,6 +5,10 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.240 - 2026-12-17
+
+- PoE2 looks a little different from PoE1 on every theme: a gold name and menu marker and a warm glow, so you can see which game you are in.
+
 ## 1.0.239 - 2026-12-17
 
 * [Loot filter] PoE2: prices on the Loot filter page are now in chaos, like PoE1. Type tier prices in chaos or divines; prices you typed in exalted still count.
