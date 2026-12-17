@@ -56,6 +56,11 @@ test('a PoE2 filter is written with your moves and strictness, and none of the P
   assert.doesNotMatch(out, /Vaal Regalia|Class[^\n]*Wand/);
   // Base prices: valuable normal bases shown, unless turned off
   assert.match(out, /Show # Base prices: normal item level 82\+, tier S\r?\n\tRarity Normal\r?\n\tCorrupted False\r?\n\tItemLevel >= 82\r?\n\tBaseType == [^\n]*"Greatsword"/);
+  // your own looks: a price tier, and a rank of Show by rarity
+  Object.assign(st, { priceLooks2: { S: { fontSize: 33, text: [1, 2, 3, 255] } }, rankKinds2: { rare: 'all' }, rankLooks2: { 'Rare:U': { fontSize: 31, text: [4, 5, 6, 255] } } });
+  const own = fs.readFileSync(m.write(), 'utf8');
+  assert.match(own, /tier S\r?\n(\t[^\n]*\n)*?\tSetFontSize 33\r?\n\tSetTextColor 1 2 3 255/);
+  assert.match(own, /Show # Base ranks: rare [^\n]*untiered\r?\n(\t[^\n]*\n)*?\tSetFontSize 31\r?\n\tSetTextColor 4 5 6 255/);
   st.basePrices2Show = false;
   assert.doesNotMatch(fs.readFileSync(m.write(), 'utf8'), /Base prices:/);
 });

@@ -5,6 +5,14 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.238 - 2026-12-17
+
+* [Base ranks] PoE2: the base prices are now part of Base ranks: switch to "Normal items" at the top. Click or drag over bases to move them to another tier by hand.
+* [Base ranks] PoE2: change the look of each tier: S, A and B normal items, and each rank of normal, magic and rare items.
+- Bases you moved show ✎ and a dashed frame; the "By price" brush, or "Undo all my moves here", puts them back.
+- Rank looks are used where Show by rarity keeps that rank. With "Filter decides" the filter keeps its own looks.
+- The separate Base prices page is gone.
+
 ## 1.0.237 - 2026-12-17
 
 * [Loot filter] PoE2: Base prices is out of beta, in chaos, with every base priced, jewellery and item level 80–81 too. Tiers: S 10+ chaos, A 5–10, B 2–5, C under 2.

@@ -31,3 +31,13 @@ test('price rules: S, A and B normal bases per item level band, C left to the fi
   assert.deepStrictEqual(i80.slice(0, 4).map((c) => [c.keyword, c.op, c.values[0]]), [['Rarity', undefined, 'Normal'], ['Corrupted', undefined, 'False'], ['ItemLevel', '>=', '80'], ['ItemLevel', '<=', '81']]);
   assert.strictEqual(rules[0].style.icon.shape, 'Square');
 });
+
+test('price ranks: bases you moved by hand and your own looks win', () => {
+  const bases = [['Greatsword', 'Two Hand Swords', '', 80], ['Khanda', 'Two Hand Swords', '', 78]];
+  const data = { rows: { Greatsword: { i82: [42, 30, 123] }, Khanda: { i82: [4, 3, 234] } } };
+  const t = P.priceTiers2(bases, data, 'i82', { Khanda: 'S', Greatsword: 'bogus' });
+  assert.deepStrictEqual(t.map((r) => [r.name, r.tier, r.moved, r.priceTier]), [['Greatsword', 'S', false, 'S'], ['Khanda', 'S', true, 'B']]);
+  const own = { fontSize: 30, text: [1, 2, 3, 255] };
+  const rules = P.priceRules2(bases, data, { moves: { i82: { Greatsword: 'C' } }, looks: { B: own } });
+  assert.deepStrictEqual(rules.map((r) => [r.id, r.conditions.at(-1).values, r.style]), [['price2-i82-B', ['Khanda'], own]]);
+});
