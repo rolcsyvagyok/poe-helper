@@ -5,6 +5,10 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.241 - 2026-12-17
+
+- PoE2: the Currency Exchange bar has its own section in Settings. Switched off, it reads nothing and asks poe.ninja nothing.
+
 ## 1.0.240 - 2026-12-17
 
 - PoE2 looks a little different from PoE1 on every theme: a gold name and menu marker and a warm glow, so you can see which game you are in.
