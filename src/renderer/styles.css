@@ -2532,3 +2532,13 @@ body.rw { background: transparent; overflow: hidden; user-select: none; }
 .xc-verdict { font-family: system-ui, sans-serif; font-size: 0.8em; font-weight: 600; color: #f0cf8a; margin-left: 0.3em; letter-spacing: 0.02em; }
 .xc-more { font-family: system-ui, sans-serif; font-size: 0.8em; color: #c2b192; margin-left: 0.3em; }
 .xc-hint { font-family: system-ui, sans-serif; font-size: 0.75em; color: #ab9b82; font-style: italic; }
+
+/* ================= PoE2: the same theme with a warm ember touch, so you can see which game you are in =================
+   On top of any theme: a faint glow from the top, a gold name and menu marker, an ember line along the menu. */
+body[data-game="poe2"] { --nav-bar: #d9a55b; --p2-ember: #c8632a; }
+body[data-game="poe2"] .main { background: radial-gradient(1100px 420px at 80% -140px, #c8632a1f, transparent 70%) fixed; }
+body[data-game="poe2"] .rail { box-shadow: inset -1px 0 0 #c8632a40; }
+body[data-game="poe2"] .rail .name { color: #e8c38a; text-shadow: 0 0 18px #c8632a55, 0 1px 0 #000; }
+body[data-game="poe2"] .rail nav button.active { box-shadow: inset 2px 0 0 #d9a55b; }
+body[data-game="poe2"] .rail nav button.active .nav-ic { color: #d9a55b; }
+body[data-game="poe2"] .game-switch button.on { background: linear-gradient(#d9a55b, #a8692c); color: #1a0f05; box-shadow: 0 0 12px #c8632a55; }
