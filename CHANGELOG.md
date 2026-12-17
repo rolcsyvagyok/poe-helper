@@ -5,6 +5,17 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.244 - 2026-12-17
+
+* [Loot filter] PoE2: a new League mechanics category: Conquerors, Abyss, Breach, Expedition, Essences, Delirium, Temple and Ritual, each with its own items (fluxes, bones, omens, splinters, Soul Cores and more).
+* [Loot filter] PoE2: hide waystones below a tier in one click (Tier 5, 10, 13, 15 or 16). Unique waystones still show.
+* [Loot filter] PoE2: the price review starts with set prices per tier (S 1 divine, A 5c, B 1c, C 0.2c, D 0.1c) and also checks fragments. Expedition fluxes are priced now.
+* [Base ranks] PoE2: the price check shows a base's tier on Base ranks, with buttons to move it to another tier. A trade search says which tier its price fits.
+- PoE2 sidebar: Fragments, Tablets & Keys has its own category above Waystones. Gems, Socketables and Gold are together. Uniques and Flasks, Charms, Jewels are under Bases. "Highlight specific bases" is now in Bases → Special items. Campaign currency is under Campaign. "Last league" is no longer listed; its rules stay in your filter.
+- League mechanics pages only change what you see: moving a flux still moves it in your Currency tiers.
+- Price review: League mechanics have their own section. The price buttons no longer show on pages that can't be priced, and Uniques has them.
+- Fewer poe.ninja requests for category pictures.
+
 ## 1.0.243 - 2026-12-17
 
 * [Base ranks] PoE2: Base ranks is one simple page. Every base has a tier, S, A, B or C. Normal, magic, rare and tiered rare items, at item level 80-81 and 82+, each show the tiers you pick with their own look, and you can see every look on the page. Everything else normal, magic or rare is hidden in maps.
