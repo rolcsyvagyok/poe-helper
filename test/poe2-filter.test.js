@@ -54,17 +54,15 @@ test('a PoE2 filter is written with your moves and strictness, and none of the P
   assert.match(out, /BaseType == "Divine Orb" "Perfect Exalted Orb" "Regal Orb"/);
   assert.match(out, /Hide # \$type->gold \$tier->any/);
   assert.doesNotMatch(out, /Vaal Regalia|Class[^\n]*Wand/);
-  // Base prices: valuable normal bases shown, unless turned off
-  assert.match(out, /Show # Base prices: normal item level 82\+, tier S\r?\n\tRarity Normal\r?\n\tCorrupted False\r?\n\tItemLevel >= 82\r?\n\tBaseType == [^\n]*"Greatsword"/);
-  // your own looks: a price tier, and a rank of Show by rarity
-  Object.assign(st, { priceLooks2: { S: { fontSize: 33, text: [1, 2, 3, 255] } }, rankKinds2: { rare: 'all' }, rankLooks2: { 'Rare:U': { fontSize: 31, text: [4, 5, 6, 255] } } });
+  // Base ranks: the kinds of drop show their tiers, the rest is hidden in maps
+  assert.match(out, /Show # Base ranks: normal item level 82\+, tier S\r?\n\tRarity Normal\r?\n\tCorrupted False\r?\n\tMirrored False\r?\n\tItemLevel >= 82\r?\n\tBaseType == [^\n]*"Greatsword"/);
+  assert.match(out, /Hide # Base ranks: every other normal, magic and rare base in maps\r?\n\tRarity Normal Magic Rare\r?\n\tAreaLevel >= 65/);
+  assert.ok(out.indexOf('tiered rare item level 82+, tier S') < out.indexOf('Base ranks: rare item level 82+, tier S'));
+  // your own look for a kind, and a kind that shows nothing
+  Object.assign(st, { baseLooks2: { 'normal:i82': { fontSize: 33, text: [1, 2, 3, 255] } }, baseMin2: { 'rare:i82': 'none' } });
   const own = fs.readFileSync(m.write(), 'utf8');
-  assert.match(own, /tier S\r?\n(\t[^\n]*\n)*?\tSetFontSize 33\r?\n\tSetTextColor 1 2 3 255/);
-  assert.match(own, /Show # Base ranks: rare [^\n]*untiered\r?\n(\t[^\n]*\n)*?\tSetFontSize 31\r?\n\tSetTextColor 4 5 6 255/);
-  // the rest is hidden in maps under the shows; with no tier ticked and the hide off, nothing of it is written
-  assert.match(own, /Hide # Base prices: other normal and rare bases in maps\r?\n\tRarity Normal Rare\r?\n\tAreaLevel >= 65/);
-  Object.assign(st, { basePrices2Show: { i82: [], i80: [] }, basePrices2Hide: false });
-  assert.doesNotMatch(fs.readFileSync(m.write(), 'utf8'), /Base prices:/);
+  assert.match(own, /normal item level 82\+, tier A\r?\n(\t[^\n]*\n)*?\tSetFontSize 40\r?\n\tSetTextColor 1 2 3 255/);
+  assert.doesNotMatch(own, /Base ranks: rare item level 82\+/);
 });
 
 test('poe.ninja lists that price PoE2 filter categories', () => {

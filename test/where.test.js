@@ -67,7 +67,3 @@ test('FilterBlade unidentified item tiers point at Base ranks', () => {
   assert.equal(r.goto.special, 'basematrix');
 });
 
-test('PoE2 Normal items rules point to Normal items', () => {
-  const r = whereInFilter('Show # Base prices: normal item level 82+, tier S\n', { line: 1, comment: 'Base prices: normal item level 82+, tier S' });
-  assert.deepStrictEqual(r.goto, { page: 'filters', special: 'normalitems' });
-});

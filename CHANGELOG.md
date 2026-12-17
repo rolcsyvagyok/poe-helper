@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.243 - 2026-12-17
+
+* [Base ranks] PoE2: Base ranks is one simple page. Every base has a tier, S, A, B or C. Normal, magic, rare and tiered rare items, at item level 80-81 and 82+, each show the tiers you pick with their own look, and you can see every look on the page. Everything else normal, magic or rare is hidden in maps.
+- Defaults: tier S at item level 80-81 (tiered rares S and A), S and A at 82+ (tiered rares S to B).
+- Bases with no price are tier C.
+- Rare ranks, "show by rarity" and the item tier settings are gone; their settings no longer change your filter.
+
 ## 1.0.242 - 2026-12-17
 
 * [Base ranks] PoE2: Normal items now decides which normal and rare items you see in maps: tier S at item level 80-81, S and A at 82+, the rest hidden. Change the tiers per item level, or turn the hiding off, under "In your filter".

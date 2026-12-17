@@ -909,13 +909,13 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // ---------- loot filter settings to share: everything you set up for the filter, in one file ----------
   // Not in it: your account, login, league, filter folder, which filter file you use, history, saved themes.
   const FILTER_KEYS = ['sizeAdjust', 'alwaysShow', 'collectHide', 'uniqueCollection', 'collectHideBelow', 'collectedHideBases', 'collectMissingBases', 'rankUnidRarity', 'rankStrands', 'mapHide', 'strictness', 'tierPatch', 'overrides', 'economy', 'clusterGrid', 'clusterAuto', 'clusterAutoCells', 'talismans', 'talismanRest', 'baseMatrix', 'baseMatrixOpts', 'baseRanks', 'hiddenGroups', 'campaignHide', 'showAllCurrency', 'rankKinds', 'rankCraftIlvl', 'rankIlvl', 'rankUnidTier',
-    'rankKinds2', 'rankIlvl2', 'rankHiIlvl2', 'rankUnidTier2', 'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'basePrices2Show', 'basePrices2Hide', 'priceMoves2', 'priceLooks2', 'rankLooks2',
+    'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'baseMin2', 'baseLooks2', 'priceMoves2',
     'gigaOwnLook', 'bigBeltsOwnLook', 'gigaDone', 'bigBeltsDone', 'gigaDeleted', 'bigBeltsDeleted'];
   // what you set up for one filter, kept with that filter: a new filter starts with nothing hidden or moved by the
   // app (only what the filter itself hides), and switching back brings your setup back. Your looks (Tier
   // designer), unique collection list, My bases, page layout and pins stay the same for every filter.
   // (the Giga and Big belts tiers are made per filter: each filter gets its own)
-  const SHARED_FILTER_KEYS = new Set(['designer', 'uniqueCollection', 'myBases', 'myBasesStyle', 'basePrices2Show', 'basePrices2Hide', 'priceMoves2', 'priceLooks2', 'rankLooks2', 'categoryLayout', 'filterPins', 'priceReview', 'sizeAdjust', 'strictness']);
+  const SHARED_FILTER_KEYS = new Set(['designer', 'uniqueCollection', 'myBases', 'myBasesStyle', 'baseMin2', 'baseLooks2', 'priceMoves2', 'categoryLayout', 'filterPins', 'priceReview', 'sizeAdjust', 'strictness']);
   const PROFILE_KEYS = FILTER_KEYS.filter((k) => !SHARED_FILTER_KEYS.has(k));
   // a synced filter can get a new file name when the game downloads it again: kept by its own name
   function profileKey(base) {
@@ -1440,37 +1440,19 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     return { view: tierViewNow(), target, leftOut: filters.lastDropped };
   }
 
-  // ---------- PoE2 base matrix (FilterBlade's Control Tiering) ----------
-  // Rank A-D = the rare rank rules t1-t4 (rr: t2_top, t2_a1, t2_other...; jewellery: t1-t4); Untiered = none.
-  const MATRIX2_TYPES = { gear: ['rr'], jewellery: ['rr->jewelleryeg', 'rr->jewellery'] };
-  const rankOfTier = (tier) => { const n = +(/^t(\d)/.exec(tier || '') || [])[1]; return n >= 1 && n <= 4 ? 'ABCD'[n - 1] : null; };
-  function baseMatrix2() {
-    if (!filters.basePath()) throw new Error('Choose your filter first.');
-    const orig = tiers.extractTiers(require('../core/filter/parser').parse(filters.readBase()));
-    const moves = (settings.get('tierPatch') || {}).moves || {};
-    const ranks = {};
-    for (const [part, [type]] of Object.entries(MATRIX2_TYPES)) {
-      const r = (ranks[part] = {});
-      for (const y of orig.find((t) => t.type === type)?.tiers || []) for (const b of y.bases) r[b] = r[b] || rankOfTier(y.tier);
-      for (const [k, to] of Object.entries(moves)) {
-        const [t, b] = k.split('\t');
-        if (t === type) r[b] = to === 'untiered' ? null : rankOfTier(to);
-      }
-    }
-    return { bases: require('../core/poe2/bases2.json').bases.filter(require('../core/poe2/base-prices2').endgame2), ranks, ...rankKinds2View() };
-  }
+  // ---------- PoE2 Base ranks ----------
   /**
-   * Base ranks → Normal items: every endgame base tiered by its trade price, item level 82+ and 80-81 apart.
-   * show: { level, tiers } the tiers (of S, A, B) shown at one item level band; hide: hide every other normal and rare base in maps; move: { level, names, tier } (tier null: back to its price); look: { tier, style } (style null: the default look).
+   * Base ranks (PoE2): every endgame base's tier (S, A, B, C) per item level band, and per kind of drop the lowest tier
+   * shown and its look. min: { key: 'rare:i82', value: 'A' | 'none' }; move: { level, names, tier } (tier null: back to
+   * its price); look: { key, style } (style null: the default look).
    */
-  function basePrices2({ show, hide, move, look } = {}) {
+  function basePrices2({ min, move, look } = {}) {
     const P = require('../core/poe2/base-prices2');
     let target = null;
-    if (show !== undefined) {
-      if (!P.LEVELS2.some(([id]) => id === show?.level) || !Array.isArray(show.tiers)) throw new Error('Unknown item level.');
-      settings.set('basePrices2Show', { ...P.showAll2(settings.get('basePrices2Show')), [show.level]: P.PRICE_TIERS2.filter((t) => show.tiers.includes(t)) });
+    if (min) {
+      if (!P.KEYS2.includes(min.key) || !P.MINS2.includes(min.value)) throw new Error('Unknown choice.');
+      settings.set('baseMin2', { ...P.mins2(settings.get('baseMin2')), [min.key]: min.value });
     }
-    if (hide !== undefined) settings.set('basePrices2Hide', !!hide);
     if (move) {
       if (!P.LEVELS2.some(([id]) => id === move.level)) throw new Error('Unknown item level.');
       const all = { ...(settings.get('priceMoves2') || {}) };
@@ -1480,111 +1462,19 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       settings.set('priceMoves2', all);
     }
     if (look) {
-      if (!P.PRICE_TIERS2.includes(look.tier)) throw new Error('Unknown tier.');
-      const all = { ...(settings.get('priceLooks2') || {}) };
-      if (look.style && typeof look.style === 'object') all[look.tier] = look.style; else delete all[look.tier];
-      settings.set('priceLooks2', all);
+      if (!P.KEYS2.includes(look.key)) throw new Error('Unknown kind.');
+      const all = { ...(settings.get('baseLooks2') || {}) };
+      if (look.style && typeof look.style === 'object') all[look.key] = look.style; else delete all[look.key];
+      settings.set('baseLooks2', all);
     }
-    if ((show !== undefined || hide !== undefined || move || look) && filters.basePath()) target = filters.write();
+    if ((min || move || look) && filters.basePath()) target = filters.write();
     const data = require('../core/poe2/base-prices2.json');
     const bases = require('../core/poe2/bases2.json').bases;
-    return { date: data.date, divineEx: data.divineEx, chaosEx: data.chaosEx, tiers: P.TIERS2, few: P.FEW2, show: P.showAll2(settings.get('basePrices2Show')), hide: settings.get('basePrices2Hide') !== false, target,
-      looks: Object.fromEntries(P.PRICE_TIERS2.filter((t) => P.LOOKS2[t]).map((t) => [t, { style: settings.get('priceLooks2')?.[t] || P.LOOKS2[t], own: !!settings.get('priceLooks2')?.[t] }])),
+    const own = settings.get('baseLooks2') || {};
+    return { date: data.date, divineEx: data.divineEx, chaosEx: data.chaosEx, tiers: P.TIERS2, few: P.FEW2, target,
+      cats: P.CATS2, min: P.mins2(settings.get('baseMin2')),
+      looks: Object.fromEntries(P.KEYS2.map((k) => [k, { style: own[k] || P.defaultLook2(k), own: !!own[k] }])),
       levels: P.LEVELS2.map(([id, label]) => ({ id, label, rows: P.priceTiers2(bases, data, id, settings.get('priceMoves2')?.[id]) })) };
-  }
-  /** Rare ranks' looks per rarity and rank: yours, else the filter's own (what Show by rarity uses for the ranks you keep). */
-  function rankLooks2View() {
-    const R2 = require('../core/filter/ranks2');
-    const own = settings.get('rankLooks2') || {};
-    let filterLook = () => ({});
-    try { filterLook = R2.looksOf2(tierViewNow()?.types || []); } catch { /* no filter yet */ }
-    const out = {};
-    for (const rarity of ['Normal', 'Magic', 'Rare']) for (const rank of R2.RANKS2) out[`${rarity}:${rank}`] = { style: own[`${rarity}:${rank}`] || filterLook('gear', rarity, false, rank), own: !!own[`${rarity}:${rank}`] };
-    return out;
-  }
-  const rankKinds2View = () => ({ kinds: settings.get('rankKinds2') || {}, ilvls: settings.get('rankIlvl2') || {}, hiIlvl: settings.get('rankHiIlvl2') || 82, unidTiers: settings.get('rankUnidTier2') || null, looks: rankLooks2View() });
-  /** Base ranks by rarity (PoE2): kind's lowest rank ('A'-'D', 'all', 'none', or 'off' = filter decides), its item level, the high item level, the item tiers per rank. */
-  function setRankKind2({ kind, min, ilvl, hiIlvl, unidTiers, look } = {}) {
-    const R2 = require('../core/filter/ranks2');
-    const clampLv = (v) => Math.max(1, Math.min(100, Math.round(Number(v)) || 1));
-    // look: { rarity, rank, style } (style null: the filter's own look)
-    if (look) {
-      if (!['Normal', 'Magic', 'Rare'].includes(look.rarity) || !R2.RANKS2.includes(look.rank)) throw new Error('Unknown rank.');
-      const all = { ...(settings.get('rankLooks2') || {}) };
-      if (look.style && typeof look.style === 'object') all[`${look.rarity}:${look.rank}`] = look.style; else delete all[`${look.rarity}:${look.rank}`];
-      settings.set('rankLooks2', all);
-    }
-    if (kind !== undefined) {
-      if (!R2.KINDS2.some((k) => k.id === kind)) throw new Error('Unknown kind.');
-      if (min !== undefined) {
-        const kinds = { ...(settings.get('rankKinds2') || {}) };
-        if (R2.MINS2.includes(min)) kinds[kind] = min; else delete kinds[kind];
-        settings.set('rankKinds2', kinds);
-      }
-      if (ilvl !== undefined) {
-        const all = { ...(settings.get('rankIlvl2') || {}) };
-        if (clampLv(ilvl) > 1) all[kind] = clampLv(ilvl); else delete all[kind];
-        settings.set('rankIlvl2', all);
-      }
-    }
-    if (hiIlvl !== undefined) settings.set('rankHiIlvl2', clampLv(hiIlvl));
-    if (unidTiers !== undefined) {
-      if (unidTiers === null) settings.set('rankUnidTier2', null);
-      else {
-        const clean = {};
-        for (const r of ['A', 'B', 'C', 'D']) { const t = Math.round(Number(unidTiers?.[r])); if (R2.UNID_TIERS2.includes(t)) clean[r] = t; }
-        settings.set('rankUnidTier2', clean);
-      }
-    }
-    const target = filters.basePath() ? filters.write() : null;
-    return { ...rankKinds2View(), target };
-  }
-  /** { type: { A: [tiers], B: [...] } }: rules outside the rank type whose base list is exactly one rank's list. */
-  function rankCopies2(orig, rankType) {
-    const key = (l) => [...l].sort().join('|');
-    const rankOf = new Map();
-    for (const y of orig.find((t) => t.type === rankType)?.tiers || []) if (y.bases.length && rankOfTier(y.tier)) rankOf.set(key(y.bases), rankOfTier(y.tier));
-    const out = {};
-    for (const t of orig) {
-      if (Object.values(MATRIX2_TYPES).flat().includes(t.type)) continue;
-      for (const y of t.tiers) {
-        const r = y.bases.length && rankOf.get(key(y.bases));
-        if (r) ((out[t.type] = out[t.type] || {})[r] = out[t.type][r] || []).push(y.tier);
-      }
-    }
-    return out;
-  }
-  /** Paint bases with a rank ('A'-'D', or null for untiered); every linked type gets the same move. */
-  function setBaseRank2(part, names, rank) {
-    const types = MATRIX2_TYPES[part];
-    if (!types) throw new Error('Unknown matrix.');
-    const orig = tiers.extractTiers(require('../core/filter/parser').parse(filters.readBase()));
-    const to = rank ? `t${'ABCD'.indexOf(rank) + 1}` : 'untiered';
-    if (to === 't0') throw new Error('Unknown rank.');
-    // only names from the game's base list; those the filter never names (untiered bases) are still real
-    const known = new Set(require('../core/poe2/bases2.json').bases.map((b) => b[0]));
-    names = names.filter((n) => known.has(n));
-    trustNames(names);
-    let patch = settings.get('tierPatch') || {};
-    for (const type of types) {
-      const tiersOf = orig.find((t) => t.type === type)?.tiers || [];
-      for (const name of names) {
-        const was = rankOfTier(tiersOf.find((y) => y.bases.includes(name))?.tier);
-        patch = was === (rank || null) ? tiers.withoutMove(patch, type, name) : tiers.withMove(patch, type, name, to);
-      }
-    }
-    // Rules elsewhere that copy a rank's bases ("rares by item tier", "normal and magic") follow the new rank.
-    for (const [type, byRank] of Object.entries(rankCopies2(orig, types[0]))) {
-      const linked = new Set(Object.values(byRank).flat());
-      const tiersOf = orig.find((t) => t.type === type).tiers;
-      for (const name of names) {
-        const had = tiersOf.filter((y) => y.bases.includes(name)).map((y) => y.tier);
-        const want = [...new Set([...had.filter((x) => !linked.has(x)), ...(byRank[rank] || [])])];
-        const same = want.length === had.length && want.every((x) => had.includes(x));
-        patch = same ? tiers.withoutMove(patch, type, name) : tiers.withMove(patch, type, name, want.join('|') || 'untiered');
-      }
-    }
-    return savePatch(patch);
   }
 
   function moveBases(type, bases, to, { force = false } = {}) {
@@ -4076,7 +3966,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     settings.set('reviewLogPerGame', true);
   }
 
-  return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, tree2View, tree2Ids, tree2Data, maxrollBuild, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, baseMatrix2, basePrices2, setBaseRank2, setRankKind2, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
+  return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, tree2View, tree2Ids, tree2Data, maxrollBuild, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, basePrices2, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
 }
 
 function slimItem(item) {
