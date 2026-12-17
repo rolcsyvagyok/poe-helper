@@ -423,6 +423,10 @@ function renderTiers(body, view) {
     const t = view.types.find((x) => x.type === FB.goto.type && x.tiers.some((y) => y.key === FB.goto.key)) || view.types.find((x) => x.tiers.some((y) => y.key === FB.goto.key)) || view.types.find((x) => x.type === FB.goto.type);
     if (t) { FB.type = t.key; FB.selected = new Set([FB.goto.base]); FB.collapsed.delete(FB.goto.key); FB.closedGroups?.delete(categoryOf(t.key)?.id); }
   }
+  // the open page outlives a game switch: PoE1's own pages are not PoE2's, and the old Base ranks is the new one there
+  if (isP2() && FB.type === BASE_MATRIX) FB.type = '__m2:ranks';
+  else if (isP2() && [MY_BASES, CLUSTER_GRID, CAMPAIGN_HIDE, RARE_LOOKS, TALISMANS].includes(FB.type)) FB.type = null;
+  else if (!isP2() && String(FB.type).startsWith('__m2:')) FB.type = BASE_MATRIX;
   if (FB.type === MY_BASES) return renderMyBases(body, view);
   if (FB.type === BASE_MATRIX) return renderBaseMatrix(body, view);
   if (FB.type === '__m2:prices') { FB.type = '__m2:ranks'; FB.m2mode = 'normal'; } // the old Base prices page
@@ -2188,10 +2192,9 @@ async function renderPrices2(body, view) {
   const BRUSHES = ['S', 'A', 'B', 'C', null]; // null: back to its price
   const brush = BRUSHES.includes(FB.p2brush) ? FB.p2brush : 'S';
   const brushWord = (t) => (t ? `Tier ${t}` : 'By price');
-  const PLAIN_C = { background: '#2b2c30', color: '#c9c9c9', borderColor: '#45464c' }; // C: no look of ours
   // S, A and B wear their filter look (as currency tiers do); C and Unknown are left to the filter, so they keep the plain colours
   const rgb = (a) => (a ? `rgba(${a[0]},${a[1]},${a[2]},${((a[3] ?? 255) / 255).toFixed(3)})` : '');
-  const lookCss = (t) => { const st = data.looks[t]?.style; return st ? { background: rgb(st.background), color: rgb(st.text), borderColor: rgb(st.border) } : t === 'C' ? PLAIN_C : null; };
+  const lookCss = (t) => { const st = data.looks[t]?.style; return st ? { background: rgb(st.background), color: rgb(st.text), borderColor: rgb(st.border) } : null; }; // C and Unknown: the theme's own cell
   // painting, as on Rare ranks: press on a cell, drag over others, let go to save them in one go
   let painting = null;
   const paint = (el, r) => {
@@ -2236,9 +2239,9 @@ async function renderPrices2(body, view) {
       : mode === 'r' ? byClass(rows.filter((r) => r.tier === key), classes)
         : mode === 'a' ? byClass(rows, classes)
           : byTier(rows);
-  const grid = h('div', { class: 'm2-grid', style: { gridTemplateColumns: `repeat(${Math.max(1, cols.length)}, minmax(0, 1fr))` } },
-    cols.map(([title]) => h('div', { class: 'm2-head' }, title)),
-    cols.map(([, list]) => h('div', { class: 'm2-col' }, list.map(cell))));
+  // one box per class or tier, packed into as many columns as fit, so names are never cut short
+  const grid = h('div', { class: 'p2-cols' }, cols.map(([title, list]) => h('section', { class: 'p2-box' },
+    h('div', { class: 'p2-box-head' }, title), h('div', { class: 'm2-col' }, list.length ? list.map(cell) : h('span', { class: 'small faint' }, 'No bases here.')))));
   const saveLook = (t) => (st) => call('prices2:bases', { look: { tier: t, style: st } });
   const tierBlocks = () => h('div', { class: 'p2-tiers' }, TIERS.map((t) => {
     const list = rows.filter((r) => r.tier === t);
@@ -2246,7 +2249,7 @@ async function renderPrices2(body, view) {
     const name = `${tierWord[t]} (${list.length})`;
     if (data.looks[t]) return lookRow2(`price2:${t}`, name, data.looks[t], list[0]?.name || sample, 'Normal', saveLook(t), () => saveLook(t)(null), 'Use the default look', bases);
     return h('div', { class: 'fb-tier' }, h('div', { class: 'fb-tier-head ground' }, h('div', { class: 'fb-tier-meta' }, h('div', { class: 'fb-tier-name' }, name),
-      h('div', { class: 'small', style: { color: '#9a9f8c' } }, t === 'U' ? 'Not priced or none listed: left to your filter' : 'Left to your filter'))), bases);
+      h('div', { class: 'small muted' }, t === 'U' ? 'Not priced or none listed: left to your filter' : 'Left to your filter'))), bases);
   }));
   const opt = (val, label) => h('option', { value: val, selected: val === v }, label);
   const tierOpts = h('optgroup', { label: 'Tiers' }, TIERS.map((t) => opt(`r:${t}`, t === 'U' ? 'Unknown' : `Tier ${t}`)));
@@ -2277,8 +2280,16 @@ async function renderPrices2(body, view) {
         moved.length ? h('button', { class: 'quiet sm', onclick: async () => { if (!confirm(`Put all ${moved.length} bases you moved at ${level.label.toLowerCase()} back to their price?`)) return; await call('prices2:bases', { move: { level: level.id, names: moved.map((r) => r.name), tier: null } }); toast('Back to their prices'); renderFilters(); } }, `Undo all my moves here (${moved.length})`) : null),
       allByTier ? tierBlocks() : grid,
       h('h3', {}, 'In your filter'),
-      h('label', { class: 'check small' }, h('input', { type: 'checkbox', checked: data.show, onchange: async (e) => { try { await call('prices2:bases', { show: e.target.checked }); toast(e.target.checked ? 'Valuable normal bases: shown in your filter' : 'Valuable normal bases: the filter decides'); } catch (err) { toast(err.message); } } }),
-        'Show S, A and B normal bases with these looks. C and corrupted ones are left to the filter.'),
+      h('p', { class: 'small muted' }, 'Normal and rare items of the ticked tiers show with these looks (rares keep their yellow text). Corrupted ones are left to the filter.'),
+      data.levels.map((l) => h('div', { class: 'm2-brushes' }, h('span', { class: 'small', style: { minWidth: '130px' } }, l.label), ['S', 'A', 'B'].map((t) => h('label', { class: 'check small' }, h('input', { type: 'checkbox', checked: data.show[l.id].includes(t), onchange: async (e) => {
+        const tiers = ['S', 'A', 'B'].filter((x) => (x === t ? e.target.checked : data.show[l.id].includes(x)));
+        try { await call('prices2:bases', { show: { level: l.id, tiers } }); toast(`${l.label}, tier ${t}: ${e.target.checked ? 'shown' : 'not shown'}`); } catch (err) { toast(err.message); }
+        renderFilters();
+      } }), `Show tier ${t}`)))),
+      h('label', { class: 'check small' }, h('input', { type: 'checkbox', checked: data.hide, onchange: async (e) => {
+        try { await call('prices2:bases', { hide: e.target.checked }); toast(e.target.checked ? 'Other normal and rare bases: hidden in maps' : 'Other normal and rare bases: the filter decides'); } catch (err) { toast(err.message); }
+        renderFilters();
+      } }), 'Hide every other normal and rare base in maps (area 65+). Quality 21+, 2+ sockets, corrupted, special and chancing bases are never hidden.'),
       // the tier blocks above carry the looks in the "all by tier" view
       allByTier ? null : ['S', 'A', 'B'].map((t) => lookRow2(`price2:${t}`, `Tier ${t} normal`, data.looks[t], sample, 'Normal', saveLook(t), () => saveLook(t)(null))))));
 }
@@ -2298,7 +2309,7 @@ function lookRow2(key, name, look, sample, rarity, onSave, onReset, resetLabel =
   draw();
   return h('div', { class: 'fb-tier' },
     h('div', { class: 'fb-tier-head ground' }, preview,
-      h('div', { class: 'fb-tier-meta' }, h('div', { class: 'fb-tier-name' }, name), h('div', { class: 'small', style: { color: '#9a9f8c' } }, look.own ? 'Your look' : resetLabel === 'Use the default look' ? 'Default look' : 'The filter\'s look')),
+      h('div', { class: 'fb-tier-meta' }, h('div', { class: 'fb-tier-name' }, name), h('div', { class: 'small muted' }, look.own ? 'Your look' : resetLabel === 'Use the default look' ? 'Default look' : 'The filter\'s look')),
       h('span', { class: 'spacer' }),
       h('button', { class: editing ? 'primary sm' : 'sm', onclick: () => { if (editing) FB.editing = null; else { FB.editing = key; FB.draft = structuredClone(look.style || {}); } renderFilters(); } }, editing ? 'Close' : 'Edit look')),
     editing ? lookEditor({ key, tier: key, customName: name, style: look.style }, () => renderFilters(), draw, { name, onSave, onReset, resetLabel }) : null, below);
@@ -3676,6 +3687,8 @@ window.showInFilter = (g) => {
   FB.tab = 'tiers';
   FB.revealNav = true;
   // PoE Helper's own pages (My bases, Base ranks, Cluster jewels, Campaign)
+  // PoE2 has one Base ranks page: Rare ranks, or Normal items for the price rules
+  if (isP2() && (g.special === 'basematrix' || g.special === 'normalitems')) { FB.goto = null; FB.type = '__m2:ranks'; FB.m2mode = g.special === 'normalitems' ? 'normal' : 'rare'; return; }
   const special = { mybases: MY_BASES, basematrix: BASE_MATRIX, clustergrid: CLUSTER_GRID, campaignhide: CAMPAIGN_HIDE, rarelooks: RARE_LOOKS, talismans: TALISMANS }[g.special];
   if (special) { FB.goto = null; FB.type = special; FB.matrixFocus = special === BASE_MATRIX && g.base ? g.base : null; FB.cjFocus = special === CLUSTER_GRID ? g.cluster || null : null; return; }
   // the cluster jewel rules aren't shown as tiers: their price table instead

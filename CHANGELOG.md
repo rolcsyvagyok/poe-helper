@@ -5,6 +5,16 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.242 - 2026-12-17
+
+* [Base ranks] PoE2: Normal items now decides which normal and rare items you see in maps: tier S at item level 80-81, S and A at 82+, the rest hidden. Change the tiers per item level, or turn the hiding off, under "In your filter".
+* [Base ranks] PoE2: all sceptres are priced and listed on Normal items.
+- Rares shown by Normal items keep their yellow text, with the tier's frame and background.
+- Never hidden: corrupted items, quality 21+, 2+ sockets, and the filter's special and chancing bases.
+- Normal items by class or tier is easier to read: one box per class with full base names.
+- PoE2: "Show where in filter" opens the new Base ranks page instead of PoE1's.
+- Base ranks pages follow your theme's colours.
+
 ## 1.0.241 - 2026-12-17
 
 - PoE2: the Currency Exchange bar has its own section in Settings. Switched off, it reads nothing and asks poe.ninja nothing.

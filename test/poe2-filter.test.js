@@ -61,7 +61,9 @@ test('a PoE2 filter is written with your moves and strictness, and none of the P
   const own = fs.readFileSync(m.write(), 'utf8');
   assert.match(own, /tier S\r?\n(\t[^\n]*\n)*?\tSetFontSize 33\r?\n\tSetTextColor 1 2 3 255/);
   assert.match(own, /Show # Base ranks: rare [^\n]*untiered\r?\n(\t[^\n]*\n)*?\tSetFontSize 31\r?\n\tSetTextColor 4 5 6 255/);
-  st.basePrices2Show = false;
+  // the rest is hidden in maps under the shows; with no tier ticked and the hide off, nothing of it is written
+  assert.match(own, /Hide # Base prices: other normal and rare bases in maps\r?\n\tRarity Normal Rare\r?\n\tAreaLevel >= 65/);
+  Object.assign(st, { basePrices2Show: { i82: [], i80: [] }, basePrices2Hide: false });
   assert.doesNotMatch(fs.readFileSync(m.write(), 'utf8'), /Base prices:/);
 });
 

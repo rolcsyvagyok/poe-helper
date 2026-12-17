@@ -14,6 +14,7 @@ const OWN = [
   [/^My bases:/, 'My bases', 'mybases'],
   [/^Cluster jewels:/, 'Cluster jewels', 'clustergrid'],
   [/^(Base ranks|Base visibility|Bases you hid)\b/, 'Base ranks', 'basematrix'],
+  [/^Base prices:/, 'Normal items', 'normalitems'], // PoE2 Base ranks → Normal items
   [/^Campaign:/, 'Campaign', 'campaignhide'],
   [/^Economy:/, 'Value tiers', null],
 ];

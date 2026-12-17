@@ -1361,9 +1361,11 @@ class FilterManager {
     const myBases = (this.store.get('myBases') || []).filter((e) => e.enabled !== false && e.base).map((e) => myBaseRule(e, this.store.get('myBasesStyle') || MY_BASES_STYLE));
     const hidden = hiddenBaseRules(baseText, patch, {});
     const collected = collectedRules(this.store.get('collectedHideBases') || [], { poe2: true });
-    // Base prices: valuable normal bases, above the Base ranks hides but under your own rules and hides
-    const price2 = this.store.get('basePrices2Show') === false ? [] : require('../poe2/base-prices2').priceRules2(require('../poe2/bases2.json').bases, require('../poe2/base-prices2.json'),
-      { moves: this.store.get('priceMoves2') || {}, looks: this.store.get('priceLooks2') || {} });
+    // Base prices (Normal items): the tiers shown for normal and rare items, and a hide for the rest in maps; above the
+    // Base ranks rules but under your own rules and hides. Special, chancing and valuable bases are never hidden.
+    const price2 = require('../poe2/base-prices2').priceRules2(require('../poe2/bases2.json').bases, require('../poe2/base-prices2.json'),
+      { moves: this.store.get('priceMoves2') || {}, looks: this.store.get('priceLooks2') || {}, show: this.store.get('basePrices2Show'), hide: this.store.get('basePrices2Hide'),
+        protect: R2.protectedOf2(tierView(text, {}).types) });
     const overrides = clean([...myBases, ...this.overrides(), ...collected, ...hidden, ...price2, ...rank2.top, ...topShows]);
     this.lastDropped = [...check.dropped].filter((v) => !forced.has(v));
     const droppedKey = this.lastDropped.join('\u0001');
