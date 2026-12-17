@@ -935,6 +935,15 @@ function mapHideRules(o = {}) {
   return out;
 }
 
+/** PoE2: normal, magic and rare waystones below a tier hidden (uniques still show). */
+function waystoneHideRules(below) {
+  const n = Math.round(Number(below));
+  if (!(n >= 2 && n <= 16)) return [];
+  return [{ id: 'waystones-hide-below', enabled: true, action: 'Hide', group: 'maps', label: `Waystones: below Tier ${n} hidden`,
+    conditions: [{ keyword: 'Rarity', values: ['Normal', 'Magic', 'Rare'] }, { keyword: 'WaystoneTier', op: '<', values: [String(n)] }, { keyword: 'Class', op: '==', values: ['Waystones'] }],
+    style: { disableDropSound: true } }];
+}
+
 function campaignHideRules(o = {}) {
   const until = Math.max(1, Math.min(83, Math.round(Number(o.untilLevel) || 67)));
   const out = [];
@@ -1346,9 +1355,10 @@ class FilterManager {
     const collected = collectedRules(this.store.get('collectedHideBases') || [], { poe2: true });
     // Base ranks: the tiers each kind of drop shows, and a hide for the rest in maps; under your own rules and hides.
     // The filter's special and chancing bases are never hidden.
+    const types2 = tierView(text, {}).types;
     const base2 = require('../poe2/base-prices2').baseRules2(require('../poe2/bases2.json').bases, require('../poe2/base-prices2.json'),
-      { moves: this.store.get('priceMoves2') || {}, min: this.store.get('baseMin2'), looks: this.store.get('baseLooks2') || {}, protect: R2.protectedOf2(tierView(text, {}).types) });
-    const overrides = clean([...myBases, ...this.overrides(), ...collected, ...hidden, ...base2]);
+      { moves: this.store.get('priceMoves2') || {}, min: this.store.get('baseMin2'), looks: this.store.get('baseLooks2') || {}, quality: this.store.get('baseQuality2'), protect: R2.protectedOf2(types2), special: R2.specialOf2(types2) });
+    const overrides = clean([...myBases, ...this.overrides(), ...collected, ...waystoneHideRules(this.store.get('waystoneHide')), ...hidden, ...base2]);
     this.lastDropped = [...check.dropped].filter((v) => !forced.has(v));
     const droppedKey = this.lastDropped.join('\u0001');
     if (this.lastDropped.length && droppedKey !== this.lastDroppedLogged) this.log('left out unknown item names', this.lastDropped.join(', '));
@@ -1438,4 +1448,4 @@ class FilterManager {
   }
 }
 
-module.exports = { idModsFirst, voicesTop, showMissingUniques, magicBlue, insertAfterItemTiers, adjustSizes, collectedRules, unidTierRarities, rankStrandTiers, fragmentsAsCurrency, mapHideRules, fixedLookOf, categoryIconShapes, iconShapeOf, colourLifeforce, rankFatedTiers, rankUnidTiers, rankGroupOf, RANKED_NAMES, rareTierMoves, unidTierRules, disableUnidTiers, UNID_TIERS, showAllCurrency, campaignHideRules, CAMPAIGN_CLASSES, matrixRules, MATRIX_NAMES, RANKED_NAMES, NOT_RANKED_GROUPS, FRACTURED_STYLE, FRACTURED_TOP_STYLE, hiddenBaseRules, rankRules, RANKS, RANK_LOOKS, RANK_KINDS, myBaseRule, MY_BASES_STYLE, nameChecker, cleanRule, nameKey, onlineFilterName, FilterManager, buildHelperFilter, economyRules, quickRule, detectFilterDir, candidateFilterDirs, listFilters, helperPathFor, TIER_STYLES, TIER_LOOKS, DEFAULT_TIER_SOUNDS, SOUNDS, SOUND_SUBDIR, soundStyle, soundChoiceOf, MARK };
+module.exports = { idModsFirst, voicesTop, showMissingUniques, magicBlue, insertAfterItemTiers, adjustSizes, collectedRules, unidTierRarities, rankStrandTiers, fragmentsAsCurrency, mapHideRules, waystoneHideRules, fixedLookOf, categoryIconShapes, iconShapeOf, colourLifeforce, rankFatedTiers, rankUnidTiers, rankGroupOf, RANKED_NAMES, rareTierMoves, unidTierRules, disableUnidTiers, UNID_TIERS, showAllCurrency, campaignHideRules, CAMPAIGN_CLASSES, matrixRules, MATRIX_NAMES, RANKED_NAMES, NOT_RANKED_GROUPS, FRACTURED_STYLE, FRACTURED_TOP_STYLE, hiddenBaseRules, rankRules, RANKS, RANK_LOOKS, RANK_KINDS, myBaseRule, MY_BASES_STYLE, nameChecker, cleanRule, nameKey, onlineFilterName, FilterManager, buildHelperFilter, economyRules, quickRule, detectFilterDir, candidateFilterDirs, listFilters, helperPathFor, TIER_STYLES, TIER_LOOKS, DEFAULT_TIER_SOUNDS, SOUNDS, SOUND_SUBDIR, soundStyle, soundChoiceOf, MARK };

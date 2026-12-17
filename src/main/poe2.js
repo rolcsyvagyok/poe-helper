@@ -6,7 +6,7 @@
 const T2 = require('../core/poe2/trade2');
 const { createNinja2 } = require('../core/poe2/ninja2');
 
-function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {}, filterInfo = null, collectionFor = null }) {
+function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {}, filterInfo = null, baseRank = null, collectionFor = null }) {
   const ninja2 = createNinja2({ fetchImpl, cache, userAgent, log });
 
   // ---------- league ----------
@@ -61,7 +61,7 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
       game: 'poe2', units: { small: 'ex', big: 'div', smallName: 'exalted' },
       item, price, kind, tradeable, bulk: stackable, autoBulk: stackable && !p,
       weapon: weapon ? { phys: weapon.pdps, ele: weapon.edps, chaos: weapon.cdps, total: weapon.dps, aps: weapon.aps } : null,
-      ...(filterInfo ? filterInfo(item) : { filterHit: null, filterWhere: null }), tierInfo: null, baseRank: null,
+      ...(filterInfo ? filterInfo(item) : { filterHit: null, filterWhere: null }), tierInfo: null, baseRank: baseRank ? baseRank(item) : null,
       // My collection: tick the uniques on this base you have (Alt+E is the only way in PoE2: no stash reading)
       collection: item.rarity === 'Unique' && item.baseType && collectionFor ? await collectionFor(item.baseType).then((c) => c && { ...c, own: item.name && item.name !== item.typeLine ? item.name : null }).catch(() => null) : null,
     };
@@ -197,10 +197,19 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
       plain.push(n);
     }
     if (!plain.length) return {};
-    const league = await getLeague();
-    const m = await ninja2.art(league, plain, { uniques });
-    // GGG's image server, or poe.ninja's own (where its PoE2 lists point now)
-    return Object.fromEntries(Object.entries(m).filter(([, u]) => /^https:\/\/(web\.poecdn\.com|assets\.poe\.ninja)\//.test(u || '')));
+    // gear bases aren't on poe.ninja: their art path from bases2.json, on poe2db's image server (GGG's own needs a hash)
+    const art = new Map(require('../core/poe2/bases2.json').bases.map((b) => [b[0], b[4]]));
+    art.set('Sanguar Resin', '2DItems/Currency/ConquerorsofWraeclast/SanguarResin'); // League mechanics' Conquerors heading
+    art.set('Bloodvial of Komaki', '2DItems/Currency/ConquerorsofWraeclast/KaruiBossBloodVial'); // the League mechanics category
+    art.set('Headhunter', '2DItems/Belts/Uniques/Headhunter'); // the Uniques category: not on poe.ninja's currency lists
+    art.set('Waystone (Tier 15)', '2DItems/Maps/EndgameMaps/EndgameMap15'); // the Waystones category
+    const db = (n) => (/^2DItems\/[\w/]+$/.test(art.get(n) || '') ? `https://cdn.poe2db.tw/image/Art/${art.get(n)}.webp` : null);
+    // poe.ninja is only asked for names poe2db can't give (each name it misses means a look through every list)
+    const m = Object.fromEntries(plain.filter(db).map((n) => [n, db(n)]));
+    const ask = plain.filter((n) => !m[n]);
+    if (ask.length) Object.assign(m, await ninja2.art(await getLeague(), ask, { uniques }).catch(() => ({})));
+    // GGG's image server, poe.ninja's own (where its PoE2 lists point now), or poe2db's for bases
+    return Object.fromEntries(Object.entries(m).filter(([, u]) => /^https:\/\/(web\.poecdn\.com|assets\.poe\.ninja|cdn\.poe2db\.tw)\//.test(u || '')));
   }
 
   return { art, tierPriceData, priceText, tradePrepare, tradeSiteUrl, tradeSearch, tradeBulk, getLeague, leagues, ninja2, gemNames, gemPrice, gemSaved };

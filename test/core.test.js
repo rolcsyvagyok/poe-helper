@@ -535,6 +535,13 @@ test('game sounds: names, setup table and a synthetic FSB5 bank', () => {
 });
 
 test('campaign: hidden item types become one Hide block for the campaign only', () => {
+  const { waystoneHideRules } = require('../src/core/filter/manager');
+  assert.deepStrictEqual(waystoneHideRules(0), []);
+  assert.deepStrictEqual(waystoneHideRules(undefined), []);
+  const [w] = waystoneHideRules(10);
+  assert.equal(w.action, 'Hide');
+  assert.deepStrictEqual(w.conditions.find((c) => c.keyword === 'WaystoneTier'), { keyword: 'WaystoneTier', op: '<', values: ['10'] });
+  assert.ok(!w.conditions.find((c) => c.keyword === 'Rarity').values.includes('Unique'));
   const { campaignHideRules } = require('../src/core/filter/manager');
   assert.deepStrictEqual(campaignHideRules({ classes: [] }), []);
   const [r] = campaignHideRules({ classes: ['Claws', 'Wands', 'Nonsense'], keepLinks: 4 });

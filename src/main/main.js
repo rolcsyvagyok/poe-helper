@@ -171,11 +171,25 @@ function createMainWindow() {
   // after an update restarts the app (often mid-game) the window shows without taking the focus from the game,
   // or the next price check's copy keys would go to the app ("The game didn't copy an item")
   mainWin.once('ready-to-show', () => { if (process.argv.includes('--hidden')) return; if (process.argv.includes('--updated')) mainWin.showInactive(); else mainWin.show(); });
+  // the window's X: ask whether to quit or keep running in the tray, unless you said "don't ask again" (closeAction)
+  let asking = false;
   mainWin.on('close', (e) => {
-    if (!quitting) {
-      e.preventDefault();
-      hideToTray();
-    }
+    if (quitting) return;
+    e.preventDefault();
+    const choice = services?.settings.get('closeAction');
+    if (choice === 'quit') { quitting = true; app.quit(); return; }
+    if (choice === 'tray' || asking) { if (choice === 'tray') hideToTray(); return; }
+    asking = true;
+    dialog.showMessageBox(mainWin, {
+      type: 'question', title: 'Close PoE Helper', message: 'Quit PoE Helper, or keep it running in the tray?',
+      detail: 'In the tray, Alt+E and the other hotkeys keep working. Click the tray icon to open the window again.',
+      buttons: ['Keep in tray', 'Quit', 'Cancel'], defaultId: 0, cancelId: 2, noLink: true, checkboxLabel: "Don't ask again (change it in Settings)",
+    }).then(({ response, checkboxChecked }) => {
+      asking = false;
+      if (response === 2) return;
+      if (checkboxChecked) services?.settings.set('closeAction', response === 1 ? 'quit' : 'tray');
+      if (response === 1) { quitting = true; app.quit(); } else hideToTray();
+    }).catch(() => { asking = false; });
   });
   mainWin.on('minimize', (e) => {
     if (services?.settings.get('minimizeToTray')) { e.preventDefault(); hideToTray(); }
@@ -1487,6 +1501,8 @@ function registerIpc() {
   handle('bases:list', () => services.myBases());
   handle('matrix:get', () => services.baseMatrixView());
   handle('prices2:bases', (a) => services.basePrices2(a || {}));
+  // Alt+E: move a base to another tier on Base ranks, and its tier for this item after it
+  handle('prices2:move', ({ base, tier, item } = {}) => { services.basePrices2({ move: { level: 'i82', names: [String(base)], tier: tier || null } }); return services.baseRank2(item || {}); });
   handle('cluster:get', () => services.clusterView());
   handle('stream:source', () => streamSource());
   handle('stream:open', () => { openStreamWin(); return true; });
@@ -1866,6 +1882,7 @@ function registerIpc() {
   handle('collection:set', (a) => services.setCollected(a || {}));
   handle('collection:fromStash', () => services.collectionFromStash());
   handle('maps:hide', (a) => services.setMapHide(a || {}));
+  handle('waystones:hide', (n) => services.setWaystoneHide(n));
   handle('currency:showAll', (on) => services.setShowAllCurrency(on));
   handle('filter:strictness', (level) => services.setStrictness(level));
   handle('filter:strictnessPreview', (level) => services.strictnessPreview(level));
