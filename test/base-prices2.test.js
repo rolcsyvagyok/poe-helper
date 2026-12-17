@@ -51,11 +51,49 @@ test('rules: tiered rares first, the tiers each kind keeps, then one hide for th
   const rules = P.baseRules2(bases, data, { min: { ...min, 'tiered:i82': 'A', 'normal:i82': 'S', 'rare:i80': 'S' }, protect: new Set(['Gold Ring']) });
   assert.deepStrictEqual(rules.map((r) => [r.id, r.action, r.conditions.at(-1).values]), [
     ['base2-tiered-i82-S', 'Show', ['Greatsword']], ['base2-tiered-i82-A', 'Show', ['Khanda']], ['base2-normal-i82-S', 'Show', ['Greatsword']],
-    ['base2-rare-i80-S', 'Show', ['Greatsword']], ['base2-hide', 'Hide', ['Greatsword', 'Khanda', 'Simple Robe']]]);
+    ['base2-rare-i80-S', 'Show', ['Greatsword']], ['base2-quality', 'Show', ['Greatsword', 'Khanda', 'Simple Robe']], ['base2-hide', 'Hide', ['Greatsword', 'Khanda', 'Simple Robe']]]);
   const tiered = rules[0].conditions.map((c) => [c.keyword, c.op, c.values.join(' ')]);
   assert.ok(tiered.some(([k, op, v]) => k === 'UnidentifiedItemTier' && op === '>=' && v === '1') && tiered.some(([k, , v]) => k === 'Identified' && v === 'False'));
   assert.deepStrictEqual(rules[3].conditions.filter((c) => c.keyword === 'ItemLevel').map((c) => c.op + c.values[0]), ['>=80', '<=81']);
-  const hide = rules[4].conditions.map((c) => [c.keyword, c.values.join(' ')]);
+  const hide = rules[5].conditions.map((c) => [c.keyword, c.values.join(' ')]);
   assert.deepStrictEqual(hide.slice(0, 2), [['Rarity', 'Normal Magic Rare'], ['AreaLevel', '65']]);
   assert.ok(hide.some(([k]) => k === 'Quality') && hide.some(([k]) => k === 'Sockets'));
+});
+
+test('kindOf2: which kind of drop an item is', () => {
+  const { kindOf2 } = require('../src/core/poe2/base-prices2');
+  assert.equal(kindOf2({ rarity: 'Rare', itemLevel: 80, flags: { unidentified: true }, unidTier: 2 }), 'tiered:i80');
+  assert.equal(kindOf2({ rarity: 'Rare', itemLevel: 82, flags: { unidentified: true } }), 'rare:i82');
+  assert.equal(kindOf2({ rarity: 'Normal', itemLevel: 81, flags: {} }), 'normal:i80');
+  assert.equal(kindOf2({ rarity: 'Magic', itemLevel: 79 }), null);
+  assert.equal(kindOf2({ rarity: 'Unique', itemLevel: 84 }), null);
+});
+
+test('baseRules2: items with quality shown with their own look unless turned off', () => {
+  const bases = require('../src/core/poe2/bases2.json').bases;
+  const data = require('../src/core/poe2/base-prices2.json');
+  const ids = (s) => P.baseRules2(bases, data, s).map((r) => r.id);
+  const hideQ = (s) => P.baseRules2(bases, data, s).find((r) => r.id === 'base2-hide').conditions.find((c) => c.keyword === 'Quality').values[0];
+  assert.deepEqual(ids({}).slice(-2), ['base2-quality', 'base2-hide']);
+  assert.equal(hideQ({}), '1');
+  assert.ok(!ids({ quality: { on: false } }).includes('base2-quality'));
+  assert.equal(hideQ({ quality: { on: false } }), '21');
+  const own = { fontSize: 40, text: [1, 2, 3] };
+  assert.deepEqual(P.baseRules2(bases, data, { quality: { style: own } }).find((r) => r.id === 'base2-quality').style, own);
+});
+
+test('baseRules2: one tier per base, its 82+ price, for both item level bands', () => {
+  const bases = [['Khanda', 'Two Hand Swords', '', 78]];
+  const data = { rows: { Khanda: { i82: [7, 6, 234], i80: [1, 1, 300] } } };
+  const min = Object.fromEntries(P.KEYS2.map((k) => [k, 'none']));
+  const ids = P.baseRules2(bases, data, { min: { ...min, 'rare:i80': 'A', 'rare:i82': 'A' } }).map((r) => r.id);
+  assert.ok(ids.includes('base2-rare-i80-A') && ids.includes('base2-rare-i82-A'));
+  assert.deepEqual(P.defaultLook2('normal:i82').border, [255, 140, 0, 255]);
+});
+
+test('baseRules2: special bases are left out, neither shown nor hidden', () => {
+  const bases = [['Greatsword', 'Two Hand Swords', '', 80], ['Biostatic Ring', 'Rings', '', 1]];
+  const data = { rows: { Greatsword: { i82: [42, 30, 123] }, 'Biostatic Ring': { i82: [50, 40, 100] } } };
+  const rules = P.baseRules2(bases, data, { special: new Set(['Biostatic Ring']) });
+  assert.ok(rules.every((r) => !r.conditions.at(-1).values.includes('Biostatic Ring')));
 });

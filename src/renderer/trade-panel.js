@@ -382,6 +382,7 @@ function renderPanel(box, prep, { text, divine, onFit }) {
       // a search that ends after you checked another item doesn't touch that item's window
       if (!box.isConnected) return;
       if (prep.uniqueChoices?.length && (prep.uniqueChoices.length === 1 || props.uniqueName)) window.OverlayTradePrice?.({ ...(l || {}), total: r.total }, divine);
+      window.OverlayTradeResult?.({ ...(l || {}), total: r.total });
       mount(results,
         h('div', { class: 'row', style: { gap: '8px' } },
           h('b', {}, `${r.total} ${r.total === 1 ? 'listing' : 'listings'}`),

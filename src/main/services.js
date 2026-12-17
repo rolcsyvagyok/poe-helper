@@ -62,6 +62,7 @@ const DEFAULT_SETTINGS = {
   overlayCloseOnMouseAway: true,
   overlayPos: null, // where you last dragged the price check
   minimizeToTray: false,
+  closeAction: 'ask', // the window's X: 'ask', 'tray' or 'quit'
   customAppIcon: false, // your own tray/app icon in <userData>/app-icon.png
   appIconStyle: 'flask', // the built-in icon: 'flask' (default) or 'classic' (the gold diamond)
   trayHintShown: false,
@@ -242,7 +243,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
 
   // Path of Exile 2: its own trade client (the same limiter and daily count) and price check
   const ggg2 = new GggClient({ cache, fetchImpl, userAgent: userAgent(), usage, dailyBudget: settings.get('dailyGggBudget'), limiter, log, getSessionId: () => secrets.decrypt(settings.get('sessionEnc')), getAccountName: () => settings.get('accountName'), game: 'poe2' });
-  const poe2 = require('./poe2').createPoe2({ ggg2, settings, cache, fetchImpl, userAgent: userAgent(), log, filterInfo: (item) => filterInfoFor(item), collectionFor: (base) => collectionFor(base) });
+  const poe2 = require('./poe2').createPoe2({ ggg2, settings, cache, fetchImpl, userAgent: userAgent(), log, filterInfo: (item) => filterInfoFor(item), baseRank: (item) => baseRank2(item), collectionFor: (base) => collectionFor(base) });
   const gameNow = () => (settings.get('game') === 'poe2' ? 'poe2' : 'poe1');
 
   // 1.0.3 retired the "Price tiers" tab: its highlights sat on top of your tiers. Switch them off once.
@@ -908,14 +909,14 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
 
   // ---------- loot filter settings to share: everything you set up for the filter, in one file ----------
   // Not in it: your account, login, league, filter folder, which filter file you use, history, saved themes.
-  const FILTER_KEYS = ['sizeAdjust', 'alwaysShow', 'collectHide', 'uniqueCollection', 'collectHideBelow', 'collectedHideBases', 'collectMissingBases', 'rankUnidRarity', 'rankStrands', 'mapHide', 'strictness', 'tierPatch', 'overrides', 'economy', 'clusterGrid', 'clusterAuto', 'clusterAutoCells', 'talismans', 'talismanRest', 'baseMatrix', 'baseMatrixOpts', 'baseRanks', 'hiddenGroups', 'campaignHide', 'showAllCurrency', 'rankKinds', 'rankCraftIlvl', 'rankIlvl', 'rankUnidTier',
-    'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'baseMin2', 'baseLooks2', 'priceMoves2',
+  const FILTER_KEYS = ['sizeAdjust', 'alwaysShow', 'collectHide', 'uniqueCollection', 'collectHideBelow', 'collectedHideBases', 'collectMissingBases', 'rankUnidRarity', 'rankStrands', 'mapHide', 'waystoneHide', 'strictness', 'tierPatch', 'overrides', 'economy', 'clusterGrid', 'clusterAuto', 'clusterAutoCells', 'talismans', 'talismanRest', 'baseMatrix', 'baseMatrixOpts', 'baseRanks', 'hiddenGroups', 'campaignHide', 'showAllCurrency', 'rankKinds', 'rankCraftIlvl', 'rankIlvl', 'rankUnidTier',
+    'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'baseMin2', 'baseLooks2', 'priceMoves2', 'baseQuality2',
     'gigaOwnLook', 'bigBeltsOwnLook', 'gigaDone', 'bigBeltsDone', 'gigaDeleted', 'bigBeltsDeleted'];
   // what you set up for one filter, kept with that filter: a new filter starts with nothing hidden or moved by the
   // app (only what the filter itself hides), and switching back brings your setup back. Your looks (Tier
   // designer), unique collection list, My bases, page layout and pins stay the same for every filter.
   // (the Giga and Big belts tiers are made per filter: each filter gets its own)
-  const SHARED_FILTER_KEYS = new Set(['designer', 'uniqueCollection', 'myBases', 'myBasesStyle', 'baseMin2', 'baseLooks2', 'priceMoves2', 'categoryLayout', 'filterPins', 'priceReview', 'sizeAdjust', 'strictness']);
+  const SHARED_FILTER_KEYS = new Set(['designer', 'uniqueCollection', 'myBases', 'myBasesStyle', 'baseMin2', 'baseLooks2', 'priceMoves2', 'baseQuality2', 'categoryLayout', 'filterPins', 'priceReview', 'sizeAdjust', 'strictness']);
   const PROFILE_KEYS = FILTER_KEYS.filter((k) => !SHARED_FILTER_KEYS.has(k));
   // a synced filter can get a new file name when the game downloads it again: kept by its own name
   function profileKey(base) {
@@ -996,7 +997,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // saved trade searches, the lab overlay. Never your account, login (POESESSID), league, folders on
   // your PC (Path of Exile, Path of Building, the filter), history, net worth or caches.
   const APP_KEYS = ['uiTheme', 'collectAutoHours', 'hotkeyPrice', 'hotkeySnapshot', 'hotkeyPobTest', 'chatMacrosOn', 'chatMacroClear', 'chatMacros', 'pobCompareOn',
-    'hotkeyLab', 'hotkeyCampaign', 'campaignOpacity', 'campaignCompact', 'hotkeyAltClick', 'hotkeyClick', 'labFavorite', 'labOpacity', 'clipboardMode', 'restoreClipboard', 'overlayCloseOnMouseAway', 'minimizeToTray',
+    'hotkeyLab', 'hotkeyCampaign', 'campaignOpacity', 'campaignCompact', 'hotkeyAltClick', 'hotkeyClick', 'labFavorite', 'labOpacity', 'clipboardMode', 'restoreClipboard', 'overlayCloseOnMouseAway', 'minimizeToTray', 'closeAction',
     'appIconStyle', 'regexMaps', 'regexGems', 'regexGemClass', 'regexCampaign', 'regexItems', 'regexFlasks', 'regexGroupAffix', 'regexBeasts', 'regexFavMods',
     'regexTrade', 'regexPresets', 'dailyGggBudget', 'ninjaTtlMin', 'autoSnapshotMin', 'minItemChaos', 'tradeTolerance',
     'tradeStatus', 'tradeFetchListings', 'tradeAutoSearch', 'tradeSearches', 'overviewBgOff', 'overviewBgOff2', 'fbSideMini', 'fbSideWidth', 'filterPins', 'autoWatchFilter'];
@@ -1446,7 +1447,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
    * shown and its look. min: { key: 'rare:i82', value: 'A' | 'none' }; move: { level, names, tier } (tier null: back to
    * its price); look: { key, style } (style null: the default look).
    */
-  function basePrices2({ min, move, look } = {}) {
+  function basePrices2({ min, move, look, quality } = {}) {
     const P = require('../core/poe2/base-prices2');
     let target = null;
     if (min) {
@@ -1467,16 +1468,42 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       if (look.style && typeof look.style === 'object') all[look.key] = look.style; else delete all[look.key];
       settings.set('baseLooks2', all);
     }
-    if ((min || move || look) && filters.basePath()) target = filters.write();
+    // items with quality: { on } to switch, { style } for the look (null: the default)
+    if (quality) {
+      const q = { ...(settings.get('baseQuality2') || {}) };
+      if (typeof quality.on === 'boolean') q.on = quality.on;
+      if ('style' in quality) { if (quality.style && typeof quality.style === 'object') q.style = quality.style; else delete q.style; }
+      settings.set('baseQuality2', q);
+    }
+    if ((min || move || look || quality) && filters.basePath()) target = filters.write();
     const data = require('../core/poe2/base-prices2.json');
     const bases = require('../core/poe2/bases2.json').bases;
     const own = settings.get('baseLooks2') || {};
+    const special = specialBases2();
     return { date: data.date, divineEx: data.divineEx, chaosEx: data.chaosEx, tiers: P.TIERS2, few: P.FEW2, target,
-      cats: P.CATS2, min: P.mins2(settings.get('baseMin2')),
+      cats: P.CATS2, min: P.mins2(settings.get('baseMin2')), quality: P.quality2(settings.get('baseQuality2')),
       looks: Object.fromEntries(P.KEYS2.map((k) => [k, { style: own[k] || P.defaultLook2(k), own: !!own[k] }])),
-      levels: P.LEVELS2.map(([id, label]) => ({ id, label, rows: P.priceTiers2(bases, data, id, settings.get('priceMoves2')?.[id]) })) };
+      levels: P.LEVELS2.map(([id, label]) => ({ id, label })), rows: P.priceTiers2(bases, data, P.TIER_LEVEL2, settings.get('priceMoves2')?.[P.TIER_LEVEL2]).filter((r) => !special.has(r.name)),
+      // the base as the game shows it, for the hover card: properties (with "Requires") and implicits
+      info: Object.fromEntries(bases.filter(P.endgame2).map((b) => [b[0], [b[5] || [], b[6] || []]])) };
   }
 
+  /** Alt+E in PoE2: the base's tier on Base ranks, and the look this kind of drop gets (null: not ranked there). */
+  /** The filter's special bases (Breach and the like): not on Base ranks. */
+  function specialBases2() {
+    try { return require('../core/filter/ranks2').specialOf2(tierViewNow()?.types || []); } catch { return new Set(); }
+  }
+  function baseRank2(item) {
+    const P = require('../core/poe2/base-prices2');
+    const key = P.kindOf2(item);
+    const base = item.baseType || item.typeLine;
+    if (!key || !base || specialBases2().has(base)) return null;
+    const row = P.priceTiers2(require('../core/poe2/bases2.json').bases, require('../core/poe2/base-prices2.json'), P.TIER_LEVEL2, settings.get('priceMoves2')?.[P.TIER_LEVEL2]).find((r) => r.name === base);
+    if (!row) return null;
+    const shown = P.keptTiers2(P.mins2(settings.get('baseMin2'))[key]).includes(row.tier);
+    const data = require('../core/poe2/base-prices2.json');
+    return { base, rank: row.tier, priceTier: row.priceTier, moved: row.moved, tiers: P.TIERS2, few: P.FEW2, chaosEx: data.chaosEx, poe2: true, shown, kind: P.CATS2.find((c) => c.id === key.split(':')[0]).name, look: P.lookOf2(settings.get('baseLooks2'), key, row.tier) };
+  }
   function moveBases(type, bases, to, { force = false } = {}) {
     return moveMany([{ type, bases, to }], { force });
   }
@@ -2499,6 +2526,13 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     if (filters.basePath()) filters.write();
     return cur;
   }
+  /** PoE2: hide waystones below this tier (0: off). */
+  function setWaystoneHide(n) {
+    const v = [5, 10, 13, 15, 16].includes(Number(n)) ? Number(n) : 0;
+    settings.set('waystoneHide', v);
+    if (filters.basePath()) filters.write();
+    return v;
+  }
   function setCampaignHide(o = {}) {
     const { CAMPAIGN_CLASSES } = require('../core/filter/manager');
     const cur = { classes: [], rares: false, untilLevel: 67, keepLinks: 4, ...(settings.get('campaignHide') || {}) };
@@ -3226,7 +3260,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       const cats = p2 ? require('../core/poe2/ninja2').listsForType2(t.type) : tierPricing.categoriesForType(t.type);
       if (!cats.length) continue;
       const saved = cfg.categories[t.type] || {};
-      const catCfg = { ...saved, ...(overrides[t.type] || {}) };
+      const catCfg = { ...(p2 ? { thresholds: DEFAULT_THRESHOLDS2 } : {}), ...saved, ...(overrides[t.type] || {}) };
       const enabled = catCfg.enabled ?? (p2 ? DEFAULT_REVIEW_TYPES2 : DEFAULT_REVIEW_TYPES).includes(t.type);
       const data = {};
       if (p2) Object.assign(data, (await poe2.tierPriceData(t.type).catch((e) => { log('price review', t.type, e.message); return null; }))?.data || {});
@@ -3272,10 +3306,12 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     return n * units[u];
   }
 
-  // PoE2: the pages FilterBlade tiers by price (coin icon). No default prices: FilterBlade's (S from 300 ex)
-  // would put a Divine Orb in B; empty boxes use what each tier's items cost now.
-  const PRICED2_TYPES = /^(currency(->(emotions|catalysts|omen|essence))?|sockets->general|fragments->generic|uniques)$/;
-  const DEFAULT_REVIEW_TYPES2 = ['currency', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence', 'sockets->general'];
+  // PoE2: the pages FilterBlade tiers by price (coin icon). Not FilterBlade's prices (S from 300 ex would put a
+  // Divine Orb in B): DEFAULT_THRESHOLDS2 until you type your own.
+  const PRICED2_TYPES = require('../renderer/sidebar2').PRICED2; // the same rule the Loot filter page shows its price buttons by
+  const DEFAULT_REVIEW_TYPES2 = ['currency', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence', 'sockets->general', 'fragments->generic'];
+  // PoE2 prices a category starts with until you type your own (the owner's own setup)
+  const DEFAULT_THRESHOLDS2 = { s: '1 div', a: '5c', b: '1c', c: '0.2c', d: '0.1c' };
   /** PoE2 units in chaos, as in PoE1: a chaos, and an exalted's and a divine's worth. */
   async function poe2Units(league) {
     const units = { chaos: 1 };
@@ -3966,7 +4002,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     settings.set('reviewLogPerGame', true);
   }
 
-  return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, tree2View, tree2Ids, tree2Data, maxrollBuild, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, basePrices2, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
+  return { switchGameFilter, poe2, ggg2, gameNow, filterChat, chatState, chatTest, claudeWindow, importFilterFile, switchFilterProfile, atlasFromShots, addGuidePresetsForTest: (tree) => addGuidePresets(tree), addPresetsForTest: (l, tree) => addPresets(l, tree), papPresetsFrom, syncGuideSites, atlasCopy, strictnessPreview, reportFiles, setAlwaysShow, atlasView, tree2View, tree2Ids, tree2Data, maxrollBuild, atlasThreads, atlasList, atlasSave, atlasRemove, atlasLinks, filterAge, staleMoves, dropStaleMoves, farmGroup, unlistedItems, collectionFromStash, collectionList, setSizeAdjust, refreshCollected, collectionFor, setCollected, rareLooksFromTheme, setTierStyles, setMapHide, tierThreads, tradeSiteUrl, exportAppSettings, importAppSettings, undoImportAppSettings, canUndoAppImport, APP_KEYS, setStrictness, tradeBulk, refreshLeague, tradeSearchList, tradeSearchSave, tradeSearchRemove, tradeSearchMove, tradeSearchCheck, tradeWatchTick, exportFilterSettings, importFilterSettings, undoImportFilterSettings, canUndoImport, setTierCondition, defaultRanks, regexMapTrade, regexMapView, regexMapBuild, regexBeastView, regexBeastBuild, regexItemBases, regexItemView, regexItemBuild, regexCampaignView, regexCampaignBuild, regexGemView, regexGemBuild, setCampaignHide, setWaystoneHide, setShowAllCurrency, regexSavePreset, regexDeletePreset, setBaseRanks, setRankKind, autoRanks, resetAll, undoResetAll, canUndoReset, gameSoundsState, extractGameSounds, refreshGameSounds, labLayout, LAB_DIFFS, clusterView, setCluster, setClusterAuto, warrantAnalyze, talismanView, setTalisman, clusterAutoRun, baseMatrixView, basePrices2, baseRank2, setBaseMatrix, setBaseMatrixOpts, farmDashboard, setStackSize, parsePrice, currencyUnits, changelog, versionInfo, myBases, addMyBase, updateMyBase, removeMyBase, setMyBasesStyle, addTier, removeTier, renameTier, categoryArt, userIconsDir, listIcons, importIcon, deleteIcon, listSounds, importSound, soundData, autoTierWanted, readItem, magicBaseOf, tierInfoFor, SOUNDS, DEFAULT_TIER_SOUNDS, settings, snapshots, usage, cache, ninja, ggg, limiter, pricer, networth, filters, getLeague, applySettings, priceText, tradePrepare, tradeSearch, regenerateEconomy, quickFilter, usageSnapshot, tierViewNow, tierPrices, setTierAction, tierSuggest, designerState, designerSaveDraft, designerApply, designerUndo, designerSaveTheme, designerDeleteTheme, priceReview, applyReviewMoves, undoLastReview, autoTierRun, moveBases, setTierStyle, resetTiers, themes, saveTheme, applyTheme, deleteTheme, importTheme, exportTheme, VERSION };
 }
 
 function slimItem(item) {

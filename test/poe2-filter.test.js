@@ -67,7 +67,8 @@ test('a PoE2 filter is written with your moves and strictness, and none of the P
 
 test('poe.ninja lists that price PoE2 filter categories', () => {
   assert.deepEqual(listsForType2('currency->omen'), ['Ritual']);
-  assert.deepEqual(listsForType2('currency'), ['Currency']);
+  assert.deepEqual(listsForType2('currency'), ['Currency', 'Expedition']);
+  assert.deepEqual(listsForType2('currency->leveling'), ['Currency']);
   assert.ok(listsForType2('uniques').includes('UniqueArmours'));
   assert.deepEqual(listsForType2('uniques->special'), []);
   assert.deepEqual(listsForType2('waystones'), []);

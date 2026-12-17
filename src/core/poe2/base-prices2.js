@@ -9,6 +9,8 @@ const TIERS2 = [['S', 10], ['A', 5], ['B', 2]];
 const FEW2 = 15;
 const PRICE_TIERS2 = ['S', 'A', 'B', 'C'];
 const LEVELS2 = [['i82', 'Item level 82+'], ['i80', 'Item level 80–81']];
+// one tier per base for both bands: its price at item level 82+ (and your moves there)
+const TIER_LEVEL2 = 'i82';
 const BANDS2 = { i82: [['>=', '82']], i80: [['>=', '80'], ['<=', '81']] };
 
 /** The tier of one price row [median, cheapest, listed] in chaos; not priced or none listed is C. */
@@ -50,16 +52,18 @@ const keptTiers2 = (min) => (min === 'none' ? [] : PRICE_TIERS2.slice(0, PRICE_T
 
 // default look per kind: the rarity's text colour; tiered rares an orange frame. 82+ is solid with a diamond icon,
 // 80-81 see-through with a circle, so the two read apart by shape too (colour-blind safe).
+const ORANGE2 = [255, 140, 0, 255];
 const COLOURS2 = {
   normal: { text: [255, 255, 255, 255], border: [200, 200, 200, 255], background: [35, 35, 35], icon: 'White' },
   magic: { text: [136, 136, 255, 255], border: [136, 136, 255, 255], background: [20, 20, 70], icon: 'Blue' },
   rare: { text: [255, 255, 119, 255], border: [255, 255, 119, 255], background: [55, 45, 0], icon: 'Yellow' },
-  tiered: { text: [255, 255, 119, 255], border: [255, 140, 0, 255], background: [100, 45, 0], icon: 'Orange' },
+  tiered: { text: [255, 255, 119, 255], border: [255, 255, 119, 255], background: [100, 45, 0], icon: 'Orange' },
 };
 function defaultLook2(key) {
   const [cat, level] = key.split(':');
   const c = COLOURS2[cat];
-  return { fontSize: 36, text: c.text, border: c.border, background: [...c.background, level === 'i82' ? 245 : 170], icon: { size: 1, color: c.icon, shape: level === 'i82' ? 'Diamond' : 'Circle' } };
+  // 82+: an orange frame on every kind; 80-81 the rarity's own frame. Tiered rares keep their orange background.
+  return { fontSize: 36, text: c.text, border: level === 'i82' ? ORANGE2 : c.border, background: [...c.background, level === 'i82' ? 245 : 170], icon: { size: 1, color: c.icon, shape: level === 'i82' ? 'Diamond' : 'Circle' } };
 }
 /** One kind's look (yours, or the default) for one tier: S biggest with a beam and a sound, then smaller; C no icon. */
 function lookOf2(looks, key, tier) {
@@ -79,13 +83,13 @@ const NOT_EXCEPTIONAL = [{ keyword: 'Quality', op: '<', values: ['21'] }, { keyw
  * The filter rules: per item level band and kind (tiered rares first, so the plain rare rule takes the rest), the tiers
  * shown; then one hide for every other normal, magic or rare base in maps (area 65+). Corrupted and mirrored items,
  * quality 21+, 2+ sockets and s.protect (the filter's special and chancing bases) are left to the filter.
- * s: { moves: { i82: { base: tier } }, min: baseMin2, looks: baseLooks2, protect: Set }
+ * s: { moves: { i82: { base: tier } }, min: baseMin2, looks: baseLooks2, protect: Set, special: Set (left out entirely), quality: baseQuality2 { on, style } }
  */
 function baseRules2(bases, data, s = {}) {
   const out = [];
   const min = mins2(s.min);
+  const rows = priceTiers2(bases, data, TIER_LEVEL2, s.moves?.[TIER_LEVEL2]).filter((r) => !s.special?.has(r.name));
   for (const [level, label] of LEVELS2) {
-    const rows = priceTiers2(bases, data, level, s.moves?.[level]);
     for (const c of [CATS2[3], CATS2[0], CATS2[1], CATS2[2]]) {
       const key = `${c.id}:${level}`;
       for (const t of keptTiers2(min[key])) {
@@ -99,11 +103,26 @@ function baseRules2(bases, data, s = {}) {
       }
     }
   }
-  const all = [...new Set(bases.filter((b) => !b[0].startsWith('[') && !s.protect?.has(b[0])).map((b) => b[0]))].sort();
+  const all = [...new Set(bases.filter((b) => !b[0].startsWith('[') && !s.protect?.has(b[0]) && !s.special?.has(b[0])).map((b) => b[0]))].sort();
+  // items with quality (1-20; 21+ is the filter's high quality rule): shown with their own look, after the tiers
+  const q = quality2(s.quality);
+  if (all.length && q.on) out.push({ id: 'base2-quality', enabled: true, action: 'Show', group: 'prices2', label: 'Base ranks: items with quality',
+    conditions: [{ keyword: 'Rarity', values: ['Normal', 'Magic', 'Rare'] }, { keyword: 'AreaLevel', op: '>=', values: ['65'] }, { keyword: 'Mirrored', values: ['False'] }, { keyword: 'Corrupted', values: ['False'] },
+      { keyword: 'Quality', op: '>=', values: ['1'] }, ...NOT_EXCEPTIONAL, { keyword: 'BaseType', op: '==', values: all }], style: q.style });
   if (all.length) out.push({ id: 'base2-hide', enabled: true, action: 'Hide', group: 'prices2', label: 'Base ranks: every other normal, magic and rare base in maps',
     conditions: [{ keyword: 'Rarity', values: ['Normal', 'Magic', 'Rare'] }, { keyword: 'AreaLevel', op: '>=', values: ['65'] }, { keyword: 'Mirrored', values: ['False'] }, { keyword: 'Corrupted', values: ['False'] },
-      ...NOT_EXCEPTIONAL, { keyword: 'BaseType', op: '==', values: all }], style: { disableDropSound: true } });
+      // with items with quality shown, the hide is for quality 0 only
+      { keyword: 'Quality', op: '<', values: [q.on ? '1' : '21'] }, NOT_EXCEPTIONAL[1], { keyword: 'BaseType', op: '==', values: all }], style: { disableDropSound: true } });
   return out;
 }
 
-module.exports = { PRICE_TIERS2, TIERS2, FEW2, LEVELS2, CATS2, KEYS2, MINS2, DEFAULT_MIN2, endgame2, mins2, keptTiers2, defaultLook2, lookOf2, baseRules2, priceTier2, priceTiers2 };
+/** Items with quality: on unless turned off; your look or the default (the game's rarity colour, a blue frame). */
+const QUALITY_LOOK2 = { fontSize: 36, border: [90, 170, 255], background: [15, 30, 50, 230], icon: { size: 2, color: 'Blue', shape: 'Square' } };
+const quality2 = (q) => ({ on: q?.on !== false, style: q?.style || QUALITY_LOOK2, own: !!q?.style });
+/** Which kind of drop an item is ('tiered:i82'), or null: not normal/magic/rare, or under item level 80. */
+function kindOf2(item) {
+  const level = item?.itemLevel >= 82 ? 'i82' : item?.itemLevel >= 80 ? 'i80' : null;
+  const cat = item?.rarity === 'Rare' && item.flags?.unidentified && item.unidTier >= 1 ? 'tiered' : CATS2.find((c) => !c.tiered && c.rarity === item?.rarity)?.id;
+  return level && cat ? `${cat}:${level}` : null;
+}
+module.exports = { TIER_LEVEL2, kindOf2, quality2, QUALITY_LOOK2, PRICE_TIERS2, TIERS2, FEW2, LEVELS2, CATS2, KEYS2, MINS2, DEFAULT_MIN2, endgame2, mins2, keptTiers2, defaultLook2, lookOf2, baseRules2, priceTier2, priceTiers2 };

@@ -97,12 +97,56 @@ function rankBadge(item, br) {
   const bg = lk.background || [80, 80, 80];
   const light = (a) => 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2] > 90;
   const tier = item.unidTier ?? 0;
+  // PoE2: the base's tier on Base ranks (S-C), in the look this kind of drop gets; hidden ones say so
+  if (br.poe2) {
+    const what2 = `${br.kind}${tier ? `, item tier ${tier}` : ''}${br.shown ? '' : ' · hidden'}`;
+    return h('span', { class: 'ov-rank', title: `${br.base} is tier ${br.rank} on Base ranks. ${br.shown ? 'Your filter shows' : 'Your filter hides'} this kind of drop (${br.kind.toLowerCase()}) at tier ${br.rank}.` },
+      h('span', { class: 'ov-rank-box', style: { background: rgb(bg), color: rgb(lk.text), borderColor: rgb(lk.border) } }, br.rank),
+      h('span', { class: 'ov-rank-tier', style: { color: light(bg) ? rgb(bg) : rgb(lk.text) } }, `Tier ${br.rank} - ${what2}`));
+  }
   const what = item.flags?.unidentified ? 'Unidentified' : `${item.rarity} item`;
   const unidNote = br.unid?.min != null ? ` Unidentified rank ${br.rank} shows from Tier ${br.unid.min} up.` : '';
   const rareNote = br.rareTier ? ` Rares of it go into the filter's rare Tier ${br.rareTier.tier.replace(/^t/, '')}${br.rareTier.state === 'Off' ? ' (switched off at your strictness)' : ''}.` : '';
   return h('span', { class: 'ov-rank', title: `Base rank ${br.rank} for ${br.base}${br.group ? ` (${br.group})` : ''}.${unidNote}${rareNote}` },
     h('span', { class: 'ov-rank-box', style: { background: rgb(bg), color: rgb(lk.text), borderColor: rgb(lk.border) } }, br.rank),
     h('span', { class: 'ov-rank-tier', style: { color: light(bg) ? rgb(bg) : rgb(lk.text) } }, `${tier ? `Tier ${tier}` : 'Untiered'} - ${what}`));
+}
+
+/** PoE2 Alt+E: the base's tier on Base ranks, with buttons to move it; a search's price says which tier it would be. */
+function baseTierBox(p) {
+  const box = h('div', { class: 'ov-block ov-btier' });
+  const TIERS = ['S', 'A', 'B', 'C'];
+  let hint = null;
+  // the same rule as the price tiers: middle price in chaos, at most B with few listings
+  const tierOf = (chaos, n) => { for (const [t, min] of p.baseRank.tiers) if (chaos >= min && (n >= p.baseRank.few || t === 'B')) return t; return 'C'; };
+  const draw = () => {
+    const br = p.baseRank;
+    mount(box, h('div', { class: 't' }, `Base tier of ${br.base}`),
+      h('div', { class: 'ov-actions', role: 'group', 'aria-label': 'Move to tier' }, TIERS.map((t) => h('button', {
+        class: `sm${t === br.rank ? ' primary' : ''}${hint && t === hint.tier && t !== br.rank ? ' ov-btier-hint' : ''}`, 'aria-pressed': t === br.rank ? 'true' : 'false',
+        title: t === br.rank ? 'Its tier now' : `Move ${br.base} to tier ${t}`,
+        onclick: () => t !== br.rank && move(t),
+      }, t === br.rank ? `✓ ${t}` : hint && t === hint.tier ? `→ ${t}` : t)),
+      br.moved ? h('button', { class: 'quiet sm', title: `Back to tier ${br.priceTier}, from its price`, onclick: () => move(null) }, 'By price') : null),
+      hint ? h('div', { class: 'small ' + (hint.tier === br.rank ? 'muted' : '') }, `This search: typical ${hint.ex} ex ≈ ${hint.chaos} chaos, ${hint.n} listed, so tier ${hint.tier}${hint.tier === br.rank ? ', as it is.' : '. Press → to move it.'}`)
+        : h('div', { class: 'small muted' }, br.moved ? `Moved by you; its price says tier ${br.priceTier}.` : 'From its trade price as a normal item, item level 82+. Search to compare.'));
+  };
+  const move = async (tier) => {
+    try {
+      const br = await call('prices2:move', { base: p.baseRank.base, tier, item: p.item });
+      if (br) { p.baseRank = br; current.baseRank = br; previewLook(null); }
+      toast(tier ? `${p.baseRank.base}: tier ${tier}` : `${p.baseRank.base}: back to its price`);
+    } catch (e) { toast(e.message); }
+    draw();
+  };
+  window.OverlayTradeResult = (l) => {
+    if (!box.isConnected || l?.median == null || !p.baseRank.chaosEx) return;
+    const chaos = Math.round((l.median / p.baseRank.chaosEx) * 10) / 10;
+    hint = { ex: Math.round(l.median * 10) / 10, chaos, n: l.total || 0, tier: tierOf(chaos, l.total || 0) };
+    draw();
+  };
+  draw();
+  return box;
 }
 
 function collectionBlock(c) {
@@ -383,7 +427,7 @@ function render(p) {
   );
   // the loot filter in one line: shown or hidden, by what; "Change" opens the tier controls
   const hiddenNow = filterHit?.action === 'Hide';
-  const where = gearItem && p.baseRank ? `Base ranks, rank ${p.baseRank.rank || '–'}` : whereText;
+  const where = gearItem && p.baseRank ? `Base ranks, ${p.baseRank.poe2 ? 'tier' : 'rank'} ${p.baseRank.rank || '–'}` : whereText;
   const changeBox = tierControls && !gearItem ? h('div', { class: 'ov-change', hidden: true }, tierControls) : null;
   const strip = h('div', { class: 'ov-filter' + (hiddenNow ? ' hidden' : '') },
     h('span', { class: 'ov-filter-ico', 'aria-hidden': 'true' }, window.UI.icon(hiddenNow ? 'eyeoff' : 'eye', { size: 16 })),
@@ -401,7 +445,7 @@ function render(p) {
   // the mods and the search first; "Show in loot filter" and the other buttons at the bottom
   // the loot filter line last: the price and the search come first
   // Path of Exile 2: the price, the search, and whether your filter shows it (with "Show in loot filter")
-  if (p.game === 'poe2') body.append(tradeBox, ...(filterHit ? [strip] : []));
+  if (p.game === 'poe2') body.append(tradeBox, ...(p.baseRank?.poe2 ? [baseTierBox(p)] : []), ...(filterHit ? [strip] : []));
   else body.append(tradeBox, strip, ...(filterNote.childNodes.length ? [filterNote] : []), ...(changeBox ? [changeBox] : []), actions, quickBox);
   // the mod picker opens right away for anything sold on the trade site; only "Search" asks GGG
   if (p.warrant) openMerc(tradeBox, p.warrant);

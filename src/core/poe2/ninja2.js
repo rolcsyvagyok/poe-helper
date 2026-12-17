@@ -226,13 +226,13 @@ function listsForType2(type) {
   if (g === 'uniques') return sub ? [] : UNIQUE_TYPES;
   if (g === 'currency') {
     const map = { omen: ['Ritual'], essence: ['Essences'], emotions: ['Delirium'], catalysts: ['Breach'], splinter: ['Breach', 'Fragments', 'Delirium'] };
-    return map[sub] || ['Currency'];
+    // Expedition's fluxes sit in the filter's Currency tiers
+    return map[sub] || (sub ? ['Currency'] : ['Currency', 'Expedition']);
   }
   if (g === 'fragments') return ['Fragments', 'Abyss', 'Breach'];
   if (g === 'gems') return sub === 'uncut' ? ['UncutGems'] : sub === 'lineage' ? ['LineageSupportGems'] : [];
   if (g === 'sockets') return ['Runes', 'SoulCores', 'Idols'];
   if (g === 'verisium') return ['Verisium'];
-  if (g === 'xenotiering') return ['Abyss'];
   if (g === 'expedition') return ['Expedition'];
   return [];
 }
