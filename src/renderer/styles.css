@@ -2462,6 +2462,7 @@ td.cj-here .cj-cell { box-shadow: 0 0 0 2px #4a90d9; }
 .m2-cell { display: flex; gap: 6px; align-items: center; justify-content: flex-start; min-width: 0; text-align: left; padding: 2px 6px; border-radius: 2px; font-size: 12px; color: #111; border: 1px solid transparent; cursor: crosshair; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m2-n { overflow: hidden; text-overflow: ellipsis; }
 .m2-r { font-weight: 800; width: 1em; flex: none; text-align: center; }
+:is(.m2-cell, .m2-brush).r-S { background: #c79cf2; }
 :is(.m2-cell, .m2-brush).r-A { background: #45b0f0; }
 :is(.m2-cell, .m2-brush).r-B { background: #8cc63f; }
 :is(.m2-cell, .m2-brush).r-C { background: #f6c443; }

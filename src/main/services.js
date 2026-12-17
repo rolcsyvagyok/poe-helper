@@ -909,13 +909,13 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // ---------- loot filter settings to share: everything you set up for the filter, in one file ----------
   // Not in it: your account, login, league, filter folder, which filter file you use, history, saved themes.
   const FILTER_KEYS = ['sizeAdjust', 'alwaysShow', 'collectHide', 'uniqueCollection', 'collectHideBelow', 'collectedHideBases', 'collectMissingBases', 'rankUnidRarity', 'rankStrands', 'mapHide', 'strictness', 'tierPatch', 'overrides', 'economy', 'clusterGrid', 'clusterAuto', 'clusterAutoCells', 'talismans', 'talismanRest', 'baseMatrix', 'baseMatrixOpts', 'baseRanks', 'hiddenGroups', 'campaignHide', 'showAllCurrency', 'rankKinds', 'rankCraftIlvl', 'rankIlvl', 'rankUnidTier',
-    'rankKinds2', 'rankIlvl2', 'rankHiIlvl2', 'rankUnidTier2', 'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer',
+    'rankKinds2', 'rankIlvl2', 'rankHiIlvl2', 'rankUnidTier2', 'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'basePrices2Show',
     'gigaOwnLook', 'bigBeltsOwnLook', 'gigaDone', 'bigBeltsDone', 'gigaDeleted', 'bigBeltsDeleted'];
   // what you set up for one filter, kept with that filter: a new filter starts with nothing hidden or moved by the
   // app (only what the filter itself hides), and switching back brings your setup back. Your looks (Tier
   // designer), unique collection list, My bases, page layout and pins stay the same for every filter.
   // (the Giga and Big belts tiers are made per filter: each filter gets its own)
-  const SHARED_FILTER_KEYS = new Set(['designer', 'uniqueCollection', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'sizeAdjust', 'strictness']);
+  const SHARED_FILTER_KEYS = new Set(['designer', 'uniqueCollection', 'myBases', 'myBasesStyle', 'basePrices2Show', 'categoryLayout', 'filterPins', 'priceReview', 'sizeAdjust', 'strictness']);
   const PROFILE_KEYS = FILTER_KEYS.filter((k) => !SHARED_FILTER_KEYS.has(k));
   // a synced filter can get a new file name when the game downloads it again: kept by its own name
   function profileKey(base) {
@@ -1459,12 +1459,14 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     }
     return { bases: require('../core/poe2/bases2.json').bases, ranks, ...rankKinds2View() };
   }
-  /** Base prices (beta): every endgame base tiered by its trade price, item level 82+ and 80-81 apart */
-  function basePrices2() {
+  /** Base prices: every endgame base tiered by its trade price, item level 82+ and 80-81 apart; show: S/A/B normal bases in the filter on or off */
+  function basePrices2({ show } = {}) {
+    let target = null;
+    if (show !== undefined) { settings.set('basePrices2Show', !!show); target = filters.basePath() ? filters.write() : null; }
     const P = require('../core/poe2/base-prices2');
     const data = require('../core/poe2/base-prices2.json');
     const bases = require('../core/poe2/bases2.json').bases;
-    return { date: data.date, divineEx: data.divineEx, chaosEx: data.chaosEx, tiers: P.TIERS2, levels: P.LEVELS2.map(([id, label]) => ({ id, label, rows: P.priceTiers2(bases, data, id) })) };
+    return { date: data.date, divineEx: data.divineEx, chaosEx: data.chaosEx, tiers: P.TIERS2, few: P.FEW2, show: settings.get('basePrices2Show') !== false, target, levels: P.LEVELS2.map(([id, label]) => ({ id, label, rows: P.priceTiers2(bases, data, id) })) };
   }
   const rankKinds2View = () => ({ kinds: settings.get('rankKinds2') || {}, ilvls: settings.get('rankIlvl2') || {}, hiIlvl: settings.get('rankHiIlvl2') || 82, unidTiers: settings.get('rankUnidTier2') || null });
   /** Base ranks by rarity (PoE2): kind's lowest rank ('A'-'D', 'all', 'none', or 'off' = filter decides), its item level, the high item level, the item tiers per rank. */

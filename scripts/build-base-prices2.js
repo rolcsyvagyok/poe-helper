@@ -6,11 +6,12 @@ const src = process.argv[2];
 if (!src) { console.error('usage: node scripts/build-base-prices2.js <prices.json> [date]'); process.exit(1); }
 const run = JSON.parse(fs.readFileSync(src, 'utf8'));
 const median = (a) => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)] : null);
-// one item level's result: [middle price of the 10 cheapest, cheapest, listings] in exalted; [0, 0, 0] when none are listed
+// one item level's result: [middle price of the 10 cheapest, cheapest, listings] in chaos; [0, 0, 0] when none are listed
+const chaos = (ex) => Math.round((ex / run.chaosEx) * 10) / 10; // the run converts every price to exalted
 const pack = (r) => {
   if (!r || r.unknown || r.error) return undefined;
   if (!r.total || !r.ex?.length) return [0, 0, 0];
-  return [Math.round(median(r.ex) * 10) / 10, Math.round(Math.min(...r.ex) * 10) / 10, r.total];
+  return [chaos(median(r.ex)), chaos(Math.min(...r.ex)), r.total];
 };
 const rows = {};
 for (const [name, r] of Object.entries(run.rows || {})) {

@@ -5,6 +5,14 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.237 - 2026-12-17
+
+* [Loot filter] PoE2: Base prices is out of beta, in chaos, with every base priced, jewellery and item level 80–81 too. Tiers: S 10+ chaos, A 5–10, B 2–5, C under 2.
+* [Loot filter] PoE2: S, A and B normal bases now show in your filter: a white name (a normal item) on a coloured frame with a square map icon. S purple with a beam and sound, A blue with a beam, B grey. Turn it off on the Base prices page.
+- Prices are the middle of the 10 cheapest instant buyouts on the trade site, on 2026-12-17.
+- A base with fewer than 15 listed is at most B: so few listings often have made-up prices. These show "≈".
+- C bases and corrupted items are left to your filter. Your own rules, My bases and the bases you hid come first.
+
 ## 1.0.236 - 2026-12-17
 
 * Price check, PoE2: a desecrated mod now finds any item with that mod, like any life roll, not only desecrated ones.

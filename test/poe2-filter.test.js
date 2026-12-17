@@ -53,7 +53,11 @@ test('a PoE2 filter is written with your moves and strictness, and none of the P
   const out = fs.readFileSync(m.write(), 'utf8');
   assert.match(out, /BaseType == "Divine Orb" "Perfect Exalted Orb" "Regal Orb"/);
   assert.match(out, /Hide # \$type->gold \$tier->any/);
-  assert.doesNotMatch(out, /Vaal Regalia|Wand/);
+  assert.doesNotMatch(out, /Vaal Regalia|Class[^\n]*Wand/);
+  // Base prices: valuable normal bases shown, unless turned off
+  assert.match(out, /Show # Base prices: normal item level 82\+, tier S\r?\n\tRarity Normal\r?\n\tCorrupted False\r?\n\tItemLevel >= 82\r?\n\tBaseType == [^\n]*"Greatsword"/);
+  st.basePrices2Show = false;
+  assert.doesNotMatch(fs.readFileSync(m.write(), 'utf8'), /Base prices:/);
 });
 
 test('poe.ninja lists that price PoE2 filter categories', () => {

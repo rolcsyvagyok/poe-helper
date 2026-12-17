@@ -161,7 +161,7 @@ function splitTypes(view) {
     });
   }
   // PoE2: Base ranks is a page of its own (no tiers): the matrix and the show-by-rarity rows
-  if (isP2()) types.push({ key: '__m2:ranks', type: '__m2:ranks', label: 'Base ranks', tiers: [] }, { key: '__m2:prices', type: '__m2:prices', label: 'Base prices (beta)', tiers: [] });
+  if (isP2()) types.push({ key: '__m2:ranks', type: '__m2:ranks', label: 'Base ranks', tiers: [] }, { key: '__m2:prices', type: '__m2:prices', label: 'Base prices', tiers: [] });
   return { ...view, types };
 }
 // Regular maps: only the tiers by map tier (no highlight rules), Tier 16 first
@@ -2175,14 +2175,16 @@ async function renderPrices2(body, view) {
   const level = data.levels.find((l) => l.id === FB.p2level) || data.levels[0];
   const part = FB.m2part === 'jewellery' ? 'jewellery' : 'gear';
   const rows = level.rows.filter((r) => r.jewel === (part === 'jewellery'));
-  const ex = (v) => `${v >= 10 ? Math.round(v) : v} ex`;
-  const tierWord = { A: `A: ${data.tiers[0][1]} ex and up`, B: `B: ${data.tiers[1][1]}–${data.tiers[0][1] - 1} ex`, C: `C: ${data.tiers[2][1]}–${data.tiers[1][1] - 1} ex`, D: `D: under ${data.tiers[2][1]} ex`, U: 'Unknown' };
+  const ex = (v) => `${v >= 10 ? Math.round(v) : v} c`;
+  const [[, s], [, a], [, b]] = data.tiers;
+  const tierWord = { S: `S: ${s}+ chaos`, A: `A: ${a}–${s} chaos`, B: `B: ${b}–${a} chaos`, C: `C: under ${b} chaos`, U: 'Unknown' };
+  const few = (r) => r.listed && r.listed < data.few;
   const cell = (r) => h('div', {
     class: `m2-cell r-${r.tier === 'U' ? 'u' : r.tier}`, style: { cursor: 'default' }, tabindex: '0',
-    title: r.priced ? (r.listed ? `${r.name} (${r.cls}): middle price ${ex(r.median)}, cheapest ${ex(r.cheapest)}, ${r.listed} listed` : `${r.name} (${r.cls}): none listed`) : `${r.name} (${r.cls}): not priced yet`,
+    title: r.priced ? (r.listed ? `${r.name} (${r.cls}): middle price ${ex(r.median)}, cheapest ${ex(r.cheapest)}, ${r.listed} listed${few(r) ? ' (few, so at most B)' : ''}` : `${r.name} (${r.cls}): none listed`) : `${r.name} (${r.cls}): not priced yet`,
   }, h('span', { class: 'm2-r', 'aria-hidden': 'true' }, r.tier === 'U' ? '?' : r.tier), h('span', { class: 'm2-n' }, r.name),
-  h('span', { class: 'small', style: { marginLeft: 'auto', opacity: 0.8 } }, r.listed ? ex(r.median) : r.priced ? 'none listed' : ''));
-  const cols = ['A', 'B', 'C', 'D', 'U'].map((t) => [t, rows.filter((r) => r.tier === t)]);
+  h('span', { class: 'small', style: { marginLeft: 'auto', opacity: 0.8 } }, r.listed ? `${few(r) ? '≈ ' : ''}${ex(r.median)}` : r.priced ? 'none listed' : ''));
+  const cols = ['S', 'A', 'B', 'C', 'U'].map((t) => [t, rows.filter((r) => r.tier === t)]);
   const grid = h('div', { class: 'm2-grid', style: { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' } },
     cols.map(([t, list]) => h('div', { class: 'm2-head' }, `${tierWord[t]} (${list.length})`)),
     cols.map(([, list]) => h('div', { class: 'm2-col' }, list.map(cell))));
@@ -2191,10 +2193,12 @@ async function renderPrices2(body, view) {
   mount(body, h('div', { class: 'fb' },
     h('aside', {}, cats),
     h('div', {},
-      h('div', { class: 'fb-typehead' }, h('h2', {}, 'Base prices (beta)')),
+      h('div', { class: 'fb-typehead' }, h('h2', {}, 'Base prices')),
       bar([['gear', 'Weapons & Armours'], ['jewellery', 'Rings, Amulets, Belts']], part, (p) => { FB.m2part = p; }, 'Which items'),
       bar(data.levels.map((l) => [l.id, l.label]), level.id, (id) => { FB.p2level = id; }, 'Item level'),
-      h('p', { class: 'small muted' }, `Normal items on the trade site, ${data.date}: the middle price of the 10 cheapest instant buyouts, in exalted (1 divine = ${Math.round(data.divineEx)} ex, 1 chaos = ${Math.round(data.chaosEx * 10) / 10} ex). Unknown: not priced yet, or none listed. Asking prices, not sales. Nothing here changes your filter.`),
+      h('p', { class: 'small muted' }, `Normal items on the trade site, ${data.date}: the middle price of the 10 cheapest instant buyouts, in chaos (1 divine = ${Math.round(data.divineEx / data.chaosEx)} chaos). ≈: fewer than ${data.few} listed, so at most B. Unknown: not priced yet, or none listed. Asking prices, not sales.`),
+      h('label', { class: 'check small' }, h('input', { type: 'checkbox', checked: data.show, onchange: async (e) => { try { await call('prices2:bases', { show: e.target.checked }); toast(e.target.checked ? 'Valuable normal bases: shown in your filter' : 'Valuable normal bases: the filter decides'); } catch (err) { toast(err.message); } } }),
+        'Show S, A and B normal bases in my filter: white name (a normal item) on a coloured frame and a square map icon. S purple with a beam and sound, A blue with a beam, B grey. C and corrupted ones are left to the filter.'),
       grid)));
 }
 
@@ -2424,7 +2428,7 @@ const TREE2 = {
     ['Rares to salvage in maps', 'rare->salvagable'],
     ['Items to salvage in the campaign', 'leveling->salvagable']]]],
   rares: [
-    [null, [['Base ranks (set the ranks, show by rarity)', '__m2:ranks'], ['Base prices (beta)', '__m2:prices']]],
+    [null, [['Base ranks (set the ranks, show by rarity)', '__m2:ranks'], ['Base prices', '__m2:prices']]],
     ['Hide by type', [
       ['Rares: weapon types', 'endgame->conditionalhiders->rare', /^hideweaponsbytype$/],
       ['Rares: armour types', 'endgame->conditionalhiders->rare'],
