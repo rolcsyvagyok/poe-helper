@@ -1347,7 +1347,9 @@ class FilterManager {
     let rank2 = { top: [], shows: { normalMagic: [], rare: [] }, afterTiers: [] };
     if (Object.keys(kinds2).length) {
       const types = tierView(text, {}).types;
-      rank2 = R2.rankRules2(R2.ranksOf2(text, require('../poe2/bases2.json').bases, types), R2.looksOf2(types),
+      const filterLook = R2.looksOf2(types);
+      const ownLooks = this.store.get('rankLooks2') || {}; // { 'Rare:A': style }: your look for a rank and rarity, else the filter's
+      rank2 = R2.rankRules2(R2.ranksOf2(text, require('../poe2/bases2.json').bases, types), (part, rarity, hi, rank) => ownLooks[`${rarity}:${rank}`] || filterLook(part, rarity, hi, rank),
         { kinds: kinds2, ilvls: this.store.get('rankIlvl2') || {}, hiIlvl: this.store.get('rankHiIlvl2') || 82, unidTiers: unid2, protect: R2.protectedOf2(types) });
     }
     const clean = (list) => list.map((r) => cleanRule(r, fix)).filter(Boolean);
@@ -1360,7 +1362,8 @@ class FilterManager {
     const hidden = hiddenBaseRules(baseText, patch, {});
     const collected = collectedRules(this.store.get('collectedHideBases') || [], { poe2: true });
     // Base prices: valuable normal bases, above the Base ranks hides but under your own rules and hides
-    const price2 = this.store.get('basePrices2Show') === false ? [] : require('../poe2/base-prices2').priceRules2(require('../poe2/bases2.json').bases, require('../poe2/base-prices2.json'));
+    const price2 = this.store.get('basePrices2Show') === false ? [] : require('../poe2/base-prices2').priceRules2(require('../poe2/bases2.json').bases, require('../poe2/base-prices2.json'),
+      { moves: this.store.get('priceMoves2') || {}, looks: this.store.get('priceLooks2') || {} });
     const overrides = clean([...myBases, ...this.overrides(), ...collected, ...hidden, ...price2, ...rank2.top, ...topShows]);
     this.lastDropped = [...check.dropped].filter((v) => !forced.has(v));
     const droppedKey = this.lastDropped.join('\u0001');

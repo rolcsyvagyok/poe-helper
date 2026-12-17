@@ -909,13 +909,13 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // ---------- loot filter settings to share: everything you set up for the filter, in one file ----------
   // Not in it: your account, login, league, filter folder, which filter file you use, history, saved themes.
   const FILTER_KEYS = ['sizeAdjust', 'alwaysShow', 'collectHide', 'uniqueCollection', 'collectHideBelow', 'collectedHideBases', 'collectMissingBases', 'rankUnidRarity', 'rankStrands', 'mapHide', 'strictness', 'tierPatch', 'overrides', 'economy', 'clusterGrid', 'clusterAuto', 'clusterAutoCells', 'talismans', 'talismanRest', 'baseMatrix', 'baseMatrixOpts', 'baseRanks', 'hiddenGroups', 'campaignHide', 'showAllCurrency', 'rankKinds', 'rankCraftIlvl', 'rankIlvl', 'rankUnidTier',
-    'rankKinds2', 'rankIlvl2', 'rankHiIlvl2', 'rankUnidTier2', 'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'basePrices2Show',
+    'rankKinds2', 'rankIlvl2', 'rankHiIlvl2', 'rankUnidTier2', 'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'basePrices2Show', 'priceMoves2', 'priceLooks2', 'rankLooks2',
     'gigaOwnLook', 'bigBeltsOwnLook', 'gigaDone', 'bigBeltsDone', 'gigaDeleted', 'bigBeltsDeleted'];
   // what you set up for one filter, kept with that filter: a new filter starts with nothing hidden or moved by the
   // app (only what the filter itself hides), and switching back brings your setup back. Your looks (Tier
   // designer), unique collection list, My bases, page layout and pins stay the same for every filter.
   // (the Giga and Big belts tiers are made per filter: each filter gets its own)
-  const SHARED_FILTER_KEYS = new Set(['designer', 'uniqueCollection', 'myBases', 'myBasesStyle', 'basePrices2Show', 'categoryLayout', 'filterPins', 'priceReview', 'sizeAdjust', 'strictness']);
+  const SHARED_FILTER_KEYS = new Set(['designer', 'uniqueCollection', 'myBases', 'myBasesStyle', 'basePrices2Show', 'priceMoves2', 'priceLooks2', 'rankLooks2', 'categoryLayout', 'filterPins', 'priceReview', 'sizeAdjust', 'strictness']);
   const PROFILE_KEYS = FILTER_KEYS.filter((k) => !SHARED_FILTER_KEYS.has(k));
   // a synced filter can get a new file name when the game downloads it again: kept by its own name
   function profileKey(base) {
@@ -1459,20 +1459,57 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     }
     return { bases: require('../core/poe2/bases2.json').bases, ranks, ...rankKinds2View() };
   }
-  /** Base prices: every endgame base tiered by its trade price, item level 82+ and 80-81 apart; show: S/A/B normal bases in the filter on or off */
-  function basePrices2({ show } = {}) {
-    let target = null;
-    if (show !== undefined) { settings.set('basePrices2Show', !!show); target = filters.basePath() ? filters.write() : null; }
+  /**
+   * Base ranks → Normal items: every endgame base tiered by its trade price, item level 82+ and 80-81 apart.
+   * show: S/A/B in the filter on or off; move: { level, names, tier } (tier null: back to its price); look: { tier, style } (style null: the default look).
+   */
+  function basePrices2({ show, move, look } = {}) {
     const P = require('../core/poe2/base-prices2');
+    let target = null;
+    if (show !== undefined) settings.set('basePrices2Show', !!show);
+    if (move) {
+      if (!P.LEVELS2.some(([id]) => id === move.level)) throw new Error('Unknown item level.');
+      const all = { ...(settings.get('priceMoves2') || {}) };
+      const lv = { ...(all[move.level] || {}) };
+      for (const n of (move.names || []).map(String)) if (P.PRICE_TIERS2.includes(move.tier)) lv[n] = move.tier; else delete lv[n];
+      all[move.level] = lv;
+      settings.set('priceMoves2', all);
+    }
+    if (look) {
+      if (!P.PRICE_TIERS2.includes(look.tier)) throw new Error('Unknown tier.');
+      const all = { ...(settings.get('priceLooks2') || {}) };
+      if (look.style && typeof look.style === 'object') all[look.tier] = look.style; else delete all[look.tier];
+      settings.set('priceLooks2', all);
+    }
+    if ((show !== undefined || move || look) && filters.basePath()) target = filters.write();
     const data = require('../core/poe2/base-prices2.json');
     const bases = require('../core/poe2/bases2.json').bases;
-    return { date: data.date, divineEx: data.divineEx, chaosEx: data.chaosEx, tiers: P.TIERS2, few: P.FEW2, show: settings.get('basePrices2Show') !== false, target, levels: P.LEVELS2.map(([id, label]) => ({ id, label, rows: P.priceTiers2(bases, data, id) })) };
+    return { date: data.date, divineEx: data.divineEx, chaosEx: data.chaosEx, tiers: P.TIERS2, few: P.FEW2, show: settings.get('basePrices2Show') !== false, target,
+      looks: Object.fromEntries(P.PRICE_TIERS2.filter((t) => P.LOOKS2[t]).map((t) => [t, { style: settings.get('priceLooks2')?.[t] || P.LOOKS2[t], own: !!settings.get('priceLooks2')?.[t] }])),
+      levels: P.LEVELS2.map(([id, label]) => ({ id, label, rows: P.priceTiers2(bases, data, id, settings.get('priceMoves2')?.[id]) })) };
   }
-  const rankKinds2View = () => ({ kinds: settings.get('rankKinds2') || {}, ilvls: settings.get('rankIlvl2') || {}, hiIlvl: settings.get('rankHiIlvl2') || 82, unidTiers: settings.get('rankUnidTier2') || null });
+  /** Rare ranks' looks per rarity and rank: yours, else the filter's own (what Show by rarity uses for the ranks you keep). */
+  function rankLooks2View() {
+    const R2 = require('../core/filter/ranks2');
+    const own = settings.get('rankLooks2') || {};
+    let filterLook = () => ({});
+    try { filterLook = R2.looksOf2(tierViewNow()?.types || []); } catch { /* no filter yet */ }
+    const out = {};
+    for (const rarity of ['Normal', 'Magic', 'Rare']) for (const rank of R2.RANKS2) out[`${rarity}:${rank}`] = { style: own[`${rarity}:${rank}`] || filterLook('gear', rarity, false, rank), own: !!own[`${rarity}:${rank}`] };
+    return out;
+  }
+  const rankKinds2View = () => ({ kinds: settings.get('rankKinds2') || {}, ilvls: settings.get('rankIlvl2') || {}, hiIlvl: settings.get('rankHiIlvl2') || 82, unidTiers: settings.get('rankUnidTier2') || null, looks: rankLooks2View() });
   /** Base ranks by rarity (PoE2): kind's lowest rank ('A'-'D', 'all', 'none', or 'off' = filter decides), its item level, the high item level, the item tiers per rank. */
-  function setRankKind2({ kind, min, ilvl, hiIlvl, unidTiers } = {}) {
+  function setRankKind2({ kind, min, ilvl, hiIlvl, unidTiers, look } = {}) {
     const R2 = require('../core/filter/ranks2');
     const clampLv = (v) => Math.max(1, Math.min(100, Math.round(Number(v)) || 1));
+    // look: { rarity, rank, style } (style null: the filter's own look)
+    if (look) {
+      if (!['Normal', 'Magic', 'Rare'].includes(look.rarity) || !R2.RANKS2.includes(look.rank)) throw new Error('Unknown rank.');
+      const all = { ...(settings.get('rankLooks2') || {}) };
+      if (look.style && typeof look.style === 'object') all[`${look.rarity}:${look.rank}`] = look.style; else delete all[`${look.rarity}:${look.rank}`];
+      settings.set('rankLooks2', all);
+    }
     if (kind !== undefined) {
       if (!R2.KINDS2.some((k) => k.id === kind)) throw new Error('Unknown kind.');
       if (min !== undefined) {
