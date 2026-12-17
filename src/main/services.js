@@ -2081,7 +2081,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       const d = await poe2.tierPriceData(type);
       if (!d) return { supported: false, type, game: 'poe2' };
       const res = tierPricing.analyse(t, tierPricing.priceIndex(type, d.data));
-      return { supported: true, type, league: d.league, ageMs: 0, divine: d.divine, game: 'poe2', units: { small: 'ex', big: 'div' }, filterUpdated: null, ...res };
+      return { supported: true, type, league: d.league, ageMs: 0, divine: d.divine, game: 'poe2', units: { small: 'c', big: 'div' }, filterUpdated: null, ...res };
     }
     const cats = tierPricing.categoriesForType(type);
     if (!cats.length) return { supported: false, type };
@@ -3320,7 +3320,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const view = tierViewNow();
     if (!view) throw new Error('Choose your filter first.');
     const cfg = reviewCfg();
-    // PoE2: poe.ninja's PoE2 lists, prices in exalted (the "chaos" fields hold exalted there)
+    // PoE2: poe.ninja's PoE2 lists, turned into chaos (poe2.tierPriceData), like PoE1
     const p2 = gameNow() === 'poe2';
     const league = p2 ? await poe2.getLeague() : await getLeague();
     const out = [];
@@ -3341,7 +3341,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       }
       // thresholds are typed in the category's unit ("worth at least 2 divine"); the plan works in chaos
       // each threshold is typed with its own unit ("200c", "1 div", "0.5 ex"); a bare number uses the
-      // category's old unit setting, else chaos
+      // category's old unit setting, else chaos (PoE2's bare numbers are from when it priced in exalted)
       const unit = units[catCfg.unit] ? catCfg.unit : p2 ? 'exalted' : 'chaos';
       const thresholds = {};
       for (const [k, v] of Object.entries(catCfg.thresholds || {})) {
@@ -3382,11 +3382,14 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // would put a Divine Orb in B; empty boxes use what each tier's items cost now.
   const PRICED2_TYPES = /^(currency(->(emotions|catalysts|omen|essence))?|sockets->general|fragments->generic|uniques)$/;
   const DEFAULT_REVIEW_TYPES2 = ['currency', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence', 'sockets->general'];
-  /** PoE2 units in exalted: one exalted, and a divine's worth. */
+  /** PoE2 units in chaos, as in PoE1: a chaos, and an exalted's and a divine's worth. */
   async function poe2Units(league) {
-    const units = { exalted: 1 };
+    const units = { chaos: 1 };
+    const ch = await poe2.ninja2.chaosInEx(league).catch(() => null);
+    if (!(ch > 0)) return units;
+    units.exalted = 1 / ch;
     const div = await poe2.ninja2.divineInEx(league).catch(() => null);
-    if (div > 0) units.divine = div;
+    if (div > 0) units.divine = div / ch;
     return units;
   }
 
@@ -3439,7 +3442,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const result = list.length ? moveMany(list) : null;
     if (moves.length) {
       const logList = settings.get('priceReviewLog') || [];
-      logList.unshift({ at: Date.now(), auto, moves: moves.map(({ type, key, base, from, to, chaos }) => ({ type, key, base, from, to, chaos })) });
+      logList.unshift({ at: Date.now(), auto, unit: 'chaos', moves: moves.map(({ type, key, base, from, to, chaos }) => ({ type, key, base, from, to, chaos })) });
       settings.set('priceReviewLog', logList.slice(0, 20));
     }
     return { count: moves.length, view: result?.view || tierViewNow() };

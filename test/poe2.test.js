@@ -209,6 +209,10 @@ test('poe2: a saved poe.ninja list is read however old, without asking poe.ninja
   assert.equal(n.divineFrom(s.data), 150);
   assert.equal(asked, 0);
   assert.equal(n.divineFrom({ core: { primary: 'divine', rates: { exalted: 140 } } }), 140);
+  // a Chaos Orb in exalted, for pricing the loot filter in chaos
+  assert.equal(n.chaosFrom({ core: { primary: 'divine', rates: { exalted: 210, chaos: 25 } } }), 8.4);
+  assert.equal(n.chaosFrom({ core: { primary: 'exalted' }, lines: [{ id: 'chaos', primaryValue: 7 }] }), 7);
+  assert.equal(n.chaosFrom({ core: { primary: 'exalted', rates: { chaos: 0.125 } } }), 8);
 });
 
 test('poe2: energy shield and movement speed totals, sanctified', () => {

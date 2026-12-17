@@ -5,6 +5,15 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 1.0.239 - 2026-12-17
+
+* [Loot filter] PoE2: prices on the Loot filter page are now in chaos, like PoE1. Type tier prices in chaos or divines; prices you typed in exalted still count.
+* PoE2: the game pictures are back (categories, menu, price updates). poe.ninja moved them to a new address.
+* [Base ranks] PoE2: Normal items can be shown like FilterBlade: by defence type, by class or by tier. Each tier shows its in-game look, and its bases wear that look.
+* Settings → Starting the app: a Quit PoE Helper button, for when the taskbar or tray icon doesn't respond.
+- PoE2 price updates from before this version still show their prices in exalted.
+- On Normal items, C bases are plain grey: they have no look of their own and the filter decides.
+
 ## 1.0.238 - 2026-12-17
 
 * [Base ranks] PoE2: the base prices are now part of Base ranks: switch to "Normal items" at the top. Click or drag over bases to move them to another tier by hand.

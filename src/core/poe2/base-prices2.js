@@ -23,7 +23,7 @@ function priceTiers2(bases, data, level, moves = {}) {
   return bases.filter((b) => !b[0].startsWith('[') && (JEWEL.includes(b[1]) || (b[3] || 0) >= 65)).map((b) => {
     const p = rows[b[0]]?.[level];
     const moved = PRICE_TIERS2.includes(moves[b[0]]);
-    return { name: b[0], cls: b[1], jewel: JEWEL.includes(b[1]), tier: moved ? moves[b[0]] : priceTier2(p), moved, priceTier: priceTier2(p), median: p ? p[0] : null, cheapest: p ? p[1] : null, listed: p ? p[2] : null, priced: !!p };
+    return { name: b[0], cls: b[1], def: b[2] || '', jewel: JEWEL.includes(b[1]), tier: moved ? moves[b[0]] : priceTier2(p), moved, priceTier: priceTier2(p), median: p ? p[0] : null, cheapest: p ? p[1] : null, listed: p ? p[2] : null, priced: !!p };
   }).sort((a, b) => (b.median || 0) - (a.median || 0) || a.name.localeCompare(b.name));
 }
 

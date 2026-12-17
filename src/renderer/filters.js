@@ -6,10 +6,10 @@
 const { h, mount, ago, toast, call, dropLabel, soundButton, playSound, GAME_COLOURS } = window.UI;
 
 const FB = { newTier: false, tab: 'tiers', priceColors: false, collapsed: new Set(), names: {}, catQuery: '', catTimer: null, openGroups: new Set(), closedGroups: new Set(), closedSections: new Set(), review: null, reviewSel: new Set(), reviewOpen: new Set(), reviewBusy: false, tab: 'tiers', type: null, selected: new Set(), search: '', editing: null, draft: null, prices: {}, showSuggestions: false };
-// prices: chaos in PoE1, exalted in PoE2
+// prices: chaos in both games (PoE2's are turned into chaos when they are read)
 const fmtC = (c) => {
   if (c == null || !Number.isFinite(c)) return '';
-  const u = S.settings?.game === 'poe2' ? ' ex' : 'c';
+  const u = 'c';
   return c < 0.01 ? `<0.01${u}` : c >= 100 ? `${Math.round(c)}${u}` : c >= 10 ? `${c.toFixed(0)}${u}` : c >= 1 ? `${c.toFixed(1).replace(/\.0$/, '')}${u}` : `${c.toFixed(2).replace(/0$/, '')}${u}`;
 };
 const HIDE = '__hide__';
@@ -24,15 +24,18 @@ const TYPE_RARITY = { currency: 'Currency', divination: 'Divination Card', uniqu
 const rarityFor = (type) => TYPE_RARITY[type.split('->')[0]] || 'Normal';
 
 // ---------------------------------------------------------------- page
-let artRequested = false;
+// asked again when the game changes (or the settings weren't loaded yet the first time): each game has its own pictures
+let artRequested = null;
 function loadArt() {
-  if (artRequested) return;
-  artRequested = true;
+  const game = S.settings?.game === 'poe2' ? 'poe2' : S.settings ? 'poe1' : null;
+  if (!game || artRequested === game) return;
+  if (artRequested) window.UI.clearArt(); // PoE2's Divine Orb is not PoE1's
+  artRequested = game;
   window.poe.call('art:icons', artNames()).then((map) => {
-    if (!Object.keys(map || {}).length) return;
+    if (artRequested !== game || !Object.keys(map || {}).length) return;
     window.UI.setArt(map);
     if (document.querySelector('#page-filters.active')) renderFilters();
-  }).catch(() => { artRequested = false; });
+  }).catch(() => { if (artRequested === game) artRequested = null; });
 }
 
 function renderFilters() {
@@ -2185,6 +2188,10 @@ async function renderPrices2(body, view) {
   const BRUSHES = ['S', 'A', 'B', 'C', null]; // null: back to its price
   const brush = BRUSHES.includes(FB.p2brush) ? FB.p2brush : 'S';
   const brushWord = (t) => (t ? `Tier ${t}` : 'By price');
+  const PLAIN_C = { background: '#2b2c30', color: '#c9c9c9', borderColor: '#45464c' }; // C: no look of ours
+  // S, A and B wear their filter look (as currency tiers do); C and Unknown are left to the filter, so they keep the plain colours
+  const rgb = (a) => (a ? `rgba(${a[0]},${a[1]},${a[2]},${((a[3] ?? 255) / 255).toFixed(3)})` : '');
+  const lookCss = (t) => { const st = data.looks[t]?.style; return st ? { background: rgb(st.background), color: rgb(st.text), borderColor: rgb(st.border) } : t === 'C' ? PLAIN_C : null; };
   // painting, as on Rare ranks: press on a cell, drag over others, let go to save them in one go
   let painting = null;
   const paint = (el, r) => {
@@ -2192,6 +2199,8 @@ async function renderPrices2(body, view) {
     painting.add(r.name);
     const t = brush || r.priceTier;
     el.className = `m2-cell r-${t === 'U' ? 'u' : t}`;
+    el.removeAttribute('style');
+    Object.assign(el.style, lookCss(t) || {});
     el.firstChild.textContent = t === 'U' ? '?' : t;
   };
   const finish = async () => {
@@ -2204,7 +2213,7 @@ async function renderPrices2(body, view) {
   const cell = (r) => {
     const price = r.priced ? (r.listed ? `middle price ${ex(r.median)}, cheapest ${ex(r.cheapest)}, ${r.listed} listed${few(r) ? ' (few, so at most B)' : ''}` : 'none listed') : 'not priced yet';
     const el = h('button', {
-      class: `m2-cell r-${r.tier === 'U' ? 'u' : r.tier}${r.moved ? ' m2-moved' : ''}`,
+      class: `m2-cell r-${r.tier === 'U' ? 'u' : r.tier}${r.moved ? ' m2-moved' : ''}`, style: lookCss(r.tier) || {},
       title: `${r.name} (${r.cls}): ${price}${r.moved ? `. Moved by you (its price says ${r.priceTier === 'U' ? 'Unknown' : r.priceTier})` : ''}`,
     }, h('span', { class: 'm2-r', 'aria-hidden': 'true' }, r.tier === 'U' ? '?' : r.tier), h('span', { class: 'm2-n' }, r.moved ? `✎ ${r.name}` : r.name),
     h('span', { class: 'small', style: { marginLeft: 'auto', opacity: 0.8 } }, r.listed ? `${few(r) ? '≈ ' : ''}${ex(r.median)}` : r.priced ? 'none listed' : ''));
@@ -2213,16 +2222,48 @@ async function renderPrices2(body, view) {
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); painting = new Set(); paint(el, r); finish(); } });
     return el;
   };
-  const cols = ['S', 'A', 'B', 'C', 'U'].map((t) => [t, rows.filter((r) => r.tier === t)]);
-  const grid = h('div', { class: 'm2-grid', style: { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' } },
-    cols.map(([t, list]) => h('div', { class: 'm2-head' }, `${tierWord[t]} (${list.length})`)),
+  // views, as on Rare ranks (FilterBlade's Control Tiering): by defence type, by class, by tier, or all
+  const TIERS = ['S', 'A', 'B', 'C', 'U'];
+  const jewel = part === 'jewellery';
+  const classes = jewel ? M2_JEWEL : [...M2_ARMOUR, ...M2_WEAPON, ...new Set(rows.map((r) => r.cls).filter((c) => !M2_ARMOUR.includes(c) && !M2_WEAPON.includes(c)))];
+  FB.p2view = FB.p2view || {};
+  const v = FB.p2view[part] || 'ar:';
+  const [mode, key] = v.split(':');
+  const byTier = (list) => TIERS.map((t) => [`${tierWord[t]} (${list.filter((r) => r.tier === t).length})`, list.filter((r) => r.tier === t)]);
+  const byClass = (list, cls) => cls.map((c) => [c, list.filter((r) => r.cls === c)]).filter(([, l]) => l.length).map(([c, l]) => [`${c} (${l.length})`, l]);
+  const cols = mode === 'd' ? byClass(rows.filter((r) => r.def === key), M2_ARMOUR)
+    : mode === 'c' ? byTier(rows.filter((r) => r.cls === key))
+      : mode === 'r' ? byClass(rows.filter((r) => r.tier === key), classes)
+        : mode === 'a' ? byClass(rows, classes)
+          : byTier(rows);
+  const grid = h('div', { class: 'm2-grid', style: { gridTemplateColumns: `repeat(${Math.max(1, cols.length)}, minmax(0, 1fr))` } },
+    cols.map(([title]) => h('div', { class: 'm2-head' }, title)),
     cols.map(([, list]) => h('div', { class: 'm2-col' }, list.map(cell))));
+  const saveLook = (t) => (st) => call('prices2:bases', { look: { tier: t, style: st } });
+  const tierBlocks = () => h('div', { class: 'p2-tiers' }, TIERS.map((t) => {
+    const list = rows.filter((r) => r.tier === t);
+    const bases = h('div', { class: 'p2-bases' }, list.length ? list.map(cell) : h('span', { class: 'small faint' }, 'No bases here.'));
+    const name = `${tierWord[t]} (${list.length})`;
+    if (data.looks[t]) return lookRow2(`price2:${t}`, name, data.looks[t], list[0]?.name || sample, 'Normal', saveLook(t), () => saveLook(t)(null), 'Use the default look', bases);
+    return h('div', { class: 'fb-tier' }, h('div', { class: 'fb-tier-head ground' }, h('div', { class: 'fb-tier-meta' }, h('div', { class: 'fb-tier-name' }, name),
+      h('div', { class: 'small', style: { color: '#9a9f8c' } }, t === 'U' ? 'Not priced or none listed: left to your filter' : 'Left to your filter'))), bases);
+  }));
+  const opt = (val, label) => h('option', { value: val, selected: val === v }, label);
+  const tierOpts = h('optgroup', { label: 'Tiers' }, TIERS.map((t) => opt(`r:${t}`, t === 'U' ? 'Unknown' : `Tier ${t}`)));
+  const select = h('select', { 'aria-label': 'Which bases', onchange: (e) => { FB.p2view[part] = e.target.value; renderFilters(); } },
+    jewel ? [h('optgroup', { label: 'All' }, opt('ar:', 'Show ALL by tier'), opt('a:', 'Show ALL by class')), h('optgroup', { label: 'Classes' }, M2_JEWEL.map((c) => opt(`c:${c}`, c))), tierOpts]
+      : [h('optgroup', { label: 'All' }, opt('ar:', 'Show ALL by tier'), opt('a:', 'Show ALL by class')),
+        h('optgroup', { label: 'Defence Types' }, M2_DEF.map(([id, n]) => opt(`d:${id}`, n))),
+        h('optgroup', { label: 'Armour Classes' }, M2_ARMOUR.map((c) => opt(`c:${c}`, c))),
+        h('optgroup', { label: 'Weapon Classes' }, classes.filter((c) => !M2_ARMOUR.includes(c)).map((c) => opt(`c:${c}`, c))),
+        tierOpts]);
   const bar = (items, on, set, label) => h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': label },
     items.map(([id, l]) => h('button', { class: `quiet sm${id === on ? ' on' : ''}`, role: 'radio', 'aria-checked': id === on ? 'true' : 'false', onclick: () => { set(id); renderFilters(); } }, id === on ? `☑ ${l}` : `☐ ${l}`)));
   const brushBar = h('div', { class: 'm2-brushes', role: 'radiogroup', 'aria-label': 'Brush' },
     h('span', { class: 'small muted' }, 'Select brush:'),
-    BRUSHES.map((t) => h('button', { class: `m2-brush r-${t || 'u'}${t === brush ? ' on' : ''}`, role: 'radio', 'aria-checked': t === brush ? 'true' : 'false', onclick: () => { FB.p2brush = t; renderFilters(); } }, t === brush ? '☑ ' : '☐ ', brushWord(t))));
+    BRUSHES.map((t) => h('button', { class: `m2-brush r-${t || 'u'}${t === brush ? ' on' : ''}`, style: lookCss(t) || {}, role: 'radio', 'aria-checked': t === brush ? 'true' : 'false', onclick: () => { FB.p2brush = t; renderFilters(); } }, t === brush ? '☑ ' : '☐ ', brushWord(t))));
   const moved = level.rows.filter((r) => r.moved);
+  const allByTier = mode !== 'd' && mode !== 'c' && mode !== 'r' && mode !== 'a';
   const sample = rows.find((r) => r.tier === 'S')?.name || (part === 'jewellery' ? 'Gold Ring' : 'Greatsword');
   mount(body, h('div', { class: 'fb' },
     h('aside', {}, cats),
@@ -2232,14 +2273,14 @@ async function renderPrices2(body, view) {
       bar([['gear', 'Weapons & Armours'], ['jewellery', 'Rings, Amulets, Belts']], part, (p) => { FB.m2part = p; }, 'Which items'),
       bar(data.levels.map((l) => [l.id, l.label]), level.id, (id) => { FB.p2level = id; }, 'Item level'),
       h('p', { class: 'small muted' }, `Normal items on the trade site, ${data.date}: the middle price of the 10 cheapest instant buyouts, in chaos (1 divine = ${Math.round(data.divineEx / data.chaosEx)} chaos). ≈: fewer than ${data.few} listed, so at most B. Unknown: not priced yet, or none listed. Asking prices, not sales. Click a base, or drag over several, to move them to the brush's tier; ✎ marks the ones you moved, "By price" puts them back.`),
-      h('div', { class: 'm2-bar' }, brushBar,
+      h('div', { class: 'm2-bar' }, select, brushBar,
         moved.length ? h('button', { class: 'quiet sm', onclick: async () => { if (!confirm(`Put all ${moved.length} bases you moved at ${level.label.toLowerCase()} back to their price?`)) return; await call('prices2:bases', { move: { level: level.id, names: moved.map((r) => r.name), tier: null } }); toast('Back to their prices'); renderFilters(); } }, `Undo all my moves here (${moved.length})`) : null),
-      grid,
+      allByTier ? tierBlocks() : grid,
       h('h3', {}, 'In your filter'),
       h('label', { class: 'check small' }, h('input', { type: 'checkbox', checked: data.show, onchange: async (e) => { try { await call('prices2:bases', { show: e.target.checked }); toast(e.target.checked ? 'Valuable normal bases: shown in your filter' : 'Valuable normal bases: the filter decides'); } catch (err) { toast(err.message); } } }),
         'Show S, A and B normal bases with these looks. C and corrupted ones are left to the filter.'),
-      ['S', 'A', 'B'].map((t) => lookRow2(`price2:${t}`, `Tier ${t} normal`, data.looks[t], sample, 'Normal',
-        (st) => call('prices2:bases', { look: { tier: t, style: st } }), () => call('prices2:bases', { look: { tier: t, style: null } }))))));
+      // the tier blocks above carry the looks in the "all by tier" view
+      allByTier ? null : ['S', 'A', 'B'].map((t) => lookRow2(`price2:${t}`, `Tier ${t} normal`, data.looks[t], sample, 'Normal', saveLook(t), () => saveLook(t)(null))))));
 }
 
 /** Base ranks: Rare ranks (the filter's ranking) or Normal items (by price). */
@@ -2250,7 +2291,7 @@ function ranksModeBar() {
 }
 
 /** One look you can change: a preview, Edit look, and back to the default. look: { style, own }. */
-function lookRow2(key, name, look, sample, rarity, onSave, onReset, resetLabel = 'Use the default look') {
+function lookRow2(key, name, look, sample, rarity, onSave, onReset, resetLabel = 'Use the default look', below = null) {
   const editing = FB.editing === key;
   const preview = h('div', { class: 'fb-preview' });
   const draw = () => mount(preview, dropLabel(sample, editing ? FB.draft : look.style, { rarity, game: true }), soundButton(window.UI.normalizeStyle(editing ? FB.draft : look.style).sound));
@@ -2260,7 +2301,7 @@ function lookRow2(key, name, look, sample, rarity, onSave, onReset, resetLabel =
       h('div', { class: 'fb-tier-meta' }, h('div', { class: 'fb-tier-name' }, name), h('div', { class: 'small', style: { color: '#9a9f8c' } }, look.own ? 'Your look' : resetLabel === 'Use the default look' ? 'Default look' : 'The filter\'s look')),
       h('span', { class: 'spacer' }),
       h('button', { class: editing ? 'primary sm' : 'sm', onclick: () => { if (editing) FB.editing = null; else { FB.editing = key; FB.draft = structuredClone(look.style || {}); } renderFilters(); } }, editing ? 'Close' : 'Edit look')),
-    editing ? lookEditor({ key, tier: key, customName: name, style: look.style }, () => renderFilters(), draw, { name, onSave, onReset, resetLabel }) : null);
+    editing ? lookEditor({ key, tier: key, customName: name, style: look.style }, () => renderFilters(), draw, { name, onSave, onReset, resetLabel }) : null, below);
 }
 
 // Show by rarity (maps): per kind of drop, the lowest rank shown. Lower ranks are hidden; kept ranks show with the filter's look.
@@ -3364,7 +3405,8 @@ async function fillMoved(box) {
         h('span', { class: 'n' }, m.base),
         h('span', { class: 'small muted' }, nm(m.from), ' → ', h('b', {}, hide ? 'hidden' : nm(m.to))),
         h('span', { class: `fb-moved-dir ${hide ? 'down' : up ? 'up' : 'down'}`, 'aria-label': up ? 'worth more' : 'worth less' }, hide ? '▼' : up ? '▲' : '▼'),
-        m.chaos != null ? h('span', { class: 'small faint r' }, fmtC(m.chaos)) : h('span'));
+        // PoE2 updates from before 1.0.239 were saved in exalted
+        m.chaos != null ? h('span', { class: 'small faint r' }, isP2() && last.unit !== 'chaos' ? fmtC(m.chaos).replace(/c$/, ' ex') : fmtC(m.chaos)) : h('span'));
     })),
     moves.length > LIMIT && !all ? h('button', { class: 'quiet sm', onclick: () => { all = true; draw(); } }, `Show all ${moves.length}`) : null));
   draw();
@@ -3512,8 +3554,7 @@ async function renderReview(body, { only = null, popup = false } = {}) {
     // FilterBlade-style table: one row per tier, Include, and "Over [ ] c or [ ] div". Saved as "200c" or
     // "1 div"; older values like "0.5 ex" or a bare number (the unit this category used before) still work.
     const units = r.units || { chaos: 1 };
-    // PoE2 prices are in exalted: the small unit there is ex, not c
-    const small = isP2() ? 'exalted' : 'chaos', sm = isP2() ? ' ex' : 'c', smWord = isP2() ? 'exalted' : 'chaos';
+    const small = 'chaos', sm = 'c', smWord = 'chaos';
     const oldUnit = units[c.unit] ? c.unit : small;
     const short = (n) => (n >= 100 ? Math.round(n) : n >= 10 ? +n.toFixed(1) : n >= 1 ? +n.toFixed(2) : +n.toPrecision(2));
     /** chaos -> "1.2 div" from a divine up, else "34c" */
@@ -3584,7 +3625,7 @@ async function renderReview(body, { only = null, popup = false } = {}) {
     const thresholds = h('div', {},
       h('div', { class: 'row small', style: { marginBottom: '6px' } },
         h('span', { class: 'muted' }, `Type each price in ${smWord} or in divines; the box you typed in last counts.`),
-        units.divine ? h('span', { class: 'faint' }, `poe.ninja now: 1 divine = ${Math.round(units.divine)}${sm}${units.exalted && !isP2() ? `, 1 exalted = ${+units.exalted.toFixed(1)}c` : ''}`) : null),
+        units.divine ? h('span', { class: 'faint' }, `poe.ninja now: 1 divine = ${Math.round(units.divine)}${sm}${units.exalted ? `, 1 exalted = ${+units.exalted.toFixed(units.exalted < 1 ? 2 : 1)}c` : ''}`) : null),
       h('table', { class: 'rv-table' }, h('thead', {}, h('tr', {}, h('th', {}, 'Tier'), h('th', {}, 'Include'), h('th', {}, 'Threshold'), h('th', {}), h('th', {}))), h('tbody', {}, tierRows)),
       h('div', { class: 'small faint', style: { marginTop: '6px' } }, 'Each item goes to the highest included tier it is worth. Leave a threshold empty to use the suggested value, halfway between neighbouring tiers.'));
 
