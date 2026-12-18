@@ -1433,15 +1433,14 @@ html[data-ui-theme] .rail .nav-group { font: 400 12.5px var(--item); text-transf
 /* the PoE2 Overview's rates: 1 orb = so many of another */
 .ov-hero-in:has(.ov-rates) { max-width: none; }
 .ov-rates { display: flex; flex-wrap: wrap; gap: 12px; }
-.ov-rate { --glow: #7fc4ff; display: grid; gap: 6px; justify-items: center; min-width: 210px; padding: 12px 18px 12px; border-radius: 14px; border: 1px solid #ffffff1f; background: radial-gradient(130px 90px at 50px 40px, color-mix(in srgb, var(--glow) 26%, transparent), transparent), #0c0d12d9; }
-.ov-rate.chaos { --glow: #f0c26a; }
+.ov-rate { display: grid; gap: 6px; justify-items: center; min-width: 210px; padding: 12px 18px 12px; border-radius: var(--r-panel); border: 1px solid var(--btn-line); background: radial-gradient(150px 100px at 60px 40px, color-mix(in srgb, var(--glow) 34%, transparent), transparent), color-mix(in srgb, var(--surface) 88%, transparent); }
 .ov-rate-row { display: flex; align-items: center; gap: 10px; }
 .ov-rate .item-pic { background: none; border: 0; filter: drop-shadow(0 3px 6px #000c); }
-.ov-rate-eq { color: #b9bcc6; font-size: 18px; }
+.ov-rate-eq { color: var(--muted); font-size: 18px; }
 .ov-rate b { font: 400 34px/1 var(--item); color: #fff; text-shadow: 0 2px 8px #000; font-variant-numeric: lining-nums; }
-.ov-rate-l { font-size: 12.5px; color: #c9cbd2; }
+.ov-rate-l { font-size: 12.5px; color: var(--text); }
 .ov-rates.mini { gap: 8px; }
-.ov-rates.mini .ov-rate { min-width: 0; padding: 4px 12px; border-radius: 999px; background: radial-gradient(60px 40px at 34px 50%, color-mix(in srgb, var(--glow) 30%, transparent), transparent), #0c0d12d9; }
+.ov-rates.mini .ov-rate { min-width: 0; padding: 4px 12px; border-radius: 999px; background: radial-gradient(60px 40px at 34px 50%, color-mix(in srgb, var(--glow) 30%, transparent), transparent), color-mix(in srgb, var(--surface) 88%, transparent); }
 .ov-rates.mini .ov-rate-row { gap: 6px; }
 .ov-rates.mini .ov-rate b { font-size: 19px; }
 .ov-rates.mini .ov-rate-eq { font-size: 14px; }
@@ -2628,3 +2627,9 @@ body.rw { background: transparent; overflow: hidden; user-select: none; }
 .fb-tier-price { display: inline-flex; align-items: center; gap: 3px; margin-left: 10px; font-size: 15px; font-weight: 600; color: #e8e2cf; vertical-align: middle; }
 .fb-orbprice { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
 .fb-orbprice .item-pic { flex: none; }
+
+/* the test copy's bar over the whole window */
+.qa-bar { height: 40px; display: flex; align-items: center; justify-content: center; gap: 14px; font: 800 22px/1 var(--ui); letter-spacing: .18em; color: #1a1200; background: repeating-linear-gradient(-45deg, #ffb000 0 18px, #ff9500 18px 36px); }
+.qa-bar[hidden] { display: none; }
+.qa-bar span { font: 600 13px/1 var(--ui); letter-spacing: 0; }
+.qa-bar:not([hidden]) + .app { height: calc(100vh - 40px); }

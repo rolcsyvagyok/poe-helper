@@ -678,13 +678,13 @@ async function renderOverviewNow() {
 // (d: poe2:divine's answer; mini: one slim line for a page's header)
 function rateCards(d, mini) {
   const orb = (name, size) => window.UI.itemPic(name, { size: mini ? size / 2 : size, hint: 'Currency' });
-  const rate = (cls, from, to, v) => h('div', { class: `ov-rate ${cls}`, title: `1 ${from} = ${v > 0 ? v.toFixed(2) : '?'} ${to}, from poe.ninja` },
+  const rate = (from, to, v) => h('div', { class: 'ov-rate', title: `1 ${from} = ${v > 0 ? v.toFixed(2) : '?'} ${to}, from poe.ninja` },
     h('div', { class: 'ov-rate-row' }, h('b', {}, '1'), orb(from, 52), h('span', { class: 'ov-rate-eq' }, '='), h('b', {}, v > 0 ? v.toLocaleString('en-US', { maximumFractionDigits: v < 100 ? 1 : 0 }) : '–'), orb(to, mini ? 44 : 34)),
     mini ? null : h('span', { class: 'ov-rate-l' }, `1 ${from.replace(' Orb', '')} in ${to.replace(' Orb', '')}`));
   return h('div', { class: 'ov-rates' + (mini ? ' mini' : '') },
-    rate('div', 'Divine Orb', 'Chaos Orb', d?.divineEx / d?.chaosEx),
-    rate('div', 'Divine Orb', 'Exalted Orb', d?.divineEx),
-    rate('chaos', 'Chaos Orb', 'Exalted Orb', d?.chaosEx));
+    rate('Divine Orb', 'Chaos Orb', d?.divineEx / d?.chaosEx),
+    rate('Divine Orb', 'Exalted Orb', d?.divineEx),
+    rate('Chaos Orb', 'Exalted Orb', d?.chaosEx));
 }
 // the slim line for a header: the last known rates at once, then the current ones
 let lastRates = null;
@@ -1796,3 +1796,5 @@ window.poe.on('gameSounds:changed', (r) => { S.settings.gameSounds = r; window.U
 
 // the page to start on: the price check when the app is switched to Path of Exile 2
 go('dashboard');
+// run from the source folder (main.js adds ?qa): the QA ONLY bar; the installed app never shows it
+$('qaBar').hidden = !new URLSearchParams(location.search).has('qa');
