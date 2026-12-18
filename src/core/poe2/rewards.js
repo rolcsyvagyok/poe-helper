@@ -87,6 +87,8 @@ function fmt(ex, divineEx, unit = 'ex', chaosEx = null) {
   if (unit === 'chaos' && chaosEx > 0) return `${num(ex / chaosEx)} chaos`;
   return `${num(ex)} ex`;
 }
+// rewards with a random result have no price: a picture of the best they can be (the owner's choice), always marked
+const JACKPOT = { 'very rare unique item': 'headhunter', 'rare unique item': 'headhunter', 'unique belt': 'headhunter', 'random currency': '5 mirror' };
 // a reward that is itself money is shown in its own currency, never turned into another
 const OWN = { 'exalted orb': 'ex', 'chaos orb': 'chaos', 'divine orb': 'div' };
 
@@ -102,6 +104,9 @@ function priceRows(lines, table, divineEx, unit = 'ex') {
   for (const l of lines || []) {
     const { name, qty } = parseRow(l.text);
     if (name.length < 3) continue;
+    // "5x" can read as "Sx", so random currency is told by its end
+    const lucky = /random currency$/.test(name) ? 'random currency' : closest(name, Object.keys(JACKPOT));
+    if (lucky) { rows.push({ y: l.y, h: l.h, x: l.x, w: l.w, name: lucky, qty, ex: null, label: JACKPOT[lucky], tier: 'high', trade: false }); continue; }
     // a level with a misread letter stuck to it ("Level 1?") may be 19: not guessed
     const gem = gemKey(name) !== null && /level\s*\d{1,2}[^\d\s)\]:]/i.test(l.text) ? '' : gemKey(name);
     let key = gem || (table.has(name) ? name : null);
@@ -133,7 +138,6 @@ function rowPitch(rows) {
   return gaps.length ? Math.min(gaps[Math.floor((gaps.length - 1) / 2)], h * 2.6) : h * 1.8;
 }
 
-/** The Exalted, Divine and Chaos Orb pictures from poe.ninja's currency list: { ex, div, chaos } (urls, or missing). */
 /** Every item's picture in the saved poe.ninja lists: name (normalized) -> image url. */
 function imageTable(lists) {
   const t = new Map();
@@ -146,10 +150,11 @@ function imageFor(images, name) {
   if (!n || !images?.size) return null;
   return images.get(n) || images.get(closest(n, [...images.keys()], 0.8)) || null;
 }
+/** The overlay's pictures: the orbs from poe.ninja's currency list, the Headhunter from poe2db (urls, or missing). */
 function currencyIcons(lists) {
   const all = lists.flatMap((l) => [...(l?.core?.items || []), ...(l?.items || [])]);
   const img = (id) => all.find((x) => x.id === id)?.image || null;
-  return { ex: img('exalted'), div: img('divine'), chaos: img('chaos') };
+  return { ex: img('exalted'), div: img('divine'), chaos: img('chaos'), mirror: img('mirror'), headhunter: 'https://cdn.poe2db.tw/image/Art/2DItems/Belts/Uniques/Headhunter.webp' };
 }
 
 // ---------- currency exchange: the three main rates ----------
