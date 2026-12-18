@@ -242,6 +242,30 @@ test('PoE2: FilterBlade\'s unique colours are set up once, and a tier you styled
   assert.deepEqual(svc.settings.get('tierPatch').styles, {});
 });
 
+test('PoE2: a design leaves the special unique tiers alone, and ones it painted before are put back once', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-p2s-'));
+  const fdir = path.join(dir, 'poe2');
+  fs.mkdirSync(fdir);
+  const red = '  SetTextColor 188 96 37 255\n  SetBorderColor 188 96 37 255\n  SetBackgroundColor 53 13 13 255\n';
+  const U = (tier, cond) => `Show # $type->uniques $tier->${tier}\n  Rarity Unique\n  ${cond}\n${red}\n`;
+  fs.writeFileSync(path.join(fdir, 'Mine.filter'), P2 + '\n' + U('loreweaverecipe', 'Class == "Rings"') + U('corrupteduniques', 'Corrupted True') + U('t3', 'BaseType == "Gold Ring"') + U('t3boss', 'BaseType == "Fine Belt"') + U('t3b', 'BaseType == "Felt Cap"'));
+  const svc = createServices({ dataDir: path.join(dir, 'data'), secrets: { encrypt: (x) => x, decrypt: () => null }, fetchImpl: async () => ({ ok: false }), log: () => {} });
+  svc.switchGameFilter('poe1', 'poe2'); svc.settings.set('game', 'poe2');
+  const levels = svc.designerState().draft.levels;
+  const { text, border, background } = levels[3];
+  const mine = { text: [1, 2, 3, 255], background: [4, 5, 6, 255] };
+  svc.settings.patch({ filterDir: fdir, baseFilter: 'Mine.filter', tierPatch: { styles: { 'uniques|loreweaverecipe': { text, border, background }, 'uniques|corrupteduniques': mine } } });
+  svc.tierViewNow();
+  let st = svc.settings.get('tierPatch').styles;
+  assert.equal(st['uniques|loreweaverecipe'], undefined, 'the design\'s colours are off');
+  assert.deepEqual(st['uniques|corrupteduniques'], mine, 'your own look stays');
+  svc.designerApply({ levels });
+  st = svc.settings.get('tierPatch').styles;
+  assert.deepEqual(st['uniques|t3'].background, background, 'the design still does Tier 3');
+  assert.equal(st['uniques|loreweaverecipe'], undefined, 'and leaves unique rings alone');
+  assert.match(fs.readFileSync(svc.filters.write(), 'utf8'), /\$tier->loreweaverecipe[^\n]*\n(\s+\S[^\n]*\n)*?\s+SetBackgroundColor 53 13 13 255/);
+});
+
 test('PoE2 item descriptions: plain text, no generic socketable line', () => {
   const { descriptions } = require('../scripts/build-descriptions2');
   const d = descriptions({

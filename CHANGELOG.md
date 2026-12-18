@@ -5,6 +5,12 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.3 - 2026-12-18
+
+* [Tier designer] PoE2: applying a design no longer recolours unique rings, corrupted uniques, Vaal uniques and early league uniques. They keep your filter's own unique look.
+- PoE2 loot filter: design colours already on those uniques are taken off once, when the app next loads your filter. A look you made yourself stays. Reload the filter in the game's options to see it.
+- Overview: the shortcuts look and move like buttons, and the Divine and Chaos Orb rates take your theme's colours.
+
 ## 3.0.2 - 2026-12-18
 
 * [Settings] All themes are redrawn, each with its own scene, shapes and headings: Midnight (a full moon over pine hills), Atlas (a star chart), Hideout (lanterns and a campfire), Vaal (pyramids under a blood-red eclipse) and Dark (mountains in the mist).

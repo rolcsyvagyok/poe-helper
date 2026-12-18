@@ -291,7 +291,12 @@ html[data-ui-theme][data-look] input, html[data-ui-theme][data-look] textarea { 
 html[data-ui-theme][data-look] select { background-color: var(--raised); border-color: var(--line); }
 html[data-ui-theme][data-look] ::-webkit-scrollbar-thumb { background: var(--thumb); border-color: var(--surface); }
 html[data-ui-theme][data-look] ::selection { background: var(--accent); color: var(--accent-ink); }
-html[data-ui-theme][data-look] .ov-card { background: var(--panel-bg); border-color: var(--panel-line); }
+/* the Overview's shortcuts are buttons: a raised edge, an arrow, they lift on hover and go down when pressed */
+html[data-ui-theme][data-look] .ov-card { position: relative; padding-right: 44px; background: var(--btn-bg); border-color: var(--btn-line); box-shadow: inset 0 1px 0 #ffffff1f, 0 3px 0 color-mix(in srgb, var(--btn-line) 60%, #000), 0 8px 16px #0006; transition: transform .15s ease-out, box-shadow .15s ease-out, border-color .15s; }
+html[data-ui-theme][data-look] .ov-card::after { content: "→" / ""; position: absolute; right: 16px; top: 50%; translate: 0 -50%; font-size: 18px; color: var(--accent); opacity: .6; transition: transform .15s ease-out, opacity .15s; }
+html[data-ui-theme][data-look] .ov-card:hover { transform: translateY(-3px); background: var(--btn-hover-bg); border-color: var(--btn-hover-line); box-shadow: inset 0 1px 0 #ffffff2e, 0 6px 0 color-mix(in srgb, var(--btn-line) 60%, #000), 0 14px 24px #0007, 0 0 18px color-mix(in srgb, var(--glow) 35%, transparent); }
+html[data-ui-theme][data-look] .ov-card:hover::after { transform: translateX(4px); opacity: 1; }
+html[data-ui-theme][data-look] .ov-card:active { transform: translateY(2px); box-shadow: inset 0 2px 6px #0007, 0 1px 0 color-mix(in srgb, var(--btn-line) 60%, #000); transition-duration: .05s; }
 html[data-ui-theme][data-look] .switch input:checked + i { background: var(--pri-bg); box-shadow: inset 0 0 0 1px var(--pri-line); }
 html[data-ui-theme][data-look] .switch input:checked + i::after { background: #fff; }
 /* the Alt+E window: the item lies in the theme's scene, shaded behind the text (the top line stays the item's rarity) */
@@ -310,7 +315,7 @@ html[data-ui-theme][data-look] .page.active { animation: lookOpen .5s ease-out; 
 @keyframes lookOpen { from { opacity: 0; } }
 .look-glow { --g: var(--glow); position: fixed; z-index: 2; left: 214px; top: var(--glow-y, 0); width: 100vmax; height: 100vmax; margin: -50vmax; border-radius: 50%; background: radial-gradient(closest-side, transparent 30%, color-mix(in srgb, var(--g) 12%, transparent) 52%, color-mix(in srgb, var(--g) 28%, transparent) 70%, color-mix(in srgb, var(--g) 12%, transparent) 86%, transparent); pointer-events: none; will-change: transform, opacity; animation: lookGlow 1s cubic-bezier(.25, .6, .35, 1) both; }
 @keyframes lookGlow { from { transform: scale(.05); opacity: 0; } 25% { opacity: .8; } to { transform: scale(2.4); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { html[data-ui-theme][data-look] .page.active { animation: none; } .look-glow { display: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-ui-theme][data-look] .page.active { animation: none; } html[data-ui-theme][data-look] .ov-card, html[data-ui-theme][data-look] .ov-card::after { transition: none; } .look-glow { display: none; } }
 /* the theme picker shows each theme's own scene */
 .theme-pick .tp-sw[data-look] { position: relative; display: block; height: 92px; border-radius: 6px; background: var(--backdrop); overflow: hidden; }
 .theme-pick .tp-sw[data-look] i { position: absolute; inset: 0 auto 0 0; width: 22%; background: var(--rail-bg); border-right: 2px solid var(--accent); }

@@ -167,7 +167,7 @@ function createMainWindow() {
     show: false,
     webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
-  mainWin.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  mainWin.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'), app.isPackaged ? {} : { query: { qa: '1' } });
   // Started with Windows: stay in the tray until you open it.
   // after an update restarts the app (often mid-game) the window shows without taking the focus from the game,
   // or the next price check's copy keys would go to the app ("The game didn't copy an item")
