@@ -5,6 +5,10 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.5 - 2026-12-18
+
+* PoE2 Expedition price check: Unique Belt, Rare and Very Rare Unique Item and Random Currency are always highlighted, and so is the most expensive reward with a price next to them.
+
 ## 3.0.4 - 2026-12-18
 
 * PoE2 price check: every minimum starts at your item's own value, not 10% below it. There is one search now; the Crafting base, Quick price and Broad buttons are gone.

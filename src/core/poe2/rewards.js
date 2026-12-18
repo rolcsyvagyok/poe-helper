@@ -108,7 +108,7 @@ function priceRows(lines, table, divineEx, unit = 'ex') {
     if (name.length < 3) continue;
     // "5x" can read as "Sx", so random currency is told by its end
     const lucky = /random currency$/.test(name) ? 'random currency' : closest(name, Object.keys(JACKPOT));
-    if (lucky) { rows.push({ y: l.y, h: l.h, x: l.x, w: l.w, name: lucky, qty, ex: null, label: JACKPOT[lucky], tier: 'high', trade: false }); continue; }
+    if (lucky) { rows.push({ y: l.y, h: l.h, x: l.x, w: l.w, name: lucky, qty, ex: null, label: JACKPOT[lucky], tier: 'high', best: true, trade: false }); continue; }
     // a level with a misread letter stuck to it ("Level 1?") may be 19: not guessed
     const gem = gemKey(name) !== null && /level\s*\d{1,2}[^\d\s)\]:]/i.test(l.text) ? '' : gemKey(name);
     let key = gem || (table.has(name) ? name : null);
@@ -121,9 +121,11 @@ function priceRows(lines, table, divineEx, unit = 'ex') {
     row.tier = row.ex < LOW_EX ? 'low' : row.ex >= HIGH_EX ? 'high' : '';
     rows.push(row);
   }
-  // the best row only when it is worth more than every other (a panel of six 1 ex gems has none)
+  // random rewards are always marked as the best; next to them the dearest priced row is marked too
+  const random = rows.some((r) => r.best);
+  // the dearest row only when it is worth more than every other (a panel of six 1 ex gems has none)
   const priced = rows.filter((r) => r.ex != null).sort((a, b) => b.ex - a.ex);
-  if (priced.length > 1 && priced[0].ex > priced[1].ex) priced[0].best = true;
+  if (priced.length > 1 ? priced[0].ex > priced[1].ex : random && priced.length) priced[0].best = true;
   return rows;
 }
 

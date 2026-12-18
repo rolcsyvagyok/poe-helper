@@ -65,6 +65,15 @@ test('format: exalted under a divine, divines above', () => {
   assert.strictEqual(R.fmt(5, null), '5 ex');
 });
 
+test('random rewards are always marked as the best, with the dearest priced row next to them', () => {
+  const best = (...texts) => R.priceRows(texts.map((text, i) => ({ text, y: i })), R.priceTable(lists), 200).filter((r) => r.best).map((r) => r.name);
+  assert.deepStrictEqual(best('Unique Belt', '3x Chaos Orb', 'Divine Orb'), ['unique belt', 'divine orb']);
+  assert.deepStrictEqual(best('Very Rare Unique Item', '5x Random Currency', 'Rare Unique Item', 'Chaos Orb'), ['very rare unique item', 'random currency', 'rare unique item', 'chaos orb']);
+  assert.deepStrictEqual(best('Unique Belt'), ['unique belt']);
+  assert.deepStrictEqual(best('Chaos Orb'), [], 'one priced row and nothing random: no mark, as before');
+  assert.deepStrictEqual(best('Chaos Orb', 'Divine Orb'), ['divine orb']);
+});
+
 test('rumours: the sheet CSV and matching panel lines', () => {
   const csv = 'Rumor,Map Type,Mods,Rating\nSagas,,,\n"Wild,.Roaming Free",Grazed Praire,Azmeri Spirits,D\nFallen Stars,Moor,Runestones,S+\n,,,\n';
   const list = R.parseRumourCsv(csv);

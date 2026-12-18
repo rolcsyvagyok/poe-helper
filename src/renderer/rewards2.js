@@ -1,7 +1,8 @@
 'use strict';
 // PoE2 reward overlay: a price column against the panel's right edge, one label per row the main process read off the
 // screen, with the Exalted / Divine Orb picture for "ex" / "div". Rows worth little are faded, rows worth a lot
-// take the app theme's accent, the single best row is filled with the theme's button colour, with a line under its reward. Click-through.
+// take the app theme's accent, the best row (and every random
+// reward) is filled with the theme's button colour, with a line under its reward. Click-through.
 const box = document.getElementById('rw');
 function label(text, icons, size) {
   const out = [];
