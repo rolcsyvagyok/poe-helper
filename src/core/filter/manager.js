@@ -1357,7 +1357,7 @@ class FilterManager {
     // The filter's special and chancing bases are never hidden.
     const types2 = tierView(text, {}).types;
     const base2 = require('../poe2/base-prices2').baseRules2(require('../poe2/bases2.json').bases, require('../poe2/base-prices2.json'),
-      { moves: this.store.get('priceMoves2') || {}, min: this.store.get('baseMin2'), looks: this.store.get('baseLooks2') || {}, quality: this.store.get('baseQuality2'), protect: R2.protectedOf2(types2), special: R2.specialOf2(types2) });
+      { moves: this.store.get('priceMoves2') || {}, min: this.store.get('baseMin2'), tierFrom: this.store.get('baseTierFrom2'), looks: this.store.get('baseLooks2') || {}, quality: this.store.get('baseQuality2'), protect: R2.protectedOf2(types2), chance: R2.chanceOf2(types2), special: R2.specialOf2(types2) });
     const overrides = clean([...myBases, ...this.overrides(), ...collected, ...waystoneHideRules(this.store.get('waystoneHide')), ...hidden, ...base2]);
     this.lastDropped = [...check.dropped].filter((v) => !forced.has(v));
     const droppedKey = this.lastDropped.join('\u0001');

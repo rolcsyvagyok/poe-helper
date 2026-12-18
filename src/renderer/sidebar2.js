@@ -60,12 +60,11 @@
       ['Hide corrupted or mirrored waystones', 'waystone->hiders'],
       ['Extra looks by tier (advanced)', 'waystones', /^deco(map|_wsup)/]]]],
     chancing: [[null, [
-      ['Chancing bases', 'chancing'],
       ['Items to salvage in maps', 'endgame->salvagable'],
       ['Rares to salvage in maps', 'rare->salvagable'],
       ['Items to salvage in the campaign', 'leveling->salvagable']]]],
     rares: [
-      [null, [['Base ranks', '__m2:ranks']]],
+      [null, [['Base ranks', '__m2:ranks'], ['Chancing bases', 'chancing']]],
       ['Hide by type', [
         ['Rares: weapon types', 'endgame->conditionalhiders->rare', /^hideweaponsbytype$/],
         ['Rares: armour types', 'endgame->conditionalhiders->rare'],

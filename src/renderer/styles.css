@@ -2500,6 +2500,9 @@ td.cj-here .cj-cell { box-shadow: 0 0 0 2px #4a90d9; }
 .p2-grid-title { grid-column: 1 / -1; font-weight: 700; margin-bottom: 2px; }
 .p2-gh { font-size: 12px; color: var(--muted); text-align: center; }
 .p2-rowname { display: grid; padding-right: 6px; }
+.p2-from { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 4px 4px; }
+html .p2-from .seg { background: var(--btn-bg); box-shadow: 0 0 0 1px var(--btn-line); }
+html .p2-from .seg button.on { background: var(--pri-bg); color: var(--pri-text); box-shadow: 0 0 0 1px var(--pri-line); }
 .p2-cell { display: grid; justify-items: center; gap: 3px; padding: 6px 4px; background: transparent; border: 1px solid transparent; border-radius: var(--r-ctl); min-width: 0; }
 .p2-cell:hover { border-color: #ffffff30; background: #ffffff08; }
 .p2-cell .drop-label { white-space: nowrap; }

@@ -2138,6 +2138,17 @@ async function renderPrices2(body, view) {
     try { await call('prices2:bases', { min: { key, value } }); toast(`${name}: ${KIND_PICKS2.find(([v]) => v === value)[1]}`); } catch (err) { toast(err.message); }
     renderFilters();
   };
+  // under Tiered rare: the lowest item tier shown (2+, 3+, 4+ or 5 only)
+  const fromWord = (n) => (n === 5 ? '5 only' : `${n}+`);
+  const setFrom = async (l, value) => {
+    try { await call('prices2:bases', { tierFrom: { level: l.id, value } }); toast(`Tiered rare, ${l.label.toLowerCase()}: item tier ${fromWord(value)}`); } catch (err) { toast(err.message); }
+    renderFilters();
+  };
+  const fromRow = (l) => h('div', { class: 'p2-from' }, h('span', { class: 'small muted' }, 'Show item tier'),
+    h('span', { class: 'seg', role: 'group', 'aria-label': `Lowest item tier of tiered rares, ${l.label.toLowerCase()}` }, data.froms.map((n) => {
+      const on = n === data.tierFrom[l.id];
+      return h('button', { class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', title: n === 5 ? 'Only (Tier 5) on the label' : `(Tier ${n}) and higher on the label`, onclick: () => !on && setFrom(l, n) }, `${on ? '✓ ' : ''}${fromWord(n)}`);
+    })));
   let editor = null;
   const kindGrid = (l) => h('section', { class: 'p2-grid ground' },
     h('div', { class: 'p2-grid-title' }, l.label, l.id === 'i80' && data.cats.some((c) => data.min[`${c.id}:i80`] !== 'none')
@@ -2165,7 +2176,8 @@ async function renderPrices2(body, view) {
           onclick: () => setMin(key, name, value) }, box, h('span', { class: 'small' }, on ? `✓ shown` : `✕ hidden`));
       });
       return [h('div', { class: 'p2-rowname' }, h('b', {}, c.name), h('span', { class: 'small muted' }, look.own ? 'Your look' : '')), ...cells,
-        h('button', { class: editing ? 'primary sm' : 'quiet sm', onclick: () => { if (editing) FB.editing = null; else { FB.editing = `base2:${key}`; FB.draft = structuredClone(look.style); } renderFilters(); } }, editing ? 'Close' : 'Edit look')];
+        h('button', { class: editing ? 'primary sm' : 'quiet sm', onclick: () => { if (editing) FB.editing = null; else { FB.editing = `base2:${key}`; FB.draft = structuredClone(look.style); } renderFilters(); } }, editing ? 'Close' : 'Edit look'),
+        c.id === 'tiered' && kept.length ? fromRow(l) : null];
     }));
   const grids = h('div', { class: 'p2-grids' }, data.levels.map(kindGrid));
   const lookPanel = editor ? lookEditor({ key: editor.key, tier: editor.key, customName: editor.name, style: editor.look.style }, () => renderFilters(), () => editor.draws.forEach((d) => d()),
@@ -2615,7 +2627,7 @@ const CATEGORIES2 = [
   ['Endgame (level 65+)', [
     cat2('fragments', 'Fragments, Tablets & Keys', 'Breachstone', 'map'),
     cat2('waystones', 'Waystones', 'Waystone (Tier 15)', 'map'),
-    cat2('chancing', 'Chancing & Salvaging', 'Chance Shard', 'hammer'),
+    cat2('chancing', 'Salvaging', "Armourer's Scrap", 'hammer'),
   ]],
   ['Campaign (level 1-64)', [
     cat2('exoticcurrency', 'Campaign Currency', 'Orb of Transmutation', 'orb'),

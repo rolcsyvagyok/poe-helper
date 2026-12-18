@@ -444,8 +444,8 @@ function render(p) {
   body.append(...(p.bulk ? [bulkBox] : []));
   // the mods and the search first; "Show in loot filter" and the other buttons at the bottom
   // the loot filter line last: the price and the search come first
-  // Path of Exile 2: the price, the search, and whether your filter shows it (with "Show in loot filter")
-  if (p.game === 'poe2') body.append(tradeBox, ...(p.baseRank?.poe2 ? [baseTierBox(p)] : []), ...(filterHit ? [strip] : []));
+  // Path of Exile 2: whether your filter shows it (with "Show in loot filter") first, always in sight; then the search
+  if (p.game === 'poe2') body.append(...(filterHit ? [strip] : []), tradeBox, ...(p.baseRank?.poe2 ? [baseTierBox(p)] : []));
   else body.append(tradeBox, strip, ...(filterNote.childNodes.length ? [filterNote] : []), ...(changeBox ? [changeBox] : []), actions, quickBox);
   // the mod picker opens right away for anything sold on the trade site; only "Search" asks GGG
   if (p.warrant) openMerc(tradeBox, p.warrant);

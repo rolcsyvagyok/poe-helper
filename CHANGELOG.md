@@ -5,6 +5,17 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.6 - 2026-12-18
+
+* [Base ranks] PoE2: choose which item tiers your tiered rares show: 2+, 3+, 4+ or 5 only, for item level 82+ and 80–81 apart.
+* [Base ranks] PoE2: unidentified rares with no tier on their label no longer show as tiered rares.
+* [Loot filter] PoE2: Chancing bases are now under Bases, with a green look of their own. Heavy Belt and Utility Belt are in by default.
+* PoE2 price check (Alt+E): Show in loot filter is at the top, so you don't have to scroll to it.
+- PoE2: white chancing bases always get the chance look. At item level 82+, Base ranks used to give them its own.
+- PoE2: designs no longer colour chancing bases. Ones a design painted turn green once; a look you made yourself stays.
+- PoE2 uniques: bases with several valuable uniques, such as Wide Belt, are black on brown instead of light orange. A look you made yourself stays.
+- Reload the filter in the game's options to see the changes.
+
 ## 3.0.5 - 2026-12-18
 
 * PoE2 Expedition price check: Unique Belt, Rare and Very Rare Unique Item and Random Currency are always highlighted, and so is the most expensive reward with a price next to them.
