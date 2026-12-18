@@ -171,7 +171,7 @@ function collectionBlock(c) {
 
 let kept = false;
 function pinButton() {
-  const b = h('button', { class: 'ov-pin' + (kept ? ' on' : ''), 'aria-pressed': kept ? 'true' : 'false', title: kept ? 'Stays open until Esc or ✕. Click to let it close when the mouse moves away.' : 'Keep this popup open', onclick: () => window.poe.call('overlay:keep', !kept).catch(() => {}) }, '📌');
+  const b = h('button', { class: 'ov-pin' + (kept ? ' on' : ''), 'aria-pressed': kept ? 'true' : 'false', title: kept ? 'Stays open until Esc or ✕. Click to let it close when you click somewhere else.' : 'Keep this popup open', onclick: () => window.poe.call('overlay:keep', !kept).catch(() => {}) }, '📌');
   return b;
 }
 window.poe.on('overlay:kept', (on) => {
