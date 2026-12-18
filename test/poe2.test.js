@@ -97,6 +97,19 @@ test('poe2: poe.ninja prices in exalted orbs', async () => {
   assert.equal(hh.ex, 4200);
 });
 
+test('poe2: unique lists priced in divine (primaryValue, no exaltedValue)', async () => {
+  const core = { primary: 'divine', rates: { exalted: 250 } };
+  const lists = { Currency: { core, lines: [] }, UniqueCharms: { core, lines: [{ name: 'Rite of Passage', baseType: 'Golden Charm', primaryValue: 116, listingCount: 221,
+    levelRequired: 22, flavourText: 'Old words', explicitModifiers: [{ text: '+20% to [Fire|Fire Resistance]' }, { text: 'Gain [Onslaught]' }] }] } };
+  const fetchImpl = async (url) => ({ ok: true, json: async () => lists[/type=(\w+)/.exec(url)[1]] || { lines: [] } });
+  const n = createNinja2({ fetchImpl, cache: null });
+  const row = (await n.rows('L', 'UniqueCharms'))[0];
+  assert.equal(row.chaos, 29000, '116 divine is 29000 exalted, not 116');
+  assert.deepEqual([row.explicit, row.level, row.flavour], [['+20% to Fire Resistance', 'Gain Onslaught'], 22, 'Old words'], 'the mods for the hover card, plain text');
+  const p = await n.price({ rarity: 'Unique', name: 'Rite of Passage', baseType: 'Golden Charm', itemClass: 'Charms', flags: {} }, 'L');
+  assert.equal(p.ex, 29000);
+});
+
 test('poe2: listings in exalted orbs', () => {
   const r = T2.summarizeListings2({ result: [
     { listing: { price: { amount: 2, currency: 'divine' }, account: { name: 'a' } } },

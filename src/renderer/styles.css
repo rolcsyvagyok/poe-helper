@@ -344,7 +344,16 @@ body.overlay { background: transparent; padding: 8px; overflow: hidden; user-sel
 .rv-section { margin: 14px 0 0; font-size: 15px; }
 .rv-card { border: 1px solid var(--line-soft); border-radius: var(--r-panel); background: var(--surface); }
 .rv-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
-.rv-title { all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
+.rv-title { all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+.rv-auto { margin-left: 4px; padding-left: 12px; border-left: 1px solid var(--line-soft); }
+.at-found { display: grid; gap: 2px; padding: 6px; margin-bottom: 14px; }
+.at-hit { all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; }
+.at-hit:hover, .at-hit:focus-visible { background: #ffffff0d; outline: none; }
+.rv-tiercell { display: flex; align-items: center; gap: 10px; }
+.rv-ex { display: flex; flex-wrap: wrap; gap: 6px; }
+.rv-exi { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: #ffffff06; border: 1px solid var(--line-soft); font-size: 12.5px; }
+.rv-orb { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; color: var(--text); }
+.rv-orb .item-pic { background: none; }
 .rv-title:focus-visible { outline: 2px solid var(--accent); }
 .rv-body { padding: 4px 14px 14px; border-top: 1px solid var(--line-soft); }
 
@@ -493,6 +502,11 @@ body.overlay { background: transparent; padding: 8px; overflow: hidden; user-sel
 .rv-table th { font-weight: 500; font-size: 12px; color: var(--faint); }
 .rv-table td.r, .rv-table th.r { text-align: right; }
 .rv-table tr.rv-excluded td { opacity: .55; }
+/* a tier is a block: a header band, its items below, a clear gap before the next tier */
+.rv-table tr.rv-thead td { background: #ffffff0a; border-top: 2px solid var(--line); border-bottom: 0; padding-top: 10px; padding-bottom: 10px; }
+.rv-table tr.rv-thead td:first-child { border-left: 3px solid var(--accent); border-radius: 8px 0 0 0; }
+.rv-table tr.rv-thead td:last-child { border-radius: 0 8px 0 0; }
+.rv-table tr.rv-titems td { padding: 10px 8px 18px 14px; border-bottom: 0; }
 .rv-table tr.rv-excluded td:nth-child(2) { opacity: 1; }
 .rv-rest { display: inline-block; padding: 5px 10px; border: 1px dashed var(--line); border-radius: 4px; color: var(--muted); font-size: 13px; }
 /* category icons */
@@ -986,7 +1000,6 @@ body.resizing { cursor: col-resize; user-select: none; }
 .fb-check { all: unset; cursor: pointer; font-size: 12.5px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--line); color: var(--faint); background: #0f1014; }
 .fb-check.on { color: #e8f6fb; background: #1f6f8b; border-color: #2a9ac4; }
 .fb-check:focus-visible { outline: 2px solid var(--accent); }
-.fb-catprices { margin: 0 0 14px; }
 
 /* ================= UI themes (Settings → Appearance). Dark above stays the default. =================
    Hideout: near-black stone, bronze trim, gold headings. Atlas: night blue, silver-blue trim.
@@ -1841,11 +1854,6 @@ html[data-ui-theme="midnight"] .fb-editor { background: #0f0f12; }
 .rv-cat .ico { opacity: .8; }
 /* the Update prices popup */
 .fb-tabs { align-items: center; }
-.fb-update-btn { margin-bottom: 4px; }
-.fb-modal { position: fixed; inset: 0; z-index: 900; background: #000000a8; display: grid; place-items: center; padding: 24px; animation: pageIn .15s ease-out; }
-.fb-modal-in { width: min(1100px, 100%); max-height: calc(100vh - 48px); overflow: auto; background: var(--ink, #09090b); border: 1px solid #2a2a31; border-radius: 14px; box-shadow: 0 30px 80px #000; padding: 16px 20px 0; }
-.fb-modal-head { position: sticky; top: -16px; z-index: 3; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0 10px; margin-top: -12px; background: var(--ink, #09090b); border-bottom: 1px solid #1f1f25; }
-.fb-modal-head h2 { margin: 0; }
 /* listings: a long seller name is cut short (…) instead of pushing the window wider */
 .ov-body { overflow-x: hidden; }
 .ov-body > *, .ov .tp, .ov .tp-results, .ov .tp-listings { min-width: 0; max-width: 100%; }
@@ -2515,6 +2523,26 @@ td.cj-here .cj-cell { box-shadow: 0 0 0 2px #4a90d9; }
 .gt-k { color: #7f7f7f; }
 .gt-v { color: #f2f2f2; }
 .gt-mod { color: #8888ff; }
+.gt-unique { color: #af6025; }
+.gt-currency { color: #aa9e82; }
+.gt-row { display: flex; justify-content: space-between; gap: 16px; text-align: left; }
+.gt-u { color: #af6025; display: inline-flex; align-items: center; gap: 6px; }
+.gt-base { font-size: 15px; color: #af6025; }
+.gt-ublock { display: grid; gap: 1px; }
+.gt-flav { color: #af6025; font-style: italic; margin-top: 4px; white-space: pre-line; }
+/* several uniques on a base: two columns, each unique in its own box, so the card fits the window */
+.p2-pop:has(.gt-ublock + .gt-ublock) .gt { max-width: 780px; }
+.gt-body:has(.gt-ublock + .gt-ublock) { grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.gt-body:has(.gt-ublock + .gt-ublock) > .gt-ublock { padding: 6px 8px; border: 1px solid #2a2a2a; background: #ffffff05; }
+.gt-body:has(.gt-ublock + .gt-ublock) > .gt-ublock > .gt-sep:first-child, .gt-body:has(.gt-ublock + .gt-ublock) > .gt-sep { display: none; }
+.gt-body:has(.gt-ublock + .gt-ublock) > .gt-mod { grid-column: 1 / -1; }
+.p2-pop:has(.gt) { max-height: calc(100vh - 16px); overflow: hidden; }
+.rv-find { width: 190px; }
+.rv-found { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 14px; }
+.rv-found:not(:empty) { padding: 4px 14px 12px; }
+.rv-hit { display: inline-flex; align-items: center; gap: 6px; }
+.rv-uname { color: #c87a3a; }
+.rv-mname { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
 .gt-sep { height: 1px; margin: 6px 20px; background: linear-gradient(90deg, transparent, #7a6a4a, transparent); }
 .gt > .item-pic { display: block; margin: 10px auto 0; }
 .gt > .item-pic:not(.has) { display: none; }
@@ -2590,3 +2618,8 @@ body[data-game="poe2"] .rail .name { color: #e8c38a; text-shadow: 0 0 18px #c863
 body[data-game="poe2"] .rail nav button.active { box-shadow: inset 2px 0 0 #d9a55b; }
 body[data-game="poe2"] .rail nav button.active .nav-ic { color: #d9a55b; }
 body[data-game="poe2"] .game-switch button.on { background: linear-gradient(#d9a55b, #a8692c); color: #1a0f05; box-shadow: 0 0 12px #c8632a55; }
+
+/* the tier's price (set on Auto-tiering) next to its name: number and orb picture */
+.fb-tier-price { display: inline-flex; align-items: center; gap: 3px; margin-left: 10px; font-size: 15px; font-weight: 600; color: #e8e2cf; vertical-align: middle; }
+.fb-orbprice { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
+.fb-orbprice .item-pic { flex: none; }

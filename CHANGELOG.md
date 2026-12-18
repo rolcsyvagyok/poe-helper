@@ -5,6 +5,19 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.0 - 2026-12-18
+
+* [Auto-tiering] A new Auto-tiering page under Loot filter: every category's tiers with all their items, prices with currency pictures, the price for each tier, and one switch to put price changes into your filter automatically.
+* [Auto-tiering] Hover an item to see the whole item: for uniques every unique on the base with its mods, flavour text and price. Search all categories at the top, or one category in its own box.
+* [Auto-tiering] PoE2 uniques are tiered by their most valuable unique (they drop unidentified). Bases whose uniques are far apart in price go to the multi-unique tiers, unique jewels always go to S, and bases with boss-only uniques go to Boss drops.
+* [Loot filter] Prices show by default, with currency pictures: in divines from 1 divine up, in exalted under 0.2 chaos (PoE2).
+- PoE2 uniques: prices from poe.ninja are read in divines now (they were read as exalted, so uniques looked far too cheap).
+- PoE2 uniques: precursor tablets are no longer counted as uniques, and The Taming and Temporalis don't count toward their base's value.
+- PoE2 uniques get FilterBlade's colours by default; Boss drops have their own purple look.
+- Auto-tiering moves an item as soon as its price crosses a tier line.
+- The price checks and "Automatic price update" box moved from Loot filter to Auto-tiering.
+- Loot filter: "+ New tier" is in the top row, and each tier shows its price next to its name.
+
 ## 1.0.244 - 2026-12-17
 
 * [Loot filter] PoE2: a new League mechanics category: Conquerors, Abyss, Breach, Expedition, Essences, Delirium, Temple and Ritual, each with its own items (fluxes, bones, omens, splinters, Soul Cores and more).

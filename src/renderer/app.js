@@ -5,7 +5,7 @@ const S = { settings: {}, league: '', divine: null, usage: null, history: [], so
 const $ = (id) => document.getElementById(id);
 
 // ---------------- navigation ----------------
-const pages = { poe2: renderPoe2, dashboard: renderOverview, networth: renderNetworth, farm: () => window.Farm.renderFarm(), atlas: () => window.AtlasView.render(), lab: () => window.LabView.renderLabPage(), campaign: () => window.CampaignView.renderCampaignPage(), builds: () => window.BuildsView.render(), macros: renderMacros, trade: renderTrade, collection: () => window.CollectionView.render(), regex: () => window.RegexView.renderRegexPage(), craft: () => window.CraftView.render(), pob: () => window.PobView.render(), filters: renderFilters, designer: renderDesigner, settings: renderSettings };
+const pages = { poe2: renderPoe2, dashboard: renderOverview, networth: renderNetworth, farm: () => window.Farm.renderFarm(), atlas: () => window.AtlasView.render(), lab: () => window.LabView.renderLabPage(), campaign: () => window.CampaignView.renderCampaignPage(), builds: () => window.BuildsView.render(), macros: renderMacros, trade: renderTrade, collection: () => window.CollectionView.render(), regex: () => window.RegexView.renderRegexPage(), craft: () => window.CraftView.render(), pob: () => window.PobView.render(), filters: renderFilters, autotier: () => window.renderAutoTier(), designer: renderDesigner, settings: renderSettings };
 let currentPage = 'dashboard';
 
 // menu icons
@@ -84,7 +84,7 @@ function drawGame() {
   // prices: chaos in PoE1, exalted in PoE2
   window.UI.setUnits(g === 'poe2' ? { small: 'ex', big: 'div' } : null);
   // PoE2: the pages that work for it
-  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'poe2', 'farm', 'filters', 'designer', 'collection', 'macros', 'pob', 'campaign', 'builds', 'settings'].includes(b.dataset.page) : ['poe2', 'campaign', 'builds'].includes(b.dataset.page); });
+  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'farm', 'filters', 'autotier', 'designer', 'collection', 'macros', 'pob', 'campaign', 'builds', 'settings'].includes(b.dataset.page) : ['poe2', 'campaign', 'builds'].includes(b.dataset.page); });
   // a heading shows when its section has a page in this game
   document.querySelectorAll('#nav .nav-group').forEach((x) => {
     let n = x.nextElementSibling;
@@ -346,6 +346,7 @@ const NOTE_PLACES = [
   [/Unique items|High variety|unique bases|uniques page/i, 'Unique items', { type: 'uniques' }],
   [/Regular maps|map cards|white maps|yellow maps/i, 'Regular maps', { type: 'maps' }],
   [/Tier designer|Text size|theme/i, 'Tier designer', { page: 'designer' }],
+  [/Auto-tiering/i, 'Auto-tiering', { page: 'autotier' }],
   [/Loot filter/i, 'Loot filter', { page: 'filters' }],
   [/Path of Building|\bPoB\b/, 'Path of Building', { page: 'pob' }],
   [/Trade searches/i, 'Trade searches', { page: 'trade' }],
