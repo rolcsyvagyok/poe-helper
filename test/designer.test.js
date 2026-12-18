@@ -9,7 +9,8 @@ test('every theme is full size and solid; only colours differ', () => {
     assert.equal(st.fontSize, 45, `${t.id} ${lv}`);
     for (const k of ['text', 'border', 'background']) if (st[k]) assert.equal(st[k][3], 255, `${t.id} ${lv} ${k}`);
   }
-  assert.deepEqual(D.fullLook({ fontSize: 30, text: [1, 2, 3, 120], background: [0, 0, 0, 170] }), { fontSize: 45, text: [1, 2, 3, 255], background: [0, 0, 0, 255] });
+  assert.deepEqual(D.fullLook({ fontSize: 30, text: [1, 2, 3, 120], background: [0, 0, 0, 170] }, 45), { fontSize: 45, text: [1, 2, 3, 255], background: [0, 0, 0, 255] });
+  assert.equal(D.fullLook({ text: [1, 2, 3, 255] }).fontSize, 45);
 });
 
 test('stacked currency takes only the design colours', () => {
@@ -61,4 +62,20 @@ test('Tier 0 rank S keeps the quiet look with a gold border, below item tier 2',
   assert.deepEqual(s.border, [255, 200, 90, 255]);
   assert.equal(s.icon.shape, 'Star');
   assert.deepEqual(D.lookFor({ level: 6, rank: 'C' }, levels).border, [3, 3, 3, 255]);
+});
+
+test('a tier keeps the size and the sound you picked for it, Tier 1 too', () => {
+  const D = require('../src/core/filter/designer');
+  const tink = 'poehelper-sounds/divine-tink.mp3';
+  const levels = D.lockTier1({ ...D.PRESETS[0].levels, 1: { ...D.PRESETS[0].levels[1], fontSize: 36 }, 2: { ...D.PRESETS[0].levels[2], fontSize: 30, customSound: tink }, 3: { ...D.PRESETS[0].levels[3], customSound: 'poehelper-sounds/my-loud.mp3' } });
+  assert.equal(levels[1].fontSize, 36);
+  assert.equal(levels[2].customSound, tink);
+  const view = { types: [{ type: 'currency', tiers: [{ key: 'c|t1', tier: 't1' }, { key: 'c|t2', tier: 't2' }, { key: 'c|t3', tier: 't3' }] }] };
+  const s = D.applyDesign(view, {}, levels).patch.styles;
+  assert.equal(s['c|t1'].fontSize, 36);
+  assert.equal(s['c|t2'].fontSize, 30);
+  assert.equal(s['c|t2'].customSound, tink);
+  assert.equal(s['c|t2'].sound, undefined);
+  assert.equal(s['c|t3'].customSound, 'poehelper-sounds/my-loud.mp3');
+  assert.equal(D.fullLevels(levels)[2].fontSize, 30, 'a saved design keeps its sizes');
 });

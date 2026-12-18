@@ -3905,7 +3905,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // 1.0.66: every tier look is full size and solid (no see-through colours); only the colours differ
   if (!settings.get('fullLooksV1')) {
     const tp = settings.get('tierPatch');
-    if (tp?.styles) settings.set('tierPatch', { ...tp, styles: Object.fromEntries(Object.entries(tp.styles).map(([k, st]) => [k, designer.fullLook(st)])) });
+    if (tp?.styles) settings.set('tierPatch', { ...tp, styles: Object.fromEntries(Object.entries(tp.styles).map(([k, st]) => [k, designer.fullLook(st, 45)])) });
     const d = settings.get('designer');
     if (d?.levels) settings.set('designer', { ...d, levels: designer.fullLevels(d.levels) });
     const th = settings.get('designerThemes');
