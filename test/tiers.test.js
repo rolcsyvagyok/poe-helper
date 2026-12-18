@@ -214,6 +214,7 @@ test('auto-tier plan: suggested floors, user floors, hysteresis, few listings, n
   const idx = TP.priceIndex('fragments->scarabs', { Scarab: lines });
   const plan = TP.autoTierPlan(view, idx, {});
   assert.deepEqual(plan.tiers.map((t) => t.tier), ['t1', 't4', 't5'], 'special and "new" tiers are not targets');
+  assert.deepEqual(plan.tiers[0].examples.map((x) => x.name), ['A', 'B', 'Edge', 'Crashed'], 'examples: the tier\'s priciest items first');
   assert.equal(plan.tiers[0].min, Math.round(Math.sqrt(21.25 * 6) * 100) / 100, 'halfway between typical t1 (21.25c) and t4 (6c)');
   const m = Object.fromEntries(plan.moves.map((x) => [x.base, x.to]));
   assert.equal(m.Spiked, undefined, 'hidden by the filter: stays hidden, whatever its price');
@@ -698,7 +699,7 @@ test('High variety uniques: a base stays only while one version (5+ listed) is w
   const by = Object.fromEntries(plan.moves.map((m) => [m.base, m.to]));
   assert.equal(by['Cloth Belt'], undefined); // Headhunter keeps it
   assert.equal(by['Reaver Helmet'], 'hideable'); // back where FilterBlade had it
-  assert.equal(by['Short Bow'], 't3'); // the 800c roll has 3 listings: not enough
+  assert.equal(by['Short Bow'], undefined); // an 800c chase unique, even with 3 listings, keeps it there
   assert.ok(!plan.moves.some((m) => m.to === 'multispecialhigh'));
   assert.equal(idx.get('short bow').versions[0].name, 'Foulborn Quill Rain');
 });
@@ -905,4 +906,58 @@ test('a move to "a|b" puts the base in exactly those rules (copies of a rank)', 
   const out = T.applyTierPatch(src, { moves: { 'ut->rare\tFeathered Raiment': 'gear5a|gear4a' } });
   assert.equal((out.match(/"Feathered Raiment"/g) || []).length, 2);
   assert.match(out, /#Show # \$type->ut->rare \$tier->gear5b/); // emptied, so switched off
+});
+
+test('auto-tier plan, uniques: the most valuable unique decides; far apart in price -> the multi tiers', () => {
+  const T = (tier, bases, action = 'Show') => ({ key: `u|${tier}`, tier, action, hasBaseList: true, special: false, generated: false, bases });
+  const view = { type: 'uniques', tiers: [T('t1', ['Gold A', 'Gold B', 'Mixed']), T('multispecialhigh', ['Heavy Belt', 'Belt Two', 'All Gold']), T('multispecial', []), T('t2', ['Mid A', 'Mid B', 'Ring Two']), T('t3', ['Low A', 'Low B', 'Rising']), T('t3boss', ['Silk Robe', 'Boss Cheap'])] };
+  const U = (name, baseType, chaos, listingCount = 50) => ({ name, baseType, chaos, listingCount });
+  const idx = TP.priceIndex('uniques', { UniqueX: [U('g1', 'Gold A', 300), U('g2', 'Gold B', 250), U('m1', 'Mixed', 1), U('m2', 'Mixed', 400),
+    U('Headhunter', 'Heavy Belt', 5000), U('Waistgate', 'Heavy Belt', 0.5), U('b1', 'Belt Two', 0.5), U('b2', 'Belt Two', 1), U('ag1', 'All Gold', 30000), U('ag2', 'All Gold', 250),
+    U('a1', 'Mid A', 30), U('a2', 'Mid B', 25), U('l1', 'Low A', 1), U('l2', 'Low B', 2),
+    U('up1', 'Rising', 300), U('up2', 'Rising', 100), U('Gnashing Sash', 'Low B', 547 * 250, 3), U('r1', 'Ring Two', 30), U('r2', 'Ring Two', 0.01),
+    U('Temporalis', 'Silk Robe', 30000, 22), U('Cloak of Flame', 'Silk Robe', 2), U('bc1', 'Boss Cheap', 2), U('bc2', 'Boss Cheap', 1)] }, { noDrop: new Set(['Temporalis']) });
+  const plan = TP.autoTierPlan(view, idx, {});
+  const m = Object.fromEntries(plan.moves.map((x) => [x.base, x]));
+  assert.equal(m['Heavy Belt'], undefined, 'Headhunter vs 0.5c: a huge spread, so it stays in the top multi tier');
+  assert.equal(m['Belt Two']?.to, 't3', 'close in price: it leaves the multi tier by its best unique');
+  assert.equal(m['All Gold']?.to, 't1', 'far apart, but even the cheapest is worth the top tier: the top tier');
+  assert.deepEqual([m.Mixed?.to, m.Mixed?.direction], ['multispecialhigh', 'multi'], '400c vs 1c: a huge spread');
+  assert.deepEqual([m.Rising?.to, m.Rising?.direction, m.Rising?.best], ['t1', 'up', 300], 'close in price: the best decides');
+  assert.deepEqual([m['Low B']?.to, m['Low B']?.best], ['multispecialhigh', 2], 'a chase unique with 3 listings still counts for the spread, not for the price');
+  assert.deepEqual([m['Ring Two']?.to, m['Ring Two']?.direction], ['multispecial', 'multi'], '30c vs 0.01c: far apart, but the best is under the top tier');
+  assert.equal(m['Silk Robe']?.to, 't3', 'Temporalis isn\'t counted (only Zarokh drops it): out of boss drops by Cloak of Flame\'s price');
+  assert.equal(m['Boss Cheap']?.to, 't3', 'boss drops: even its best unique is cheap, so it moves by price');
+});
+
+test('auto-tier plan, uniques: unique jewels always go to the top tier; a unique that can\'t drop doesn\'t count', () => {
+  const T = (tier, bases) => ({ key: `u|${tier}`, tier, action: 'Show', hasBaseList: true, special: false, generated: false, bases });
+  const view = { type: 'uniques', tiers: [T('t1', ['Gold A', 'Gold B', 'Prismatic Ring']), T('t2', ['Mid A', 'Mid B']), T('t3', ['Low A', 'Low B', 'Emerald'])] };
+  const U = (name, baseType, chaos, listingCount = 50) => ({ name, baseType, chaos, listingCount });
+  const idx = TP.priceIndex('uniques', {
+    UniqueArmours: [U('g1', 'Gold A', 300), U('g2', 'Gold B', 250), U('a1', 'Mid A', 30), U('a2', 'Mid B', 25), U('l1', 'Low A', 1), U('l2', 'Low B', 2),
+      U('The Taming', 'Prismatic Ring', 400), U('Gifts from Above', 'Prismatic Ring', 0.5)],
+    UniqueJewels: [U('Cheap Gem', 'Emerald', 1)],
+  }, { noDrop: new Set(['The Taming']) });
+  const pr = idx.get('prismatic ring');
+  assert.deepEqual([pr.chaos, pr.maxSure, pr.versions.find((v) => v.name === 'The Taming').noDrop], [0.5, 0.5, true], 'The Taming is listed, not counted');
+  const m = Object.fromEntries(TP.autoTierPlan(view, idx, {}).moves.map((x) => [x.base, x]));
+  assert.deepEqual([m.Emerald?.to, m.Emerald?.direction], ['t1', 'jewel'], 'a 1c unique jewel: top tier anyway');
+  assert.equal(m['Prismatic Ring']?.to, 't3', 'priced by Gifts from Above alone');
+});
+
+test('auto-tier plan, uniques: only bosses drop it -> the boss drop tier; a boss unique on a common base does not count', () => {
+  const T = (tier, bases) => ({ key: `u|${tier}`, tier, action: 'Show', hasBaseList: true, special: false, generated: false, bases });
+  const view = { type: 'uniques', tiers: [T('t1', ['Gold A', 'Gold B']), T('t2', ['Mid A', 'Mid B', 'Shrine Sceptre']), T('t3', ['Low A', 'Low B', 'Abyssal Signet', 'Common Ring']), T('t3boss', ['Old Boss', 'Amber Amulet', 'Back Sceptre'])] };
+  const U = (name, baseType, chaos, listingCount = 50) => ({ name, baseType, chaos, listingCount });
+  const idx = TP.priceIndex('uniques', { UniqueX: [U('g1', 'Gold A', 300), U('g2', 'Gold B', 250), U('a1', 'Mid A', 30), U('a2', 'Mid B', 25), U('l1', 'Low A', 1), U('l2', 'Low B', 2),
+    U('Grip of Kulemak', 'Abyssal Signet', 0.01), U('Boss Ring', 'Common Ring', 400), U('Plain Ring', 'Common Ring', 1.5), U('Old', 'Old Boss', 2), U("Xoph's Blood", 'Amber Amulet', 36), U('Carnage Heart', 'Amber Amulet', 0.8), U('Revered Resin', 'Amber Amulet', 0.06), U('Sacred Flame', 'Shrine Sceptre', 19.6), U('Guiding Palm', 'Shrine Sceptre', 11), U('Guiding Palm Mind', 'Shrine Sceptre', 9.4), U('Boss Palm', 'Back Sceptre', 19.6), U('Palm A', 'Back Sceptre', 11), U('Palm B', 'Back Sceptre', 9.4)] },
+  { boss: new Set(['Grip of Kulemak', 'Boss Ring', "Xoph's Blood", 'Sacred Flame', 'Boss Palm']) });
+  assert.deepEqual([idx.get('abyssal signet').boss, idx.get('common ring').boss, idx.get('common ring').maxSure], [true, undefined, 1.5]);
+  const m = Object.fromEntries(TP.autoTierPlan(view, idx, {}).moves.map((x) => [x.base, x]));
+  assert.deepEqual([m['Abyssal Signet']?.to, m['Abyssal Signet']?.direction], ['t3boss', 'boss']);
+  assert.deepEqual([m['Common Ring']?.to, m['Common Ring']?.direction], ['t3boss', 'boss'], 'a boss can drop the 400c one on it: boss drops');
+  assert.equal(m['Shrine Sceptre'], undefined, 'its common uniques are all A tier: it stays there');
+  assert.equal(m['Back Sceptre']?.to, 't2', 'already in boss drops, but its common uniques are A tier: back to A');
+  assert.equal(m['Amber Amulet'], undefined, 'Xoph\'s Blood (36c, a boss drop) keeps it in boss drops, not hidden by its 0.8c ones');
 });

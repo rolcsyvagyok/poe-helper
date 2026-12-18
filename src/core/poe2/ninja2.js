@@ -114,6 +114,9 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
     return null;
   }
 
+  // an item list's value in Exalted Orbs: exaltedValue where given, else primaryValue in the list's main currency (divine now)
+  const itemEx = (list, l) => (l.exaltedValue != null ? Number(l.exaltedValue) : exValue(list, l) ?? NaN);
+
   async function priceUnique(item, league) {
     const name = norm(item.name);
     const base = norm(item.baseType || item.typeLine);
@@ -121,7 +124,7 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
     for (const type of UNIQUE_TYPES) {
       let list;
       try { list = await items(league, type); } catch (e) { log('poe.ninja poe2', type, e.message); continue; }
-      for (const l of list?.lines || []) if (norm(l.name) === name && (!base || !l.baseType || norm(l.baseType) === base)) hits.push(l);
+      for (const l of list?.lines || []) if (norm(l.name) === name && (!base || !l.baseType || norm(l.baseType) === base)) hits.push({ ...l, ex: itemEx(list, l) });
       if (hits.length) break;
     }
     if (!hits.length) return null;
@@ -129,7 +132,7 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
     const corr = !!item.flags?.corrupted;
     const same = hits.filter((l) => l.corrupted == null || !!l.corrupted === corr);
     const pool = same.length ? same : hits;
-    const val = (l) => (l.exaltedValue != null ? Number(l.exaltedValue) : Number(l.primaryValue));
+    const val = (l) => l.ex;
     const vals = pool.map(val).filter(Number.isFinite).sort((a, b) => a - b);
     if (!vals.length) return null;
     return { ex: vals[0], high: vals.length > 1 ? vals[vals.length - 1] : null, versions: pool.length, source: 'poe.ninja', listings: pool.reduce((n, l) => n + (l.listingCount || 0), 0) || null };
@@ -154,7 +157,9 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
   async function rows(league, type) {
     if (UNIQUE_TYPES.includes(type)) {
       const list = await items(league, type);
-      return (list?.lines || []).map((l) => ({ name: l.name, baseType: l.baseType || null, chaos: l.exaltedValue != null ? Number(l.exaltedValue) : Number(l.primaryValue), listingCount: l.listingCount ?? null, icon: !l.icon ? null : String(l.icon).startsWith('/') ? `https://web.poecdn.com${l.icon}` : String(l.icon) }))
+      const txt = (mods) => (mods || []).map((m) => String(m.text || '').replace(/\[([^\]|]*)\|([^\]]*)\]/g, '$2').replace(/\[([^\]]*)\]/g, '$1')).filter(Boolean);
+      return (list?.lines || []).map((l) => ({ name: l.name, baseType: l.baseType || null, chaos: itemEx(list, l), listingCount: l.listingCount ?? null, icon: !l.icon ? null : String(l.icon).startsWith('/') ? `https://web.poecdn.com${l.icon}` : String(l.icon),
+        implicit: txt(l.implicitModifiers), explicit: txt(l.explicitModifiers), flavour: l.flavourText || null, level: l.levelRequired || null }))
         .filter((r) => r.name && Number.isFinite(r.chaos));
     }
     const list = await exchange(league, type);
@@ -201,7 +206,7 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
     const spark = (l) => { const s = l.sparkline || l.sparkLine || l.lowConfidenceSparkline || l.lowConfidenceSparkLine; return s && Array.isArray(s.data) ? s : null; };
     if (UNIQUE_TYPES.includes(type)) {
       const list = await items(league, type);
-      return (list?.lines || []).map((l) => ({ name: l.name, chaos: l.exaltedValue != null ? Number(l.exaltedValue) : Number(l.primaryValue), icon: abs(l.icon), volume: null, listingCount: l.listingCount ?? null, sparkline: spark(l), variant: l.variant || null }))
+      return (list?.lines || []).map((l) => ({ name: l.name, chaos: itemEx(list, l), icon: abs(l.icon), volume: null, listingCount: l.listingCount ?? null, sparkline: spark(l), variant: l.variant || null }))
         .filter((r) => r.name && Number.isFinite(r.chaos));
     }
     const list = await exchange(league, type);
@@ -223,7 +228,8 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
 function listsForType2(type) {
   const [g, ...rest] = String(type).split('->');
   const sub = rest.join('->');
-  if (g === 'uniques') return sub ? [] : UNIQUE_TYPES;
+  // not PrecursorTablets: those are normal tablets named after their base, no uniques
+  if (g === 'uniques') return sub ? [] : UNIQUE_TYPES.filter((t) => t !== 'PrecursorTablets');
   if (g === 'currency') {
     const map = { omen: ['Ritual'], essence: ['Essences'], emotions: ['Delirium'], catalysts: ['Breach'], splinter: ['Breach', 'Fragments', 'Delirium'] };
     // Expedition's fluxes sit in the filter's Currency tiers

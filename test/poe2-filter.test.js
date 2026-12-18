@@ -70,6 +70,7 @@ test('poe.ninja lists that price PoE2 filter categories', () => {
   assert.deepEqual(listsForType2('currency'), ['Currency', 'Expedition']);
   assert.deepEqual(listsForType2('currency->leveling'), ['Currency']);
   assert.ok(listsForType2('uniques').includes('UniqueArmours'));
+  assert.ok(!listsForType2('uniques').includes('PrecursorTablets'), 'normal tablets are not uniques');
   assert.deepEqual(listsForType2('uniques->special'), []);
   assert.deepEqual(listsForType2('waystones'), []);
 });
@@ -215,4 +216,40 @@ test('PoE2 collection: a unique ticked with the price check takes its base out o
   assert.match(out, /^Hide\b[^\n]*\n(\s+\S[^\n]*\n)*?\s+BaseType == "Fine Coat"/m, 'the base is hidden');
   assert.doesNotMatch(out, /Foulborn|Replica/, 'no PoE1-only conditions');
   assert.deepEqual(urls.filter((u) => /poe\.ninja/.test(u) && !/\/poe2\//.test(u)), [], 'no PoE1 lists');
+});
+
+test('PoE2: FilterBlade\'s unique colours are set up once, and a tier you styled keeps your look', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-p2u-'));
+  const fdir = path.join(dir, 'poe2');
+  fs.mkdirSync(fdir);
+  const U = (tier, bases) => `Show # $type->uniques $tier->${tier}\n  Rarity Unique\n  BaseType == ${bases.map((b) => `"${b}"`).join(' ')}\n  SetFontSize 45\n  PlayAlertSound 6 300\n`;
+  fs.writeFileSync(path.join(fdir, 'Mine.filter'), `${P2}\n${U('t1', ['Golden Charm', 'Runic Fork'])}\n${U('t2', ['Viper Cap', 'Glass Shank'])}\n${U('multispecialhigh', ['Heavy Belt', 'Gold Ring'])}\n`);
+  const svc = createServices({ dataDir: path.join(dir, 'data'), secrets: { encrypt: (x) => x, decrypt: () => null }, fetchImpl: async () => ({ ok: false }), log: () => {} });
+  svc.switchGameFilter('poe1', 'poe2'); svc.settings.set('game', 'poe2');
+  const mine = { text: [1, 2, 3, 255], background: [4, 5, 6, 255] };
+  svc.settings.patch({ filterDir: fdir, baseFilter: 'Mine.filter', tierPatch: { styles: { 'uniques|t2': mine } } });
+  svc.tierViewNow();
+  const st = svc.settings.get('tierPatch').styles;
+  assert.deepEqual(st['uniques|t1'].background, [255, 255, 255, 255], 'S: white');
+  assert.equal(st['uniques|t1'].fontSize, 45, 'the filter\'s size stays');
+  assert.deepEqual(st['uniques|t1'].icon, { size: 1, shape: 'Star', color: 'Red' });
+  assert.deepEqual(st['uniques|multispecialhigh'].icon.color, 'Blue');
+  assert.deepEqual(st['uniques|t2'], mine, 'your own look wins');
+  assert.equal(svc.settings.get('uniqueLooks2Done'), true);
+  // once: changing it back later isn't undone
+  svc.settings.set('tierPatch', { styles: {} });
+  svc.tierViewNow();
+  assert.deepEqual(svc.settings.get('tierPatch').styles, {});
+});
+
+test('PoE2 item descriptions: plain text, no generic socketable line', () => {
+  const { descriptions } = require('../scripts/build-descriptions2');
+  const d = descriptions({
+    a: { name: 'Orb of Alchemy', item_class: 'StackableCurrency', properties: { description: 'Upgrades a [ItemRarity|Normal] or [ItemRarity|Magic] item to a [ItemRarity|Rare] item' } },
+    b: { name: 'Some Soul Core', item_class: 'SoulCore', properties: { description: 'Place into an empty [Augment] Socket in a Weapon' } },
+    c: { name: 'Omen of X', item_class: 'Omen', properties: { description: 'While this item is active\nprevent loss' } },
+  });
+  assert.deepEqual(d, { 'Omen of X': 'While this item is active prevent loss', 'Orb of Alchemy': 'Upgrades a Normal or Magic item to a Rare item' });
+  const all = require('../src/core/poe2/descriptions2.json');
+  assert.match(all['Divine Orb'], /numeric values/);
 });

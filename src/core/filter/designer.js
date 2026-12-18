@@ -42,13 +42,13 @@ function gigaLook(t1 = {}) {
 }
 
 /**
- * Every look the designer makes is full size (45, the game's biggest) and fully solid: themes differ
- * only in colours, sounds, beams and icons.
+ * Every look the designer makes is fully solid. The themes are full size (45, the game's biggest); a size you
+ * set for a tier yourself stays (size: force one size, as the themes do).
  */
 const FULL_SIZE = 45;
-function fullLook(st) {
+function fullLook(st, size) {
   if (!st || typeof st !== 'object') return st;
-  const out = { ...st, fontSize: FULL_SIZE };
+  const out = { ...st, fontSize: size || Math.max(1, Math.min(FULL_SIZE, Number(st.fontSize) || FULL_SIZE)) };
   for (const k of ['text', 'border', 'background']) if (Array.isArray(out[k])) out[k] = [...out[k].slice(0, 3), 255];
   return out;
 }
@@ -143,8 +143,8 @@ function withLevelSound(st, level) {
   if (!st) return st;
   const id = LEVEL_SOUNDS[level];
   if (!id) return withFilterSound(st);
-  const own = st.customSound && !/^poehelper-sounds\//.test(st.customSound);
-  if (own || st.noSound || (st.sound?.id && !st.keepSound)) return st; // a sound you picked (or "No sound") stays
+  // a sound you picked (a PoE Helper tink, your own file, a game sound) or "No sound" stays
+  if (st.customSound || st.noSound || (st.sound?.id && !st.keepSound)) return st;
   const { sound: _s, customSound: _c, customVolume: _v, keepSound: _k, ...rest } = st;
   return { ...rest, sound: { id, volume: 300 } };
 }
@@ -164,7 +164,7 @@ function lockTier1(levels) {
   const t1 = levels?.[1] || {};
   // Tiers 2-6 without a sound of their own get the theme sounds (Tier 2: game sound 1, Tiers 3-6: 2)
   levels = Object.fromEntries(Object.entries(levels || {}).map(([k, st]) => [k, LEVEL_SOUNDS[k] ? withLevelSound(st, Number(k)) : st]));
-  return { ...levels, 1: { ...tier1((t1.text || [220, 0, 0]).slice(0, 3), FULL_SIZE), ...(t1.customVolume ? { customVolume: t1.customVolume } : {}) } };
+  return { ...levels, 1: { ...tier1((t1.text || [220, 0, 0]).slice(0, 3), fullLook(t1).fontSize), ...(t1.customVolume ? { customVolume: t1.customVolume } : {}) } };
 }
 
 /**
@@ -371,14 +371,14 @@ function randomTheme(rnd = Math.random) {
   const pick = () => SHAPES[Math.floor(rnd() * SHAPES.length)];
   const t = paletteTheme({ id: 'random', name: 'Random', description: 'A random colour palette.', hue, accent, sat: 65 + Math.floor(rnd() * 35), shapes: [pick(), pick(), 'Circle'] });
   t.levels.giga = gigaLook(t.levels[1]);
-  t.levels = fullLevels(t.levels);
+  t.levels = fullLevels(t.levels, FULL_SIZE);
   return t;
 }
 
-function fullLevels(levels) {
-  return Object.fromEntries(Object.entries(levels || {}).map(([k, st]) => [k, fullLook(st)]));
+function fullLevels(levels, size) {
+  return Object.fromEntries(Object.entries(levels || {}).map(([k, st]) => [k, fullLook(st, size)]));
 }
-for (const p of PRESETS) { p.levels.giga = gigaLook(p.levels[1]); p.levels = fullLevels(p.levels); }
+for (const p of PRESETS) { p.levels.giga = gigaLook(p.levels[1]); p.levels = fullLevels(p.levels, FULL_SIZE); }
 
 /**
  * Other items that look like one of the filter's tier levels (a special case drawn in Tier 2's orange,

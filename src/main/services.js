@@ -114,6 +114,7 @@ const DEFAULT_SETTINGS = {
   hideFractured: false, // also hide fractured copies of bases you hid
   hideSynthesised: false, // and synthesised ones
   bigBeltsDone: false,
+  uniqueLooks2Done: false, // PoE2: FilterBlade's unique colours were set up once on this filter
   bigBeltsLookV2: false,
   gigaOwnLook: false, // you edited the Giga look yourself, so it stops following the top currency tier
   gigaLookV3: false,
@@ -159,7 +160,7 @@ const DEFAULT_SETTINGS = {
   alwaysShow: {}, // per category: bases that move with their price but never into a hidden tier
   filterPins: [], // categories pinned to the top of the Loot filter list: none until you pin one
   // Price review / auto-tiering. categories[type] = { enabled, thresholds: { tier: chaos } }
-  priceReview: { minListings: 5, margin: 1.5, auto: false, includeNew: false, categories: {} },
+  priceReview: { minListings: 5, margin: 1, auto: false, includeNew: false, categories: {} },
   priceReviewLog: [],
   // Tier designer: draft design, saved designs, and what Apply replaced (for undo)
   designer: { levels: null, presetId: 'classic', lockTier1: true, groups: null },
@@ -169,8 +170,13 @@ const DEFAULT_SETTINGS = {
   history: [],
 };
 
+const POE2_DEFAULT_KEYS = ['hotkeyPrice', 'pobCompareOn', 'hotkeyAltClick', 'hotkeyClick', 'overlayCloseOnMouseAway', 'clipboardMode', 'restoreClipboard', 'tradeStatus', 'tradeTolerance', 'tradeFetchListings', 'tradeAutoSearch', 'labelFontPath', 'rateSafety', 'contact'];
+
 function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = console.log, labBrowser = null }) {
   const settings = new JsonStore(path.join(dataDir, 'settings.json'), DEFAULT_SETTINGS);
+  // PoE2 mode hides these price check settings, so it always uses their defaults (PoE1 keeps your own)
+  const getRaw = settings.get.bind(settings);
+  settings.get = (k) => (POE2_DEFAULT_KEYS.includes(k) && getRaw('game') === 'poe2' ? DEFAULT_SETTINGS[k] : getRaw(k));
   // 1.0.15: map warnings are gone; drop their saved list
   if ('mapRules' in settings.data) { delete settings.data.mapRules; settings.save(); }
   const snapshots = new JsonStore(path.join(dataDir, 'networth.json'), { snapshots: [] });
@@ -911,7 +917,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // Not in it: your account, login, league, filter folder, which filter file you use, history, saved themes.
   const FILTER_KEYS = ['sizeAdjust', 'alwaysShow', 'collectHide', 'uniqueCollection', 'collectHideBelow', 'collectedHideBases', 'collectMissingBases', 'rankUnidRarity', 'rankStrands', 'mapHide', 'waystoneHide', 'strictness', 'tierPatch', 'overrides', 'economy', 'clusterGrid', 'clusterAuto', 'clusterAutoCells', 'talismans', 'talismanRest', 'baseMatrix', 'baseMatrixOpts', 'baseRanks', 'hiddenGroups', 'campaignHide', 'showAllCurrency', 'rankKinds', 'rankCraftIlvl', 'rankIlvl', 'rankUnidTier',
     'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'baseMin2', 'baseLooks2', 'priceMoves2', 'baseQuality2',
-    'gigaOwnLook', 'bigBeltsOwnLook', 'gigaDone', 'bigBeltsDone', 'gigaDeleted', 'bigBeltsDeleted'];
+    'gigaOwnLook', 'bigBeltsOwnLook', 'gigaDone', 'bigBeltsDone', 'gigaDeleted', 'bigBeltsDeleted', 'uniqueLooks2Done'];
   // what you set up for one filter, kept with that filter: a new filter starts with nothing hidden or moved by the
   // app (only what the filter itself hides), and switching back brings your setup back. Your looks (Tier
   // designer), unique collection list, My bases, page layout and pins stay the same for every filter.
@@ -1187,6 +1193,39 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     } finally { gigaBusy = false; }
   }
 
+  // PoE2: FilterBlade's unique colours (S white, A orange, B dark red, low value black, multi-bases orange with a
+  // blue star), once per filter. Tiers you styled yourself keep your look; size, sound and beam stay the filter's.
+  const O = [175, 96, 37, 255], W = [255, 255, 255, 255], K = [0, 0, 0, 255];
+  const UNIQUE_LOOKS2 = {
+    t1: { text: O, border: O, background: W, icon: 'Red' },
+    t2: { text: W, border: W, background: O, icon: 'Yellow' },
+    t3: { text: O, border: [53, 13, 13, 255], background: [53, 13, 13, 255] },
+    hideable: { text: O, border: O, background: K },
+    multispecialhigh: { text: K, border: K, background: [234, 178, 90, 255], icon: 'Blue' },
+    multispecial: { text: K, border: K, background: O, icon: 'Blue' },
+    t3boss: { text: [220, 170, 255, 255], border: [220, 170, 255, 255], background: [60, 20, 75, 255], icon: 'Purple' }, // boss drops: their own colour
+  };
+  function ensureUniqueLooks2(view) {
+    const uni = view?.types.find((t) => t.type === 'uniques');
+    if (gigaBusy || !uni) return null;
+    gigaBusy = true;
+    try {
+      settings.set('uniqueLooks2Done', true);
+      let patch = settings.get('tierPatch') || {};
+      let n = 0;
+      for (const [tier, L] of Object.entries(UNIQUE_LOOKS2)) {
+        const t = uni.tiers.find((x) => x.tier === tier);
+        if (!t || patch.styles?.[t.key]) continue;
+        const st = { ...(t.style || {}), text: L.text, border: L.border, background: L.background, keepSound: true };
+        if (L.icon) st.icon = { ...(st.icon || {}), size: st.icon?.size ?? 1, shape: 'Star', color: L.icon };
+        else delete st.icon;
+        patch = tiers.withStyle(patch, t.key, st);
+        n++;
+      }
+      return n ? savePatch(patch) : null;
+    } finally { gigaBusy = false; }
+  }
+
   // the tiers as the game will have them at a strictness level (your own changes on top)
   function viewAtLevel(text, patch, level) {
     // tiers show what the game will do (with your strictness); "by you" marks only your own changes
@@ -1267,7 +1306,10 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       viewCache = { sig, view };
     }
     // Path of Exile 2: none of the PoE1 upgrades below (Giga, Big belts…: PoE1 items)
-    if (gameNow() === 'poe2') return viewCache.view;
+    if (gameNow() === 'poe2') {
+      if (!settings.get('uniqueLooks2Done') && !gigaBusy) { const r = ensureUniqueLooks2(viewCache.view); if (r?.view) return r.view; }
+      return viewCache.view;
+    }
     // 1.0.10: resetting a category used to drop the Giga tier for good; bring it back once.
     // 1.0.181: Giga and Big belts are kept per filter; a filter picked before that (it started without them) gets them once
     for (const once of ['gigaRestoreV1', 'gigaPerFilterV1']) {
@@ -1926,7 +1968,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     // the default tiers (Giga, Big belts) come back after a reset of their category or of everything
     const again = (t) => {
       if (t === 'currency') { settings.set('gigaDone', false); settings.set('gigaDeleted', false); }
-      if (/^uniques/.test(t)) { settings.set('bigBeltsDone', false); settings.set('bigBeltsDeleted', false); }
+      if (/^uniques/.test(t)) { settings.set('bigBeltsDone', false); settings.set('bigBeltsDeleted', false); settings.set('uniqueLooks2Done', false); }
     };
     if (all) { patch = {}; again('currency'); again('uniques'); }
     if (key) patch = tiers.withStyle(patch, key, null);
@@ -2002,7 +2044,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       const d = await poe2.tierPriceData(type);
       if (!d) return { supported: false, type, game: 'poe2' };
       const res = tierPricing.analyse(t, tierPricing.priceIndex(type, d.data));
-      return { supported: true, type, league: d.league, ageMs: 0, divine: d.divine, game: 'poe2', units: { small: 'c', big: 'div' }, filterUpdated: null, ...res };
+      return { supported: true, type, league: d.league, ageMs: 0, divine: d.divine, exalted: d.chaosEx > 0 ? 1 / d.chaosEx : null, game: 'poe2', units: { small: 'c', big: 'div' }, filterUpdated: null, ...res };
     }
     const cats = tierPricing.categoriesForType(type);
     if (!cats.length) return { supported: false, type };
@@ -3188,7 +3230,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
 
   function reviewCfg() {
     const c = settings.get('priceReview') || {};
-    return { minListings: 5, margin: 1.5, auto: false, includeNew: false, categories: {}, ...c };
+    return { minListings: 5, margin: 1, auto: false, includeNew: false, categories: {}, ...c };
   }
 
   /**
@@ -3260,7 +3302,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       const cats = p2 ? require('../core/poe2/ninja2').listsForType2(t.type) : tierPricing.categoriesForType(t.type);
       if (!cats.length) continue;
       const saved = cfg.categories[t.type] || {};
-      const catCfg = { ...(p2 ? { thresholds: DEFAULT_THRESHOLDS2 } : {}), ...saved, ...(overrides[t.type] || {}) };
+      const catCfg = { ...(p2 ? { thresholds: t.type === 'uniques' ? UNIQUE_THRESHOLDS2 : DEFAULT_THRESHOLDS2 } : {}), ...saved, ...(overrides[t.type] || {}) };
       const enabled = catCfg.enabled ?? (p2 ? DEFAULT_REVIEW_TYPES2 : DEFAULT_REVIEW_TYPES).includes(t.type);
       const data = {};
       if (p2) Object.assign(data, (await poe2.tierPriceData(t.type).catch((e) => { log('price review', t.type, e.message); return null; }))?.data || {});
@@ -3276,7 +3318,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
         const c = parsePrice(v, units, unit);
         if (c != null) thresholds[k] = c;
       }
-      const plan = tierPricing.autoTierPlan(t, tierPricing.priceIndex(t.type, data), {
+      const plan = tierPricing.autoTierPlan(t, tierPricing.priceIndex(t.type, data, { noDrop: p2 ? NO_DROP2 : null, boss: p2 ? BOSS2 : null }), {
         thresholds, include: catCfg.include || {}, rest: catCfg.rest || 'keep', minListings: cfg.minListings, margin: cfg.margin,
         // names the filter already lists anywhere are never "new"; uniques are priced by base so they never add names
         includeNew: !!cfg.includeNew,
@@ -3286,10 +3328,14 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
         movedFrom: Object.fromEntries(Object.entries(view.moved || {}).filter(([k, v]) => v && k.startsWith(`${t.type}\t`)).map(([k, v]) => [k.slice(t.type.length + 1), v])),
       });
       if (plan.tiers.length < 2) continue; // nothing to tier (all special or unpriced)
+      // PoE2: what each item does, for the hover (scripts/build-descriptions2.js)
+      if (p2) { const D = require('../core/poe2/descriptions2.json'); for (const x of [...plan.tiers.flatMap((r) => r.examples || []), ...plan.moves]) { const d = D[x.name || x.base]; if (d) x.desc = d; } }
       const ages = p2 ? [] : cats.map((c) => ninja.cachedAge(league, c)).filter((x) => x != null);
       // hourly auto-update is set per category (the old all-categories switch still counts)
       const auto = catCfg.auto === true || (catCfg.auto == null && !!cfg.auto && enabled);
-      out.push({ type: t.type, label: t.label, enabled, auto, rest: catCfg.rest || 'keep', unit, raw: catCfg.thresholds || {}, ageMs: ages.length ? Math.max(...ages) : null, tierLooks: Object.fromEntries(t.tiers.map((x) => [x.tier, x.style])), ...plan, prices: undefined });
+      out.push({ type: t.type, label: t.label, enabled, auto, rest: catCfg.rest || 'keep', unit, raw: catCfg.thresholds || {}, ageMs: ages.length ? Math.max(...ages) : null, tierLooks: Object.fromEntries(t.tiers.map((x) => [x.tier, x.style])), ...plan, prices: undefined,
+        // every priced item of the category, for its search box (and its hover card)
+        items: Object.fromEntries(Object.entries(plan.prices || {}).map(([b, p]) => [b, { chaos: p.chaos, listings: p.listings ?? null, change: p.trend?.change ?? null, versions: p.versions, desc: (p2 && require('../core/poe2/descriptions2.json')[b]) || undefined }])) });
     }
     return { league, filterUpdated: filterLastUpdate(), cfg, categories: out, units, divine: units.divine };
   }
@@ -3309,9 +3355,23 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // PoE2: the pages FilterBlade tiers by price (coin icon). Not FilterBlade's prices (S from 300 ex would put a
   // Divine Orb in B): DEFAULT_THRESHOLDS2 until you type your own.
   const PRICED2_TYPES = require('../renderer/sidebar2').PRICED2; // the same rule the Loot filter page shows its price buttons by
-  const DEFAULT_REVIEW_TYPES2 = ['currency', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence', 'sockets->general', 'fragments->generic'];
+  const DEFAULT_REVIEW_TYPES2 = ['currency', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence', 'sockets->general', 'fragments->generic', 'uniques'];
   // PoE2 prices a category starts with until you type your own (the owner's own setup)
   const DEFAULT_THRESHOLDS2 = { s: '1 div', a: '5c', b: '1c', c: '0.2c', d: '0.1c' };
+  // NeverSink's PoE2 unique tiers: t1 (S), t2 (A), t3 (B), hideable (C); the boss drops (t3boss) aren't priced
+  // PoE2 uniques that can't drop: shown on their base, but their price doesn't make the base valuable
+  // and Temporalis: only Zarokh drops it and nobody farms it, so it doesn't keep Silk Robe shown
+  const NO_DROP2 = new Set(['The Taming', 'Temporalis']);
+  // PoE2 uniques only bosses drop (Maxroll's boss loot tables, 1.0, and Grip of Kulemak): their bases go to the boss drop tier
+  const BOSS2 = new Set(['Decree of Loyalty', 'Decree of Acuity', 'Decree of Flight', 'Opportunity', 'The Ordained', 'Immaculate Adherence',
+    'Vestige of Darkness', 'Forgotten Warden', "Sylvan's Effigy", 'Liminal Coil', 'Periphery', 'Veilpiercer', "Sadist's Mercy", 'The Auspex',
+    "Horror's Flight", "The Raven's Flock", 'Split Personality', "Sekhema's Resolve", 'Sandstorm Visage', 'Against the Darkness',
+    'Glimpse of Chaos', 'Hateforge', "Mahuxotl's Machination", 'The Adorned', "Zerphi's Genesis", 'Shattered Triskelion', 'Keeper of the Arc',
+    'Olrovasara', 'Svalinn', 'Heroic Tragedy', "Olroth's Resolve", "Uhtred's Chalice", 'Twisted Empyrean', 'Beyond Reach', 'Choir of the Storm',
+    'The Pandemonius', "Xoph's Blood", 'Hand of Wisdom and Action', 'Skin of the Loyal', 'Controlled Metamorphosis', 'Assailum', 'Perfidy',
+    'Melting Maelstrom', 'Strugglescream', 'Collapsing Horizon', 'Megalomaniac', 'Voices', 'Ingenuity', 'The Burden of Shadows', 'Pragmatism',
+    'From Nothing', 'Ab Aeterno', 'Morior Invictus', 'Sine Aequo', 'Solus Ipse', 'Prism of Belief', 'Sacred Flame', 'Grip of Kulemak']);
+  const UNIQUE_THRESHOLDS2 = { t1: '1 div', t2: '5c', t3: '1c', hideable: '0.2c' };
   /** PoE2 units in chaos, as in PoE1: a chaos, and an exalted's and a divine's worth. */
   async function poe2Units(league) {
     const units = { chaos: 1 };
@@ -3900,7 +3960,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // 1.0.66: every tier look is full size and solid (no see-through colours); only the colours differ
   if (!settings.get('fullLooksV1')) {
     const tp = settings.get('tierPatch');
-    if (tp?.styles) settings.set('tierPatch', { ...tp, styles: Object.fromEntries(Object.entries(tp.styles).map(([k, st]) => [k, designer.fullLook(st)])) });
+    if (tp?.styles) settings.set('tierPatch', { ...tp, styles: Object.fromEntries(Object.entries(tp.styles).map(([k, st]) => [k, designer.fullLook(st, 45)])) });
     const d = settings.get('designer');
     if (d?.levels) settings.set('designer', { ...d, levels: designer.fullLevels(d.levels) });
     const th = settings.get('designerThemes');

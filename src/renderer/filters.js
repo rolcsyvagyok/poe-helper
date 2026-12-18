@@ -5,12 +5,24 @@
 'use strict';
 const { h, mount, ago, toast, call, dropLabel, soundButton, playSound, GAME_COLOURS } = window.UI;
 
-const FB = { newTier: false, tab: 'tiers', priceColors: false, collapsed: new Set(), names: {}, catQuery: '', catTimer: null, openGroups: new Set(), closedGroups: new Set(), closedSections: new Set(), review: null, reviewSel: new Set(), reviewOpen: new Set(), reviewBusy: false, tab: 'tiers', type: null, selected: new Set(), search: '', editing: null, draft: null, prices: {}, showSuggestions: false };
+const FB = { newTier: false, tab: 'tiers', priceColors: true, collapsed: new Set(), names: {}, catQuery: '', catTimer: null, openGroups: new Set(), closedGroups: new Set(), closedSections: new Set(), review: null, reviewSel: new Set(), reviewOpen: new Set(), reviewBusy: false, tab: 'tiers', type: null, selected: new Set(), search: '', editing: null, draft: null, prices: {}, showSuggestions: false };
 // prices: chaos in both games (PoE2's are turned into chaos when they are read)
+/** a price in chaos: in divines from 1 div up, in exalted under 0.2c (PoE2), else in chaos. FB.units: the last prices' rates */
 const fmtC = (c) => {
   if (c == null || !Number.isFinite(c)) return '';
+  const { divine, exalted } = FB.units || {};
+  if (divine && c >= divine) return `${Math.round((c / divine) * 100) / 100} div`;
+  if (exalted && c < 0.2) return `${Math.round((c / exalted) * 100) / 100} ex`;
   const u = 'c';
   return c < 0.01 ? `<0.01${u}` : c >= 100 ? `${Math.round(c)}${u}` : c >= 10 ? `${c.toFixed(0)}${u}` : c >= 1 ? `${c.toFixed(1).replace(/\.0$/, '')}${u}` : `${c.toFixed(2).replace(/0$/, '')}${u}`;
+};
+/** a price in chaos as a number and an orb picture (Divine from 1 div up, Exalted under 0.2c in PoE2, else Chaos) */
+const fmtOrb = (c) => {
+  if (c == null || !Number.isFinite(c)) return null;
+  const { divine, exalted } = FB.units || {};
+  const [n, orb] = divine && c >= divine ? [c / divine, 'Divine Orb'] : exalted && c < 0.2 ? [c / exalted, 'Exalted Orb'] : [c, 'Chaos Orb'];
+  const shown = n >= 10 ? Math.round(n) : n >= 0.01 ? Math.round(n * 100) / 100 : +n.toPrecision(1);
+  return h('span', { class: 'fb-orbprice', title: fmtC(c) }, String(shown), window.UI.itemPic(orb, { size: 16, hint: 'Currency' }));
 };
 const HIDE = '__hide__';
 const HIDDEN_TIER = window.TierNames.HIDDEN_TIER;
@@ -20,6 +32,32 @@ const SHAPES = ['Star', 'Circle', 'Diamond', 'Hexagon', 'Square', 'Triangle', 'C
 // tier names come from tier-names.js, shared with the in-game overlay
 const { tierName, uniqueTier, TIER_WORDS } = window.TierNames;
 
+/** Hover card (the game's item box, like Base ranks): build() gives its content when the mouse comes in. */
+function hoverCard(el, build) {
+  let pop = document.getElementById('hover-card');
+  if (!pop) { pop = h('div', { id: 'hover-card', class: 'p2-pop ground', role: 'tooltip' }); pop.hidden = true; document.body.append(pop); }
+  const move = (e) => {
+    const { width, height } = pop.getBoundingClientRect();
+    pop.style.left = `${Math.min(e.clientX + 16, innerWidth - width - 8)}px`;
+    pop.style.top = `${e.clientY + 16 + height > innerHeight ? Math.max(8, e.clientY - height - 12) : e.clientY + 16}px`;
+  };
+  el.addEventListener('mouseenter', (e) => { mount(pop, build()); pop.hidden = false; move(e); });
+  el.addEventListener('mousemove', move);
+  el.addEventListener('mouseleave', () => { pop.hidden = true; });
+  return el;
+}
+const hideHoverCard = () => { const p = document.getElementById('hover-card'); if (p) p.hidden = true; };
+
+/** which poe.ninja list an item picture is looked up in */
+function picHintFor(t) {
+  if (/^currency/.test(t)) return 'Currency';
+  if (/^divination/.test(t)) return 'DivinationCard';
+  if (/scarab/.test(t)) return 'Scarab';
+  if (/^fragments/.test(t)) return 'Fragment';
+  if (/essence/.test(t)) return 'Essence';
+  if (/^(uniques|gear|rr|rare|exotic|crafting|influenced|jewels|flasks|chancing|exoticbases|6l|socketslinks)/.test(t)) return 'BaseType';
+  return '';
+}
 const TYPE_RARITY = { currency: 'Currency', divination: 'Divination Card', uniques: 'Unique', gems: 'Gem' };
 const rarityFor = (type) => TYPE_RARITY[type.split('->')[0]] || 'Normal';
 
@@ -40,6 +78,8 @@ function loadArt() {
 
 function renderFilters() {
   loadArt();
+  // the price review's redraws land on the Auto-tiering page when that is the one open
+  if (document.querySelector('#page-autotier.active')) return window.UI.keepScroll(() => renderAutoTierNow());
   const g = FB.goto;
   const reveal = FB.revealNav;
   FB.revealNav = false;
@@ -204,7 +244,7 @@ function splitTiers(view) {
 const splitByName = (types) => window.Sidebar2.splitByName(types);
 
 async function renderFiltersNow() {
-  if (FB.tab === 'rules' || FB.tab === 'price' || FB.tab === 'file') FB.tab = 'tiers'; // tabs that moved or went away
+  if (FB.tab === 'rules' || FB.tab === 'price' || FB.tab === 'file' || FB.tab === 'review') FB.tab = 'tiers'; // tabs that moved or went away
   await refreshState();
   // Path of Exile 2: the tiers, strictness and chat (the price review and item check are PoE1's)
   const p2 = isP2();
@@ -240,7 +280,6 @@ async function renderFiltersNow() {
     info.base && !p2 ? h('button', { class: 'primary sm fchat-btn', 'aria-expanded': FC.open ? 'true' : 'false', title: 'Tell the app what to change: "Separate Stacked Decks into a new tier"', onclick: () => toggleChat() }, chatIcon(), 'Ask the filter chat') : null,
     h('button', { class: 'quiet sm', title: 'Copy a loot filter file (a friend\'s, a download, any .filter) into your filter folder and use it here', onclick: () => importFilterFile(() => { FB.type = null; renderFilters(); }) }, 'Import a filter file'),
     h('span', { class: 'spacer' }),
-    view?.types?.length && !p2 ? h('button', { class: 'primary sm', disabled: FB.applyingAll, title: 'Check poe.ninja for every priced category and move every item to the tier its price fits now', onclick: () => applyAllPrices() }, FB.applyingAll ? 'Applying…' : 'Apply all price changes') : null,
     edits ? h('span', { class: 'pill' }, `${edits} ${edits === 1 ? 'change' : 'changes'}`) : null,
     edits ? h('button', { class: 'quiet sm', onclick: async () => { if (confirm('Undo all tier moves and look changes?')) { await call('tiers:reset', { all: true }); toast('All changes undone'); renderFilters(); } } }, 'Undo all') : null);
 
@@ -315,14 +354,10 @@ async function renderFiltersNow() {
       previewBox);
   })();
 
-  const tabs = p2 ? null : h('div', { class: 'fb-tabs', role: 'tablist' }, [['tiers', 'Tiers'], ['review', 'Price review'], ['check', 'Check an item']].map(([id, label]) =>
-    h('button', { role: 'tab', 'aria-selected': FB.tab === id ? 'true' : 'false', class: FB.tab === id ? 'active' : '', onclick: () => { FB.tab = id; renderFilters(); } }, label)),
-    h('span', { class: 'spacer' }),
-    view?.types?.length ? h('button', { class: 'primary sm fb-update-btn', title: 'Compare every tier with poe.ninja, see what would move, and move it', onclick: openPriceUpdate }, window.UI.icon('refresh', { size: 15 }), 'Update prices') : null);
+  const tabs = p2 ? null : h('div', { class: 'fb-tabs', role: 'tablist' }, [['tiers', 'Tiers'], ['check', 'Check an item']].map(([id, label]) =>
+    h('button', { role: 'tab', 'aria-selected': FB.tab === id ? 'true' : 'false', class: FB.tab === id ? 'active' : '', onclick: () => { FB.tab = id; renderFilters(); } }, label)));
 
   const body = h('div', { class: 'fb-body' });
-  const movedBox = h('div');
-  if (FB.tab === 'tiers') fillMoved(movedBox);
   // tier moves for items the game doesn't have any more (last league's scarabs…): offered for removal, never removed on their own
   const staleBox = h('div');
   if (!p2) call('tiers:stale').then((list) => {
@@ -346,7 +381,7 @@ async function renderFiltersNow() {
         h('button', { class: 'sm', onclick: () => window.open('https://www.filterblade.xyz/?game=Poe1') }, 'Open FilterBlade'),
         h('button', { class: 'quiet sm', onclick: () => { try { localStorage.setItem('fbAgeHidden', `${info.base}|${a.version}|${a.latest || ''}`); } catch { /* */ } ageBox.replaceChildren(); } }, 'Not now'))));
   }).catch(() => {});
-  const show = () => { mount(el, pageHead(p2 ? 'Loot filter (PoE2)' : 'Loot filter', p2 ? 'Your Path of Exile 2 filter (NeverSink\'s or FilterBlade\'s), with your own tiers and looks on top. The original file is never changed.' : 'Your FilterBlade filter, with your own tiers and looks on top. The original file is never changed.', themeMenu(themes, !!view?.types?.length)), fileBar, strictBar, tabs, ageBox, staleBox, movedBox, body); if (FB.reviewModal) el.append(priceUpdateModal()); };
+  const show = () => { mount(el, pageHead(p2 ? 'Loot filter (PoE2)' : 'Loot filter', p2 ? 'Your Path of Exile 2 filter (NeverSink\'s or FilterBlade\'s), with your own tiers and looks on top. The original file is never changed.' : 'Your FilterBlade filter, with your own tiers and looks on top. The original file is never changed.', themeMenu(themes, !!view?.types?.length)), fileBar, strictBar, tabs, ageBox, staleBox, body); };
   // the tier pages are built first and put on screen in one go: showing an empty page while the
   // cluster or base data loads made the page collapse, which threw you back to the top
   if (FB.tab === 'tiers' && info.base && !info.missing && view?.types?.length) {
@@ -355,11 +390,6 @@ async function renderFiltersNow() {
   }
   show();
 
-  if (FB.tab === 'review') {
-    if (!info.base) return mount(body, h('div', { class: 'panel empty' }, 'Choose your FilterBlade filter above first.'));
-    if (!view?.types?.length) return mount(body, h('div', { class: 'panel empty' }, 'Price review needs a FilterBlade (NeverSink-based) filter with tiers.'));
-    return renderReview(body);
-  }
   if (FB.tab !== 'tiers') return renderFilterExtras(body, FB.tab);
   if (!info.base || info.missing) return mount(body, h('div', { class: 'panel empty' }, info.missing ? 'The filter you had chosen is gone from the filter folder (the game may have replaced it when it synced). Choose it again above; all your tier changes are kept and are applied to it.' : 'Choose your FilterBlade filter above to see its tiers.'));
   if (!view?.types?.length) return mount(body, h('div', { class: 'panel empty' }, 'This filter has no FilterBlade tier tags, so there are no tiers to edit. Tiers work with NeverSink-based filters from FilterBlade. Extra rules still work with any filter.'));
@@ -457,7 +487,7 @@ function renderTiers(body, view) {
     })) : null;
   let pricing = FB.prices[type.type] || (type.scrollsView ? {} : null);
   if (!pricing) {
-    call('tiers:prices', type.type).then((r) => { FB.prices[type.type] = r; pricing = r; drawList(); }).catch((e) => { pricing = { error: e.message }; drawList(); });
+    call('tiers:prices', type.type).then((r) => { FB.prices[type.type] = r; pricing = r; FB.units = { divine: r?.divine || null, exalted: r?.exalted || null }; drawList(); }).catch((e) => { pricing = { error: e.message }; drawList(); });
   }
   const moved = view.moved || {};
   const edited = new Set(view.editedStyles || []);
@@ -479,6 +509,15 @@ function renderTiers(body, view) {
   const movableTier = (t) => t.hasBaseList && !t.generated && (!t.special || sameRules);
   const targets = (type.allTiers || type.tiers).filter(movableTier);
 
+  /** the price you set for a tier on Auto-tiering: "5c" -> { n: 5, orb: 'Chaos Orb' } */
+  const tierSetPrice = (t) => {
+    const set = S.settings.priceReview?.categories?.[type.type]?.thresholds?.[t.tier];
+    if (set == null || set === '') return null;
+    const m = /^\s*([\d.]+)\s*(c|chaos|div|d|divine|ex|exalted)?\s*$/i.exec(String(set));
+    if (!m) return null;
+    const u = (m[2] || 'c').toLowerCase();
+    return { n: +m[1], orb: /^d/.test(u) ? 'Divine Orb' : /^ex/.test(u) ? 'Exalted Orb' : 'Chaos Orb' };
+  };
   const moveTo = async (bases, to, force = false) => {
     if (!bases.length) return;
     const r = await call('tiers:move', { type: type.type, bases, to, force });
@@ -491,16 +530,7 @@ function renderTiers(body, view) {
   };
 
   // the poe.ninja list a category's pictures are in (gear and unique bases: the base list)
-  const picHint = (() => {
-    const t = type.type;
-    if (/^currency/.test(t)) return 'Currency';
-    if (/^divination/.test(t)) return 'DivinationCard';
-    if (/scarab/.test(t)) return 'Scarab';
-    if (/^fragments/.test(t)) return 'Fragment';
-    if (/essence/.test(t)) return 'Essence';
-    if (/^(uniques|gear|rr|rare|exotic|crafting|influenced|jewels|flasks|chancing|exoticbases|6l|socketslinks)/.test(t)) return 'BaseType';
-    return '';
-  })();
+  const picHint = picHintFor(type.type);
   // the catch-all tier ("…land here"): the items that land in it now, which you can drag into a real tier
   function restBox(t) {
     const list = FB.unlisted?.[type.type];
@@ -521,7 +551,7 @@ function renderTiers(body, view) {
         title: `${u.label || u.name}${u.chaos != null ? `: ${fmtC(u.chaos)} on poe.ninja` : u.fresh ? ': new, poe.ninja has no price yet' : ''}. Drag it into a tier.${u.known ? '' : ' It\'s added to your filter as written here.'}`,
         ondragstart: (e) => { e.dataTransfer.setData('text/x-poe-bases', JSON.stringify([u.name])); if (!u.known) e.dataTransfer.setData('text/x-poe-new', '1'); e.dataTransfer.effectAllowed = 'move'; },
       }, window.UI.itemPic(u.name, { size: 20, hint: picHint }), u.label || u.name,
-        u.chaos != null ? h('span', { class: 'fb-price' }, fmtC(u.chaos)) : u.fresh ? h('span', { class: 'fb-newtag' }, 'new') : null))));
+        u.chaos != null ? h('span', { class: 'fb-price' }, fmtOrb(u.chaos)) : u.fresh ? h('span', { class: 'fb-newtag' }, 'new') : null))));
   }
   function chip(base, tier) {
     const key = `${type.type}\t${base}`;
@@ -554,7 +584,7 @@ function renderTiers(body, view) {
         const top = price.maxSure ?? price.max;
         const vers = (price.versions || []).map((v) => `${v.name}${v.variant ? ` (${v.variant})` : ''}: ${fmtC(v.chaos)}${v.listings != null && v.listings < 5 ? ` (only ${v.listings} listed)` : ''}`);
         const title = vers.length ? `Uniques on this base, most valuable first:\n${vers.join('\n')}` : price.max && price.max > price.chaos ? `Uniques on this base: ${fmtC(price.chaos)} to ${fmtC(price.max)}` : 'Current poe.ninja price';
-        return h('span', { class: 'fb-price', title }, top && top > price.chaos * 2 ? `${fmtC(price.chaos)}–${fmtC(top)}` : fmtC(price.chaos));
+        return h('span', { class: 'fb-price', title }, top && top > price.chaos * 2 ? [fmtOrb(price.chaos), '–', fmtOrb(top)] : fmtOrb(price.chaos));
       })() : null,
       FB.priceColors && price?.big ? h('span', { class: `fb-spike ${price.trend.change > 0 ? 'up' : 'down'}`, title: `${window.Farm.pct(price.trend.change)} this week: ${fmtC(price.trend.old)} → ${fmtC(price.chaos)}. See "Big price changes" above for its graph.` }, window.Farm.pct(price.trend.change)) : null,
       sugg && FB.priceColors ? h('span', { class: `fb-sugg ${sugg.direction}`, title: `Worth ${fmtC(sugg.chaos)} now. Typical for ${tierName({ tier: sugg.to })} (${fmtC(sugg.typicalTo)}), not ${tierName({ tier: sugg.from })} (${fmtC(sugg.typicalFrom)}).` }, sugg.direction === 'up' ? '▲' : '▼') : null,
@@ -711,14 +741,9 @@ function renderTiers(body, view) {
           t.mine ? h('span', { class: 'pill', style: { marginLeft: '8px' } }, 'Your tier') : null,
           t.allCurrency ? h('span', { class: 'pill', style: { marginLeft: '8px' }, title: 'Your filter hides this tier, but "Show all currency" (Loot filter → Currency) shows it. Press Hidden to keep it hidden anyway.' }, 'Shown by "Show all currency"') : null,
           t.mine ? h('button', { class: 'quiet sm', title: 'Rename this tier', 'aria-label': `Rename ${tierName(t)}`, onclick: async () => { const n = prompt('Name of this tier', tierName(t)); if (n && n.trim()) { await call('tiers:rename', { type: type.type, tier: t.tier, name: n }); renderFilters(); } } }, '✎') : null,
-          t.mine ? h('button', { class: 'quiet sm', title: 'Delete this tier; its items go back to where the filter had them', 'aria-label': `Delete ${tierName(t)}`, onclick: async () => { if (!confirm(`Delete ${tierName(t)}? Its items go back to where your filter had them.`)) return; await call('tiers:remove', { type: type.type, tier: t.tier }); delete FB.prices[type.type]; toast(`${tierName(t)} deleted`); renderFilters(); } }, 'Delete') : null, changedAction ? h('span', { class: 'pill warn', style: { marginLeft: '8px' } }, changedAction === 'Hide' ? 'Hidden by you' : changedAction === 'Off' ? 'Off by you' : t.origState === 'Off' ? 'Switched on by you' : 'Shown by you') : !changedAction && state === 'Off' ? h('span', { class: 'pill', style: { marginLeft: '8px' }, title: 'FilterBlade switched this tier off for your strictness. Press Shown to use it.' }, 'Off in FilterBlade') : null, edited.has(t.key) ? h('span', { class: 'pill warn', style: { marginLeft: '8px' } }, 'Your look') : null, mapHidePill(t)),
+          t.mine ? h('button', { class: 'quiet sm', title: 'Delete this tier; its items go back to where the filter had them', 'aria-label': `Delete ${tierName(t)}`, onclick: async () => { if (!confirm(`Delete ${tierName(t)}? Its items go back to where your filter had them.`)) return; await call('tiers:remove', { type: type.type, tier: t.tier }); delete FB.prices[type.type]; toast(`${tierName(t)} deleted`); renderFilters(); } }, 'Delete') : null, changedAction ? h('span', { class: 'pill warn', style: { marginLeft: '8px' } }, changedAction === 'Hide' ? 'Hidden by you' : changedAction === 'Off' ? 'Off by you' : t.origState === 'Off' ? 'Switched on by you' : 'Shown by you') : !changedAction && state === 'Off' ? h('span', { class: 'pill', style: { marginLeft: '8px' }, title: 'FilterBlade switched this tier off for your strictness. Press Shown to use it.' }, 'Off in FilterBlade') : null, edited.has(t.key) ? h('span', { class: 'pill warn', style: { marginLeft: '8px' } }, 'Your look') : null, (() => { const p = tierSetPrice(t); return p ? h('span', { class: 'fb-tier-price', title: `Items worth ${p.n} ${p.orb}s or more land here (set on Auto-tiering)` }, p.n, window.UI.itemPic(p.orb, { size: 22, hint: 'Currency' })) : null; })(), mapHidePill(t)),
         h('div', { class: 'small', style: { color: '#9a9f8c' } }, t.hasBaseList ? `${t.bases.length} ${t.bases.length === 1 ? 'base' : 'bases'}` : t.special ? 'Special case' : 'Catches the rest of this category',
-          (() => {
-            // the price you set for this tier (Set category prices) wins over the typical price
-            const set = S.settings.priceReview?.categories?.[type.type]?.thresholds?.[t.tier];
-            if (set != null && set !== '') return `, ${typeof set === 'number' ? `${set}c` : String(set).replace(/\s*div$/i, 'd').replace(/\s*c$/i, 'c')}+`;
-            return pricing?.tiers?.[t.key]?.median != null ? `, typically ${fmtC(pricing.tiers[t.key].median)}` : '';
-          })()),
+          tierSetPrice(t) ? '' : pricing?.tiers?.[t.key]?.median != null ? [', typically ', fmtOrb(pricing.tiers[t.key].median)] : ''),
         stackNote,
         t.stackSize ? stackBox(t) : t.special ? h('div', { class: 'small', style: { color: '#7d8272' }, title: t.conditions.join('\n') }, `Only when: ${t.conditions.filter((c) => !/^(Class|Rarity|ItemLevel|AreaLevel|Quality|GemLevel)\b/.test(c)).map(plainCond).join(', ') || 'the conditions below'}`) : null),
       h('span', { class: 'spacer' }),
@@ -963,7 +988,7 @@ function renderTiers(body, view) {
     if (type.baseView) return null; // a view of some items: new tiers belong to the whole category
     const movable = type.tiers.filter(movableTier);
     if (!movable.length) return null;
-    if (!FB.newTier) return h('div', { class: 'fb-newtier-btn' }, h('button', { class: 'sm', onclick: () => { FB.newTier = true; drawList(); } }, '+ New tier'));
+    if (!FB.newTier) return null; // the button is in the header, next to Check prices
     const divTier = movable.find((x) => x.bases.includes('Divine Orb')) || movable[0];
     const name = h('input', { placeholder: type.type === 'currency' && !type.tiers.some((x) => x.customName === 'Giga') ? 'Giga' : 'Tier name', 'aria-label': 'New tier name', style: { width: '150px' } });
     const look = h('select', { 'aria-label': 'Looks like' }, movable.map((x) => h('option', { value: x.tier, selected: x === divTier }, `${tierName(x)}${x.bases.includes('Divine Orb') ? ' (Divine Orb)' : ''}`)));
@@ -1221,19 +1246,9 @@ function renderTiers(body, view) {
           if (FB.priceColors) delete FB.prices[type.type];
           renderFilters();
         } }, FB.priceColors ? 'Hide price colours' : 'Check prices'),
-        type.scrollsView || !pricedGroup(type.type) ? null : h('button', { class: FB.catPrices === type.type ? 'primary sm' : 'sm', title: 'Set the price of each tier and move items to the tier their price fits, for this category only (like Price review)', onclick: async () => {
-          if (FB.catPrices === type.type) { FB.catPrices = null; return renderFilters(); }
-          FB.catPrices = type.type;
-          renderFilters();
-          if (!FB.review?.categories?.some((c) => c.type === type.type)) {
-            try { await runReview([type.type]); } catch { /* toast */ }
-            if (!FB.review?.categories?.some((c) => c.type === type.type)) { FB.catPrices = null; toast(`poe.ninja has no prices for ${type.label}, so its tiers can't be set by price.`); }
-            renderFilters();
-          }
-        } }, FB.catPrices === type.type ? 'Close prices' : 'Set category prices'),
+        !type.baseView && !FB.newTier && type.tiers.some(movableTier) ? h('button', { class: 'sm', onclick: () => { FB.newTier = true; renderFilters(); } }, '+ New tier') : null,
         rulesOnly2(type) ? null : search),
       partSwitch,
-      FB.catPrices === type.type ? (() => { const box = h('div', { class: 'fb-catprices' }); renderReview(box, { only: type.type }); return box; })() : null,
       list)),
   bar);
 }
@@ -1650,7 +1665,7 @@ async function renderClusterGrid(body, view) {
           h('span', { class: 'spacer' }),
           h('div', { class: 'bm-brushes', role: 'radiogroup', 'aria-label': 'Brush' }, CJ_BRUSHES.map((b) => h('button', { class: `bm-brush cj-b-${b.id || 'none'}` + (FB.cjBrush === b.id ? ' on' : ''), role: 'radio', 'aria-checked': FB.cjBrush === b.id ? 'true' : 'false', title: b.title, onclick: () => { FB.cjBrush = b.id; renderFilters(); } }, b.label)))),
         h('div', { class: 'row small', style: { gap: '10px' } },
-          h('label', { class: 'row', style: { gap: '5px' }, title: 'Every jewel poe.ninja has a price for, at every item level. Re-tiered every hour with your other auto-tiers (Price review shows what moved, and can undo it). Your own clicks win.' }, onBox, h('b', {}, 'Auto-tier by price')),
+          h('label', { class: 'row', style: { gap: '5px' }, title: 'Every jewel poe.ninja has a price for, at every item level. Re-tiered every hour with your other auto-tiers (Auto-tiering shows what moved, and can undo it). Your own clicks win.' }, onBox, h('b', {}, 'Auto-tier by price')),
           'S tier from', topIn, 'A tier from', goodIn, 'basic look from', basicIn,
           h('label', { class: 'row', style: { gap: '5px' } }, hideBox, 'hide cheaper ones'),
           h('span', { class: 'spacer' }), count,
@@ -2390,7 +2405,7 @@ async function renderMyBases(body, view) {
         : h('div', { class: 'panel empty' }, 'No bases yet. Add one above, or from the price check popup.'))));
 }
 
-// The price buttons (Check prices, Set category prices) only where items have a market price of their own:
+// The price buttons (Check prices) only where items have a market price of their own:
 // the Currency, Fragments and League mechanics groups, not gear bases.
 const PRICED_GROUPS = new Set(['Currency', 'Fragments', 'League mechanics']);
 // PoE2 groups like FilterBlade (gems, uniques and gold sit with currency), so it goes by the filter's own types
@@ -2517,6 +2532,7 @@ const WEAPON2 = { wands: 'Wands', foci: 'Foci', shieldsar: 'Shields (armour)', s
   twohandswords: 'Two-hand swords', daggers: 'Daggers', traps: 'Traps', ar: 'Armour', ev: 'Evasion', es: 'Energy shield', arev: 'Armour/evasion', ares: 'Armour/energy shield', eves: 'Evasion/energy shield' };
 // plain names for PoE2 rules that NeverSink only gave an id
 const NAMES2 = {
+  uniques: { t3boss: 'Boss drops' },
   currency: { supplymagic: 'Shards and Augmentation orbs', supplieslow: 'Cheap supplies' },
   'currency->leveling': { jewellers: "Jeweller's Orbs", rare: 'Better currency', magic: 'Transmutation and Augmentation', wisdomstart: 'Wisdom scrolls, first levels', wisdom: 'Wisdom scrolls' },
   'sockets->general': { socketleveling1: 'Campaign: first group', socketleveling2: 'Campaign: second group', supplylow: 'Cheap runes' },
@@ -3228,38 +3244,14 @@ function lookEditor(tier, redraw, onPreview, opts = {}) {
 const MARGINS = [[1, 'At the exact price boundary'], [1.5, 'Only clearly misplaced items (1.5× past the boundary)'], [2, 'Very conservative (2× past the boundary)']];
 const selKey = (type, base) => `${type}\t${base}`;
 
-/** Every price move in every category at once (same rules as Price review). Undo it on Price review. */
-/** "Update prices": a popup with what would move at today's prices, category by category, and Apply. */
-async function openPriceUpdate() {
-  FB.reviewModal = true;
-  if (!FB.review && !FB.reviewBusy) {
-    FB.reviewBusy = true; renderFilters();
-    try { await runReview(); } catch { /* toast */ }
-    FB.reviewBusy = false;
-  }
-  renderFilters();
-}
-function priceUpdateModal() {
-  const close = () => { FB.reviewModal = false; renderFilters(); };
-  if (!window.fbModalKey) { window.fbModalKey = true; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && FB.reviewModal) { FB.reviewModal = false; renderFilters(); } }); }
-  const inner = h('div', { class: 'fb-modal-body' });
-  renderReview(inner, { popup: true });
-  return h('div', { class: 'fb-modal', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
-    h('div', { class: 'fb-modal-in', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Update prices' },
-      h('div', { class: 'fb-modal-head' }, h('h2', {}, 'Update prices'), h('span', { class: 'small faint' }, 'What would move at today\'s poe.ninja prices. Pick a category to see only its changes.'), h('span', { class: 'spacer' }),
-        h('button', { class: 'quiet sm', disabled: FB.reviewBusy, onclick: async () => { FB.reviewBusy = true; renderFilters(); try { await runReview(); } catch { /* toast */ } FB.reviewBusy = false; renderFilters(); } }, window.UI.icon('refresh', { size: 14 }), 'Check again'),
-        h('button', { class: 'quiet sm', 'aria-label': 'Close', onclick: close }, '✕')),
-      inner));
-}
-
 /** What the last price update moved (yours or the automatic one), once: a short list you can undo or dismiss. */
-async function fillMoved(box) {
+async function fillMoved(box, { always = false } = {}) {
   let log = [];
   try { log = await call('review:log'); } catch { return; }
   const last = log?.[0];
   let seen = 0;
   try { seen = Number(localStorage.getItem('priceLogSeen')) || 0; } catch { /* no storage */ }
-  if (!last?.moves?.length || last.at <= seen) return mount(box);
+  if (!last?.moves?.length || (!always && last.at <= seen)) return mount(box);
   const tierNo = (t) => { const m = /(\d+)/.exec(String(t || '')); return m ? Number(m[1]) : 99; };
   const moves = [...last.moves].sort((a, b) => (b.chaos || 0) - (a.chaos || 0));
   const LIMIT = 8;
@@ -3290,25 +3282,6 @@ async function fillMoved(box) {
   draw();
 }
 
-async function applyAllPrices() {
-  FB.applyingAll = true;
-  renderFilters();
-  try {
-    const r = await call('review:run', {});
-    const moves = r.categories.flatMap((c) => c.moves.map(({ base, from, to, chaos }) => ({ type: c.type, base, from, to, chaos })));
-    if (!moves.length) toast(`Every priced item already fits its tier at today's ${r.league} prices.`);
-    else {
-      const res = await call('review:apply', moves);
-      const cats = new Set(moves.map((m) => m.type)).size;
-      toast(`Moved ${res.count} items in ${cats} ${cats === 1 ? 'category' : 'categories'} to the tiers their prices fit. Zone or reload the filter in game. Undo: Price review → Undo last run.`);
-    }
-    FB.prices = {};
-    FB.review = null;
-  } catch { /* toast shown */ }
-  FB.applyingAll = false;
-  renderFilters();
-}
-
 async function runReview(types = null) {
   {
     const r = await call('review:run', types ? { types } : {});
@@ -3333,14 +3306,12 @@ const MECHANIC_OF = {
   'currency->fossil': 'Delve', 'currency->oil': 'Blight', 'currency->deliriumorbs': 'Delirium', 'currency->trial->omen': 'Ritual',
   'currency->trial->tattoo': 'Ancestor',
 };
-async function renderReview(body, { only = null, popup = false } = {}) {
-  const log = await call('review:log').catch(() => []);
+async function renderReview(body) {
   const cfg = FB.review?.cfg || S.settings.priceReview || {};
   const saveCfg = async (patch) => { const next = await call('review:config', patch); if (FB.review) FB.review.cfg = next; };
 
   const minL = h('input', { type: 'number', min: 0, value: cfg.minListings ?? 5, style: { width: '70px' }, onchange: async (e) => { await saveCfg({ minListings: Math.max(0, +e.target.value || 0) }); if (FB.review) { await runReview(); renderFilters(); } } });
   const marginSel = h('select', { onchange: async (e) => { await saveCfg({ margin: +e.target.value }); if (FB.review) { await runReview(); renderFilters(); } } }, MARGINS.map(([v, l]) => h('option', { value: v, selected: Number(cfg.margin ?? 1.5) === v }, l)));
-  const last = log[0];
 
   const head = h('div', { class: 'panel stack' },
     h('div', { class: 'row' },
@@ -3361,17 +3332,11 @@ async function renderReview(body, { only = null, popup = false } = {}) {
         toggle(!!ca.on, async (v) => { try { const r = await call('cluster:auto', { on: v }); S.settings.clusterAuto = r.auto; toast(v ? 'Cluster jewels are re-tiered every hour' : 'Cluster jewels: your filter decides again'); } catch (e) { toast(e.message, true); } renderFilters(); },
           `Auto-update cluster jewels: S tier from ${ca.top || '1 div'}, A tier from ${ca.good || '20c'}${ca.basic !== '' ? `, basic look from ${ca.basic || '5c'}` : ''}${ca.hide !== false ? ', cheaper ones hidden' : ''}`),
         h('span', { class: 'spacer' }),
-        h('button', { class: 'quiet sm', onclick: () => { window.showInFilter({ special: 'clustergrid' }); renderFilters(); } }, 'Change'));
-    })(),
-    last ? h('div', { class: 'row small', style: { borderTop: '1px solid var(--line-soft)', paddingTop: '10px' } },
-      h('span', { class: 'muted', style: { flex: 1 } }, `Last run ${ago(Date.now() - last.at)}${last.auto ? ' (automatic)' : ''}: moved ${last.moves.length} ${last.moves.length === 1 ? 'item' : 'items'}${last.moves.length ? ', for example ' + last.moves.slice(0, 3).map((m) => m.base).join(', ') : ''}.`),
-      h('button', { class: 'sm', onclick: async () => { const r = await call('review:undo'); toast(`Put back ${r.undone} items`); FB.prices = {}; if (FB.review) await runReview(); renderFilters(); } }, 'Undo last run')) : null);
+        h('button', { class: 'quiet sm', onclick: () => { window.showInFilter({ special: 'clustergrid' }); document.querySelector('#nav button[data-page="filters"]')?.click(); } }, 'Change'));
+    })());
 
-  if (only && (FB.reviewBusy || !FB.review?.categories?.some((c) => c.type === only))) {
-    return mount(body, h('div', { class: 'panel empty' }, h('span', { class: 'spin' }), ' Checking poe.ninja prices for this category…'));
-  }
   if (FB.reviewBusy) {
-    mount(body, popup ? null : head, h('div', { class: 'panel empty', style: { marginTop: '14px' } }, h('span', { class: 'spin' }), ' Checking poe.ninja prices for every category. The first check takes a few seconds; after that prices come from the cache.'));
+    mount(body, head, h('div', { class: 'panel empty', style: { marginTop: '14px' } }, h('span', { class: 'spin' }), ' Checking poe.ninja prices for every category. The first check takes a few seconds; after that prices come from the cache.'));
     return;
   }
   if (!FB.review) {
@@ -3390,21 +3355,6 @@ async function renderReview(body, { only = null, popup = false } = {}) {
       h('div', {}, total ? `${total} ${total === 1 ? 'item belongs' : 'items belong'} in a different tier at today's ${r.league} prices.` : `Every priced item already fits its tier at today's ${r.league} prices.`),
       h('div', { class: 'small muted' }, [filterDate ? `Your tiers are from FilterBlade on ${filterDate}.` : null, skipped ? `${skipped} skipped for having few listings.` : null, `${r.categories.length} categories checked.`].filter(Boolean).join(' '))));
 
-  // on a category's own page: just that category's prices table and moves
-  if (only) {
-    const c = r.categories.find((x) => x.type === only);
-    if (!c) return mount(body, h('div', { class: 'panel small muted' }, 'poe.ninja has no prices for this category, so it can\'t be tiered by price.'));
-    FB.reviewOpen.add(only); FB.reviewOpen.delete('!' + only);
-    const mine = c.moves.filter((m) => FB.reviewSel.has(selKey(c.type, m.base)));
-    return mount(body, categoryCard(c), mine.length ? h('div', { class: 'row', style: { marginTop: '8px' } }, h('span', { class: 'spacer' }),
-      h('button', { class: 'primary', onclick: async () => {
-        const res = await call('review:apply', mine.map((m) => ({ type: c.type, base: m.base, from: m.from, to: m.to, chaos: m.chaos })));
-        toast(`Moved ${res.count} items. Zone or reload the filter in game.`);
-        FB.prices = {};
-        await runReview([c.type]);
-        renderFilters();
-      } }, `Apply ${mine.length} ${mine.length === 1 ? 'move' : 'moves'}`)) : null);
-  }
   // one category at a time: a chip per category with changes; "All" shows them all
   if (FB.reviewCat && !r.categories.some((c) => c.type === FB.reviewCat && c.moves.length)) FB.reviewCat = null;
   const withMoves = r.categories.filter((c) => c.moves.length).sort((a, b) => b.moves.length - a.moves.length);
@@ -3433,7 +3383,7 @@ async function renderReview(body, { only = null, popup = false } = {}) {
       renderFilters();
     } }, `Apply ${selectedHere.length} ${selectedHere.length === 1 ? 'move' : 'moves'}`)) : null);
 
-  mount(body, popup ? null : head, summary, chips, h('div', { class: 'stack', style: { marginTop: '14px', gap: '10px', paddingBottom: '80px' } }, cards), bar);
+  mount(body, head, summary, chips, h('div', { class: 'stack', style: { marginTop: '14px', gap: '10px', paddingBottom: '80px' } }, cards), bar);
 
   function categoryCard(c, mechanic = null) {
     const open = FB.reviewOpen.has(c.type) || (c.moves.length > 0 && c.moves.length <= 12 && !FB.reviewOpen.has('!' + c.type));
@@ -3446,11 +3396,11 @@ async function renderReview(body, { only = null, popup = false } = {}) {
     const units = r.units || { chaos: 1 };
     const small = 'chaos', sm = 'c', smWord = 'chaos';
     const oldUnit = units[c.unit] ? c.unit : small;
-    const short = (n) => (n >= 100 ? Math.round(n) : n >= 10 ? +n.toFixed(1) : n >= 1 ? +n.toFixed(2) : +n.toPrecision(2));
+    const short = (n) => (n >= 0.01 ? Math.round(n * 100) / 100 : +n.toPrecision(1));
     /** chaos -> "1.2 div" from a divine up, else "34c" */
     const fmtU = (chaos) => {
       if (chaos == null) return '';
-      if (units.divine && chaos >= units.divine * 0.95) return `${short(chaos / units.divine)} div`;
+      if (units.divine && chaos >= units.divine) return `${short(chaos / units.divine)} div`;
       return `${short(chaos)}${sm}`;
     };
     /** what you typed, shown back with its unit */
@@ -3463,6 +3413,61 @@ async function renderReview(body, { only = null, popup = false } = {}) {
       r.cfg = cfgNext;
       await runReview([c.type]);
       renderFilters();
+    };
+    const orbPrice = (chaos) => {
+      const div = units.divine && chaos >= units.divine;
+      // under half a chaos: in exalted, which reads better than 0.017c
+      const ex = !div && chaos < 0.5 && units.exalted > 0;
+      return h('span', { class: 'rv-orb' }, String(short(div ? chaos / units.divine : ex ? chaos / units.exalted : chaos)), window.UI.itemPic(div ? 'Divine Orb' : ex ? 'Exalted Orb' : 'Chaos Orb', { size: 18, hint: 'Currency' }));
+    };
+    const hoverText = (x, lead = '') => [
+      `${x.name}${lead}: ${fmtU(x.chaos)}`,
+      x.desc || null,
+      x.listings != null ? `${x.listings} listed on poe.ninja` : null,
+      x.change != null ? `${x.change > 0 ? '+' : ''}${Math.round(x.change)}% in the last 7 days` : null,
+      x.versions?.length ? ['', `Uniques on ${x.name}:`, ...x.versions.map((v) => `  ${v.name}${v.variant ? ` (${v.variant})` : ''}: ${fmtU(v.chaos)}${v.listings != null ? `, ${v.listings} listed` : ''}`)].join('\n') : null,
+    ].filter((l) => l != null).join('\n');
+    // the hover card: picture, what it does, and on a unique base every unique on it with its price
+    // uniques are tiered by base, but you look for the unique: its name and picture, with the base under it
+    const counts = (x) => { const common = (x.versions || []).some((v) => !v.boss && !v.noDrop); return (v) => !v.noDrop && !(v.boss && common); };
+    const uniqueNames = (x) => { if (c.type !== 'uniques') return []; const ok = counts(x); return [...new Set([...(x.versions || []).filter(ok), ...(x.versions || []).filter((v) => !ok(v))].map((v) => v.name))]; }; // ones that count first
+    /** one unique whole, as the game shows it: name and price, level, implicits, mods, flavour text */
+    const uniqueBlock = (v, i, one) => h('div', { class: 'gt-ublock' },
+      i ? h('div', { class: 'gt-sep' }) : null,
+      h('div', { class: 'gt-row' }, h('span', { class: 'gt-u' }, one ? null : window.UI.itemPic(v.name, { size: 32, hint: 'Unique' }), v.name, v.variant ? h('span', { class: 'gt-k' }, ` (${v.variant})`) : null, v.noDrop ? h('span', { class: 'gt-k' }, ' (not counted)') : v.boss ? h('span', { class: 'gt-k' }, ' (boss drop)') : null),
+        h('span', { class: 'gt-v' }, fmtU(v.chaos), v.listings != null ? h('span', { class: 'gt-k' }, ` · ${v.listings} listed`) : null)),
+      v.level > 1 ? h('div', { class: 'gt-k' }, 'Requires level ', h('span', { class: 'gt-v' }, v.level)) : null,
+      v.implicit?.length ? [...v.implicit.map((m) => h('div', { class: 'gt-mod' }, m)), v.explicit?.length ? h('div', { class: 'gt-sep' }) : null] : null,
+      (v.explicit || []).map((m) => h('div', { class: 'gt-mod' }, m)),
+      v.flavour ? h('div', { class: 'gt-flav' }, v.flavour) : null);
+    const card = (x, lead = '') => {
+      const names = uniqueNames(x);
+      const one = names.length === 1;
+      return h('div', { class: 'gt' },
+        h('div', { class: `gt-head ${c.type === 'uniques' ? 'gt-unique' : 'gt-currency'}` }, one ? names[0] : x.name,
+          names.length ? h('div', { class: 'gt-base' }, one ? x.name : `${names.length} uniques on this base`) : null),
+        window.UI.itemPic(one ? names[0] : x.name, { size: 78, hint: one ? 'Unique' : picHintFor(c.type) }),
+        h('div', { class: 'gt-body' },
+          x.desc ? h('div', { class: 'gt-mod' }, x.desc) : null,
+          // every unique (and version) on the base with its picture and price
+          names.length ? [x.desc ? h('div', { class: 'gt-sep' }) : null, x.versions.map((v, i) => uniqueBlock(v, i, one))]
+            : x.versions?.length > 1 ? x.versions.map((v) => h('div', { class: 'gt-row' }, h('span', { class: 'gt-u' }, v.name), h('span', { class: 'gt-v' }, fmtU(v.chaos)))) : null),
+      h('div', { class: 'small muted p2-pop-foot' }, [`${lead || (names.length > 1 ? 'Cheapest' : 'Price')} ${fmtU(x.chaos)}`, x.listings != null ? `${x.listings} listed` : null, x.change != null ? `${x.change > 0 ? '+' : ''}${Math.round(x.change)}% in 7 days` : null].filter(Boolean).join(' · ')));
+    };
+    /** the price a list shows: a unique base shows its most valuable unique, so that one's price */
+    const shownPrice = (x) => (uniqueNames(x).length ? (x.versions.find(counts(x)) || x.versions[0]).chaos : x.chaos);
+    /** picture and name as a list shows them: a unique base shows its most valuable unique, "+2" for more, then the base */
+    const itemName = (x) => {
+      const names = uniqueNames(x);
+      if (!names.length) return [window.UI.itemPic(x.name, { size: 22, hint: picHintFor(c.type) }), x.name];
+      return [window.UI.itemPic(names[0], { size: 22, hint: 'Unique' }), h('span', { class: 'rv-uname' }, names[0]), names.length > 1 ? h('span', { class: 'small muted' }, `+${names.length - 1}`) : null, h('span', { class: 'small faint' }, x.name)];
+    };
+    const pill = (x, lead) => hoverCard(h('span', { class: 'rv-exi', tabindex: '0', 'aria-label': hoverText(x) }, ...itemName(x), Number.isFinite(shownPrice(x)) ? orbPrice(shownPrice(x)) : h('span', { class: 'small faint' }, 'no price')), () => card(x, lead));
+    // every item of a tier, most valuable first (unpriced ones last): from your filter's tiers and poe.ninja's prices
+    const tierItems = (tier) => {
+      const bases = FB.atView?.types.find((x) => x.type === c.type)?.tiers.find((x) => x.tier === tier)?.bases;
+      if (!bases) return c.tiers.find((x) => x.tier === tier)?.examples || [];
+      return [...new Set(bases)].map((b) => ({ chaos: null, ...(c.items?.[b] || {}), name: b })).sort((a, b) => (shownPrice(b) ?? -1) - (shownPrice(a) ?? -1) || a.name.localeCompare(b.name));
     };
     const tierRows = c.tiers.map((t) => {
       // two boxes, "Over [ ] c" and "[ ] div": the one you typed in last is used, the other shows the same price converted
@@ -3500,15 +3505,25 @@ async function renderReview(body, { only = null, popup = false } = {}) {
       const thBoxes = h('span', { class: 'row small rv-ths', style: { gap: '5px', flexWrap: 'nowrap' } },
         h('span', { class: 'muted' }, 'Over'), box(small), h('span', { class: 'muted' }, sm.trim()), h('span', { class: 'faint' }, 'or'), box('divine'), h('span', { class: 'muted' }, 'div'));
       const inc = h('input', { type: 'checkbox', checked: t.included, 'aria-label': `Include ${tname(t.tier)}`, onchange: (e) => saveCat({ include: { ...(catCfg().include || {}), [t.tier]: e.target.checked } }) });
-      return h('tr', { class: t.included ? '' : 'rv-excluded' },
-        h('td', {}, dropLabel(tname(t.tier), look(t.tier), { scale: 0.6, hidden: t.action === 'Hide' })),
+      const all = tierItems(t.tier);
+      return [h('tr', { class: `rv-thead${t.included ? '' : ' rv-excluded'}` },
+        h('td', {}, h('div', { class: 'rv-tiercell' }, dropLabel(tname(t.tier), look(t.tier), { scale: 0.8, hidden: t.action === 'Hide' }), h('span', { class: 'small muted' }, `${all.length} ${all.length === 1 ? 'item' : 'items'}`))),
         h('td', {}, h('label', { class: 'check small' }, inc, t.included ? 'Included' : 'Excluded')),
         h('td', {}, t.included ? thBoxes : h('span', { class: 'small faint' }, 'Never filled; its items stay where they are')),
         h('td', { class: 'small muted' }, t.median != null ? `typically ${fmtU(t.median)}` : 'no prices yet'),
-        h('td', { class: 'small faint r' }, t.included && t.min != null && !c.raw?.[t.tier] ? `using ${fmtU(t.min)}` : ''));
-    });
+        h('td', { class: 'small faint r' }, t.included && t.min != null && !c.raw?.[t.tier] ? `using ${fmtU(t.min)}` : '')),
+      h('tr', { class: `rv-titems${t.included ? '' : ' rv-excluded'}` }, h('td', { colspan: 5 }, all.length ? h('div', { class: 'rv-ex' }, all.map((x) => pill(x))) : h('span', { class: 'small faint' }, 'No items in this tier')))];
+    }).flat();
+    // multi-unique tiers (NeverSink's): a base stays while one of its uniques is expensive
+    for (const v of c.variety || []) tierRows.push(h('tr', { class: 'rv-thead' },
+      h('td', {}, h('div', { class: 'rv-tiercell' }, dropLabel(tname(v.tier), look(v.tier), { scale: 0.8, hidden: v.action === 'Hide' }), h('span', { class: 'small muted' }, `${v.examples.length} ${v.examples.length === 1 ? 'item' : 'items'}`))),
+      h('td', { class: 'small' }, v.tier === 't3boss' ? '♛ Boss drops' : '◆ Multi-unique'),
+      h('td', { colspan: 3, class: 'small muted' }, v.tier === 't3boss'
+        ? ['Uniques that bosses drop. A base stays here while its most expensive unique is worth over ', orbPrice(v.floor), '; if even that one is cheaper, the base moves by its price.']
+        : v.tier === 'multispecialhigh' ? 'Bases whose uniques differ hugely in price (100x or more) and the best one is worth the top tier, like Headhunter on a Heavy Belt. Every other unique base goes by its most valuable unique: they drop unidentified.' : 'Bases whose uniques differ a lot in price (10x or more). Every other unique base goes by its most valuable unique: they drop unidentified.')),
+      h('tr', { class: 'rv-titems' }, h('td', { colspan: 5 }, v.examples.length ? h('div', { class: 'rv-ex' }, v.examples.map((x) => pill(x, 'Best unique'))) : h('span', { class: 'small faint' }, 'No items in this tier'))));
     const restInc = h('input', { type: 'checkbox', checked: c.rest === 'hide', 'aria-label': 'Hide anything less valuable', onchange: (e) => saveCat({ rest: e.target.checked ? 'hide' : 'keep' }) });
-    tierRows.push(h('tr', { class: c.rest === 'hide' ? '' : 'rv-excluded' },
+    tierRows.push(h('tr', { class: `rv-thead${c.rest === 'hide' ? '' : ' rv-excluded'}` },
       h('td', {}, h('span', { class: 'rv-rest' }, 'Anything less valuable')),
       h('td', {}, h('label', { class: 'check small' }, restInc, c.rest === 'hide' ? 'Included' : 'Excluded')),
       h('td', { colspan: 3, class: 'small muted' }, c.rest === 'hide' ? 'Hidden in game (moved to your hidden tier)' : 'Left in whatever tier it is in now')));
@@ -3523,23 +3538,39 @@ async function renderReview(body, { only = null, popup = false } = {}) {
       const k = selKey(c.type, m.base);
       return h('tr', {},
         h('td', { style: { width: '28px' } }, h('input', { type: 'checkbox', checked: FB.reviewSel.has(k), 'aria-label': `Move ${m.base}`, onchange: (e) => { e.target.checked ? FB.reviewSel.add(k) : FB.reviewSel.delete(k); renderFilters(); } })),
-        h('td', {}, h('span', { class: `fb-sugg ${m.direction === 'down' ? 'down' : 'up'}` }, m.direction === 'down' ? '▼' : m.direction === 'new' ? '+' : '▲'), ' ', m.base),
+        hoverCard(h('td', {}, h('span', { class: `fb-sugg ${m.direction === 'down' ? 'down' : 'up'}`, title: m.direction === 'multi' ? `Its cheapest unique is ${fmtU(m.chaos)}, but one is worth ${fmtU(m.best)}: kept with the multi-unique bases` : m.direction === 'unid' ? `Unidentified it can be a unique worth ${fmtU(m.best)}, so it goes to the top tier` : m.direction === 'jewel' ? 'Unique jewels are worth a lot unidentified: always the top tier' : m.direction === 'boss' ? 'Only bosses drop its uniques' : null }, m.direction === 'down' ? '▼' : m.direction === 'new' ? '+' : m.direction === 'multi' ? '◆' : m.direction === 'unid' || m.direction === 'jewel' ? '★' : m.direction === 'boss' ? '♛' : '▲'), ' ', h('span', { class: 'rv-mname' }, ...itemName({ name: m.base, versions: m.versions }))), () => card({ name: m.base, chaos: m.chaos, listings: m.listings, change: m.trend?.change ?? null, versions: m.versions, desc: m.desc }, 'Cheapest')),
         h('td', { class: 'r' }, m.big ? h('span', { class: 'row', style: { gap: '6px', flexWrap: 'nowrap', justifyContent: 'flex-end' } },
-          h('span', { class: 'small muted', title: 'A week ago on poe.ninja' }, `${fmtC(m.trend.old)} →`), fmtC(m.chaos), window.Farm.trendBadge(m.trend.change),
-          window.Farm.graphButton({ name: m.base, chaos: m.chaos, old: m.trend.old, change: m.trend.change, points: m.trend.points }, units.divine, '')) : fmtC(m.chaos)),
+          h('span', { class: 'small muted', title: 'A week ago on poe.ninja' }, `${fmtU(m.trend.old)} →`), fmtU(m.chaos), window.Farm.trendBadge(m.trend.change),
+          window.Farm.graphButton({ name: m.base, chaos: m.chaos, old: m.trend.old, change: m.trend.change, points: m.trend.points }, units.divine, '')) : fmtU(m.chaos)),
         h('td', {}, m.from ? dropLabel(tname(m.from), look(m.from), { scale: 0.55, hidden: c.tiers.find((t) => t.tier === m.from)?.action === 'Hide' }) : h('span', { class: 'small muted' }, 'not in filter')),
         h('td', { class: 'muted' }, '→'),
         h('td', {}, dropLabel(tname(m.to), look(m.to), { scale: 0.55, hidden: m.toAction === 'Hide' })));
     });
 
-    return h('div', { class: 'rv-card' },
+    // find an item in this category only: its tier, price and hover card (uniques: by the unique's name too)
+    const found = h('div', { class: 'rv-found' });
+    const drawFound = () => {
+      const q = (FB.catFind?.[c.type] || '').trim().toLowerCase();
+      if (q.length < 2) return mount(found);
+      const ty = FB.atView?.types.find((x) => x.type === c.type);
+      const hits = [];
+      for (const t of ty?.tiers || []) for (const b of t.bases || []) {
+        const it = c.items?.[b];
+        const words = `${b} ${(it?.versions || []).map((v) => v.name).join(' ')}`.toLowerCase();
+        if (hits.length < 40 && words.includes(q) && !hits.some((x) => x.name === b)) hits.push({ ...(it || { chaos: null }), name: b, tier: t });
+      }
+      mount(found, hits.length ? hits.map((x) => h('div', { class: 'rv-hit' }, pill(x), h('span', { class: 'small muted' }, 'in'), dropLabel(tname(x.tier.tier), look(x.tier.tier), { scale: 0.5, hidden: x.tier.action === 'Hide' })))
+        : h('span', { class: 'small muted' }, `${c.label} has no item by that name.`));
+    };
+    const findBox = h('input', { type: 'search', class: 'rv-find', placeholder: `Find in ${c.label}…`, 'aria-label': `Find an item in ${c.label}`, value: FB.catFind?.[c.type] || '',
+      oninput: (e) => { (FB.catFind ||= {})[c.type] = e.target.value; drawFound(); } });
+    drawFound();
+    return h('div', { class: 'rv-card', 'data-type': c.type },
       h('div', { class: 'rv-head' },
-        h('label', { class: 'check', title: 'Re-check this category every hour and move items automatically' },
-          h('input', { type: 'checkbox', checked: !!c.auto, onchange: async (e) => { r.cfg = await call('review:config', { categories: { [c.type]: { ...(r.cfg.categories?.[c.type] || {}), auto: e.target.checked } } }); c.auto = e.target.checked; toast(e.target.checked ? `${c.label} is re-tiered every hour` : `${c.label} is only re-tiered when you apply it`); renderFilters(); } }),
-          h('span', { class: 'small muted' }, 'Auto-update')),
         h('button', { class: 'rv-title', onclick: () => { if (open) { FB.reviewOpen.delete(c.type); FB.reviewOpen.add('!' + c.type); } else { FB.reviewOpen.add(c.type); FB.reviewOpen.delete('!' + c.type); } renderFilters(); } },
-          h('span', {}, open ? '▾ ' : '▸ '), catIcon(c.type), mechanic ? h('span', { class: 'pill' }, mechanic) : null, h('span', {}, c.label),
+          h('span', {}, open ? '▾ ' : '▸ '), catIcon(c.type, 32), mechanic ? h('span', { class: 'pill' }, mechanic) : null, h('span', {}, c.label),
           h('span', { class: c.moves.length ? 'pill warn' : 'pill' }, c.moves.length ? `${c.moves.length} ${c.moves.length === 1 ? 'move' : 'moves'}` : 'fits')),
+        findBox,
         h('span', { class: 'spacer' }),
         c.moves.length ? h('button', { class: 'quiet sm', onclick: () => { for (const m of c.moves) { const k = selKey(c.type, m.base); allSel ? FB.reviewSel.delete(k) : FB.reviewSel.add(k); } renderFilters(); } }, allSel ? 'Select none' : 'Select all') : null,
         c.moves.length ? h('button', { class: 'primary sm', title: `Move the ticked items of ${c.label} now`, onclick: async () => {
@@ -3550,7 +3581,11 @@ async function renderReview(body, { only = null, popup = false } = {}) {
           FB.prices = {};
           await runReview([c.type]);
           renderFilters();
-        } }, `Apply ${c.label.replace(/^[^:]+:\s*/, '')}`) : null),
+        } }, `Apply ${c.label.replace(/^[^:]+:\s*/, '')}`) : null,
+        h('label', { class: 'check rv-auto', title: 'Re-check this category every hour and move items automatically' },
+          h('input', { type: 'checkbox', checked: !!c.auto, onchange: async (e) => { r.cfg = await call('review:config', { categories: { [c.type]: { ...(r.cfg.categories?.[c.type] || {}), auto: e.target.checked } } }); c.auto = e.target.checked; toast(e.target.checked ? `${c.label} is re-tiered every hour` : `${c.label} is only re-tiered when you apply it`); renderFilters(); } }),
+          h('span', { class: 'small muted' }, 'Auto-update'))),
+      found,
       open ? h('div', { class: 'rv-body' },
         thresholds,
         c.moves.length ? h('table', { class: 'rv-moves' }, h('thead', {}, h('tr', {}, h('th', {}), h('th', {}, 'Item'), h('th', { class: 'r' }, 'Now'), h('th', {}, 'From'), h('th', {}), h('th', {}, 'To'))), h('tbody', {}, rows)) : h('p', { class: 'small muted', style: { marginTop: '10px' } }, 'Everything here fits its tier.'),
@@ -3558,6 +3593,76 @@ async function renderReview(body, { only = null, popup = false } = {}) {
   }
 }
 
+/** The Auto-tiering page: one switch for the hourly price moves, then the price review. */
+async function renderAutoTierNow() {
+  hideHoverCard();
+  await refreshState();
+  loadArt();
+  const el = $('page-autotier');
+  const info = await call('filter:list');
+  let view = null;
+  if (info.base) { try { view = await call('tiers:view'); } catch { view = null; } }
+  // find an item: which category and tier it is in; a click opens that category's card
+  const found = h('div');
+  const jump = async (type) => {
+    if (!FB.review?.categories?.some((c) => c.type === type)) return toast('That category has no poe.ninja prices, so it isn\'t tiered here.');
+    FB.reviewCat = null; FB.reviewOpen.add(type); FB.reviewOpen.delete('!' + type);
+    FB.atFind = ''; await renderFilters();
+    document.querySelector(`#page-autotier .rv-card[data-type="${CSS.escape(type)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  const drawFound = () => {
+    const q = (FB.atFind || '').trim().toLowerCase();
+    if (q.length < 2) return mount(found);
+    const hits = [];
+    for (const ty of view.types) for (const t of ty.tiers) for (const b of t.bases || []) {
+      if (hits.length < 12 && b.toLowerCase().includes(q) && !hits.some((x) => x.base === b && x.type === ty.type)) hits.push({ base: b, type: ty.type, label: ty.label, tier: t.tier });
+    }
+    const priced = (type) => FB.review?.categories?.some((c) => c.type === type);
+    mount(found, h('div', { class: 'panel at-found', role: 'list' }, hits.length ? hits.map((x) => h('button', { class: 'at-hit', role: 'listitem', onclick: () => jump(x.type) },
+      window.UI.itemPic(x.base, { size: 22, hint: picHintFor(x.type) }), h('b', {}, x.base),
+      h('span', { class: 'small muted' }, `${x.label} · ${(isP2() && ruleName2(x.type, { tier: x.tier })) || tierName({ tier: x.tier })}`),
+      h('span', { class: 'spacer' }), h('span', { class: 'small faint' }, priced(x.type) ? 'Open →' : 'not priced'))) : h('span', { class: 'small muted' }, 'Your filter has no item by that name.')));
+  };
+  const find = h('input', { type: 'search', placeholder: 'Find an item…', 'aria-label': 'Find an item: shows its category and tier', value: FB.atFind || '', style: { width: '240px' }, oninput: (e) => { FB.atFind = e.target.value; drawFound(); } });
+  const head = pageHead('Auto-tiering', 'Keeps your loot filter\'s tiers in line with poe.ninja prices: a cheap item drops to a lower tier, a pricey one moves up. Your FilterBlade file is never changed.', find);
+  drawFound();
+  if (!info.base || !view?.types?.length) {
+    return mount(el, head, h('div', { class: 'panel empty stack' },
+      h('div', {}, info.base ? 'Auto-tiering needs a FilterBlade (NeverSink) filter with tiers.' : 'Pick your loot filter first.'),
+      h('div', {}, h('button', { class: 'primary', onclick: () => document.querySelector('#nav button[data-page="filters"]')?.click() }, 'Go to Loot filter'))));
+  }
+  const cfg = S.settings.priceReview || {};
+  const on = !!cfg.auto || Object.values(cfg.categories || {}).some((c) => c?.auto === true);
+  const setOn = async (v) => {
+    // off means off: each category's own hourly tick goes too
+    const categories = v ? {} : Object.fromEntries(Object.entries(cfg.categories || {}).filter(([, c]) => c?.auto === true).map(([k, c]) => [k, { ...c, auto: false }]));
+    S.settings.priceReview = await call('review:config', { auto: v, categories });
+    if (FB.review) await runReview().catch(() => {});
+    toast(v ? 'Auto-tiering is on: your filter follows prices every hour.' : 'Auto-tiering is off: tiers only move when you press Apply.');
+    renderFilters();
+  };
+  const sw = h('div', { class: 'panel row at-main' + (on ? ' on' : '') },
+    h('div', { style: { flex: 1 } },
+      h('h2', {}, (on ? '● ' : '○ ') + 'Put price changes into my filter'),
+      h('p', { class: 'small muted' }, on
+        ? 'On. Every hour the categories ticked "Auto-update" below are checked, and their items move to the tier their price fits. Zone or reload the filter in game to see it. You can undo the last run below.'
+        : 'Off. Nothing moves on its own. Press "Check prices" to see what would move, then apply the moves you want.')),
+    toggle(on, setOn, on ? 'On' : 'Off'));
+  FB.atView = view;
+  const body = h('div', { style: { marginTop: '14px' } });
+  const movedBox = h('div', { style: { marginTop: '14px' } });
+  fillMoved(movedBox, { always: true });
+  mount(el, head, found, sw, movedBox, body);
+  // the first visit checks prices at once (poe.ninja, cached 20 min; no GGG requests)
+  if (!FB.review && !FB.reviewBusy) {
+    FB.reviewBusy = true; renderReview(body);
+    try { await runReview(); } catch { /* toast */ }
+    FB.reviewBusy = false;
+    return renderFilters();
+  }
+  return renderReview(body);
+}
+window.renderAutoTier = () => window.UI.keepScroll(() => renderAutoTierNow());
 window.renderFilters = renderFilters;
 // the other game: another filter, so nothing picked or priced carries over
 window.resetFilterPage = () => { artRequested = false; FB.type = null; FB.prices = {}; FB.selected.clear(); FB.search = ''; FB.strictPreview = null; FB.unlisted = null; FB.goto = null; };

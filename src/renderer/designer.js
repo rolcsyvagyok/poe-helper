@@ -100,7 +100,7 @@ function drawNow() {
       h('button', { class: 'primary sm', onclick: () => document.querySelector('button[data-page="filters"]')?.click() }, 'Open Loot filter')) : null,
     gallery(),
     h('section', { class: 'section' },
-      h('div', { class: 'section-head' }, h('h2', {}, 'Design'), h('p', {}, 'Click a drop in the preview or a tier below to edit it.'), h('span', { class: 'spacer' }), h('span', { class: 'small muted' }, 'Every tier is full size and solid: pick the colours.')),
+      h('div', { class: 'section-head' }, h('h2', {}, 'Design'), h('p', {}, 'Click a drop in the preview or a tier below to edit it.'), h('span', { class: 'spacer' }), h('span', { class: 'small muted' }, 'Every tier is solid: pick the colours and size.')),
       h('div', { class: 'dz' }, pile(), editor())),
     sizeSection(),
     h('section', { class: 'section' },
@@ -252,6 +252,11 @@ function editor() {
   h('optgroup', { label: 'Game sounds (heard in game only)' }, Array.from({ length: 16 }, (_, i) => h('option', { value: `game:${i + 1}`, selected: cur === `game:${i + 1}` }, `Game sound ${i + 1}`))));
   const vol = h('input', { type: 'range', min: 0, max: 300, value: st.sound?.volume ?? st.customVolume ?? 300, style: { width: '140px' }, 'aria-label': 'Volume', onchange: (e) => { if (st.sound) st.sound.volume = +e.target.value; else if (st.customSound) st.customVolume = +e.target.value; persist(); applySoon(); } });
 
+  // a tier's own text size (Tier 1's too); Text size below still adds to it
+  const sizeVal = h('b', { class: 'sz-val on' }, String(st.fontSize || 45));
+  const size = h('input', { type: 'range', min: 18, max: 45, value: st.fontSize || 45, style: { width: '140px' }, 'aria-label': `${lvName(lv)} text size`,
+    oninput: (e) => { sizeVal.textContent = e.target.value; }, onchange: (e) => { st.fontSize = +e.target.value; changed(); } });
+
   const beam = h('select', { disabled: locked, 'aria-label': 'Light beam', onchange: (e) => { if (e.target.value) st.beam = { color: e.target.value, temp: !!st.beam?.temp }; else delete st.beam; changed(); } },
     h('option', { value: '' }, 'No beam'), COLOURS.map((c) => h('option', { value: c, selected: st.beam?.color === c }, `${c} beam`)));
   const temp = h('input', { type: 'checkbox', checked: !!st.beam?.temp, disabled: locked || !st.beam, onchange: (e) => { if (st.beam) { st.beam.temp = e.target.checked; changed(); } } });
@@ -270,6 +275,7 @@ function editor() {
     locked ? h('p', { class: 'small muted' }, 'Tier 1 stays a white label with a white beam and a white star, and keeps FilterBlade\'s own sound. You can still change its text colour, or switch the lock off.') : null,
     h('div', { class: 'ground stage', style: { minHeight: '110px', padding: '22px' } },
       h('div', { class: 'row', style: { gap: '10px' } }, dropLabel(SAMPLE[lv], st, { rarity: 'Currency' }), soundButton(soundOf(st)))),
+    h('div', { class: 'dz-row' }, h('span', {}, 'Size'), h('div', { class: 'row' }, size, sizeVal, h('span', { class: 'small faint' }, '45 is the game\'s biggest'))),
     colour('Text', 'text', false, false),
     colour('Border', 'border', true, locked),
     colour('Background', 'background', true, locked),
