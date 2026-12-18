@@ -961,3 +961,23 @@ test('auto-tier plan, uniques: only bosses drop it -> the boss drop tier; a boss
   assert.equal(m['Back Sceptre']?.to, 't2', 'already in boss drops, but its common uniques are A tier: back to A');
   assert.equal(m['Amber Amulet'], undefined, 'Xoph\'s Blood (36c, a boss drop) keeps it in boss drops, not hidden by its 0.8c ones');
 });
+
+test('auto-tier: a tier with a price set is still filled when moves left it empty or with one item', () => {
+  const { autoTierPlan } = require('../src/core/filter/tier-prices');
+  const T = (tier, bases) => ({ tier, key: `x|${tier}`, action: 'Show', hasBaseList: true, bases, conditions: [] });
+  const view = { type: 'x', tiers: [T('a', []), T('b', ['B']), T('one', ['Wisdom']), T('c', ['C', 'D', 'E'])] };
+  const idx = new Map(Object.entries({ b: 6, wisdom: 3, c: 12, d: 7, e: 2 }).map(([k, v]) => [k, { chaos: v, name: k }]));
+  const p = autoTierPlan(view, idx, { thresholds: { a: 10, b: 5, c: 1 }, margin: 1 });
+  assert.deepEqual(p.moves.map((m) => `${m.base}>${m.to}`), ['C>a', 'D>b']);
+  assert.ok(!p.tiers.some((t) => t.tier === 'one'), 'a one-item tier without a price stays its own');
+});
+
+test('auto-tier in PoE2: an item in a hidden price tier shows again when its price reaches a shown tier', () => {
+  const { autoTierPlan } = require('../src/core/filter/tier-prices');
+  const T = (tier, action, bases, more) => ({ tier, key: `x|${tier}`, action, hasBaseList: true, bases, conditions: [], ...more });
+  const view = { type: 'x', tiers: [T('c', 'Show', ['A', 'B']), T('d', 'Show', ['C', 'D']), T('e', 'Hide', ['Risen', 'Cheap', 'Rare']), T('poehelper-hidden', 'Hide', ['Mine'], { generated: true })] };
+  const idx = new Map(Object.entries({ a: 2, b: 2, c: 0.5, d: 0.5, risen: 0.2, cheap: 0.05, rare: 5, mine: 5 }).map(([k, v]) => [k, { chaos: v, name: k, listings: k === 'rare' ? 1 : 50 }]));
+  const cfg = { thresholds: { c: 1, d: 0.1 }, margin: 1 };
+  assert.deepEqual(autoTierPlan(view, idx, { ...cfg, showRisen: true }).moves.map((m) => `${m.base}>${m.to}`), ['Risen>d'], 'not the cheap one, the few sold one or the one you hid');
+  assert.deepEqual(autoTierPlan(view, idx, cfg).moves, [], 'PoE1: hidden stays hidden');
+});

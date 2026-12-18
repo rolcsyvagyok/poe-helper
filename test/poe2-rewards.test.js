@@ -91,7 +91,7 @@ test('row spacing: the smallest gap, skipping unread rows; one row from its heig
 
 test('currency icons: exalted and divine from the currency list', () => {
   const icons = R.currencyIcons([{ core: { items: [{ id: 'divine', image: 'https://x/div.webp' }] }, items: [{ id: 'exalted', image: 'https://x/ex.webp' }] }]);
-  assert.deepStrictEqual(icons, { ex: 'https://x/ex.webp', div: 'https://x/div.webp', chaos: null });
+  assert.deepStrictEqual(icons, { ex: 'https://x/ex.webp', div: 'https://x/div.webp', chaos: null, mirror: null, headhunter: 'https://cdn.poe2db.tw/image/Art/2DItems/Belts/Uniques/Headhunter.webp' });
 });
 
 test('find a panel: the list under its title, not the rest of the screen', () => {
@@ -327,4 +327,10 @@ test('currency exchange: selling, with an orb under "I Want" and the item under 
   const k = 2560 / 1456; const P = (text, x0, y0, x1, y1) => ({ text, x: Math.round(x0 * k), y: Math.round(y0 * k), w: Math.round((x1 - x0) * k), h: Math.round((y1 - y0) * k) });
   const title = P('CURRENCY EXCHANGE', 387, 93, 565, 107);
   assert.deepStrictEqual(R.readExchangeNames([title, P('Chaos Orb', 236, 177, 300, 189), P("Farrul's Rune of the", 615, 169, 727, 181), P('Hunt', 615, 183, 641, 195)], title), { want: 'Chaos Orb', have: "Farrul's Rune of the Hunt" });
+});
+
+test('random rewards: a Headhunter for random uniques and belts, 5 mirrors for random currency; other uniques stay unpriced', () => {
+  const text = ['Very Rare Unique item', '1x Rare Unique Item', 'Unique Belt', '5x Random Currency', 'Sx Random Currency', 'Unique Boots', 'Unique Helmet', '3x Chaos Orb'];
+  const rows = R.priceRows(text.map((t, i) => ({ text: t, y: i })), R.priceTable(lists), 200);
+  assert.deepStrictEqual(rows.map((r) => [r.y, r.label, r.tier]), [[0, 'headhunter', 'high'], [1, 'headhunter', 'high'], [2, 'headhunter', 'high'], [3, '5 mirror', 'high'], [4, '5 mirror', 'high'], [7, '3 chaos', 'high']]);
 });

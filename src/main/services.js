@@ -38,7 +38,7 @@ const DEFAULT_SETTINGS = {
   chatMacrosOn: true, // F1-F5 chat macros, only while Path of Exile is the active window
   chatMacroClear: true, // before a macro's text: let out a waiting ^ (accent key) and empty the chat line
   chatMacros: [{ key: 'F1', text: '/exit', send: true }, { key: 'F2', text: '/hideout', send: true }, { key: 'F3', text: '', send: true }, { key: 'F4', text: '', send: true }, { key: 'F5', text: '', send: true }],
-  pobCompareOn: true, // the price check also shows what the item does to your build (Path of Building); off: PoB isn't started for it
+  pobCompareOn: false, // on: the price check also shows what the item does to your build (Path of Building); off: PoB isn't started for it
   hotkeyAltClick: '', // one Alt + left click where the mouse is (off until you set a key)
   hotkeyClick: '', // one left click where the mouse is
   hotkeyLab: 'Alt+L', // daily lab overlay: pick a difficulty, see today's layout from poelab
@@ -170,7 +170,7 @@ const DEFAULT_SETTINGS = {
   history: [],
 };
 
-const POE2_DEFAULT_KEYS = ['hotkeyPrice', 'pobCompareOn', 'hotkeyAltClick', 'hotkeyClick', 'overlayCloseOnMouseAway', 'clipboardMode', 'restoreClipboard', 'tradeStatus', 'tradeTolerance', 'tradeFetchListings', 'tradeAutoSearch', 'labelFontPath', 'rateSafety', 'contact'];
+const POE2_DEFAULT_KEYS = ['hotkeyPrice', 'hotkeyAltClick', 'hotkeyClick', 'overlayCloseOnMouseAway', 'clipboardMode', 'restoreClipboard', 'tradeStatus', 'tradeTolerance', 'tradeFetchListings', 'tradeAutoSearch', 'labelFontPath', 'rateSafety', 'contact'];
 
 function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = console.log, labBrowser = null }) {
   const settings = new JsonStore(path.join(dataDir, 'settings.json'), DEFAULT_SETTINGS);
@@ -3319,7 +3319,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
         if (c != null) thresholds[k] = c;
       }
       const plan = tierPricing.autoTierPlan(t, tierPricing.priceIndex(t.type, data, { noDrop: p2 ? NO_DROP2 : null, boss: p2 ? BOSS2 : null }), {
-        thresholds, include: catCfg.include || {}, rest: catCfg.rest || 'keep', minListings: cfg.minListings, margin: cfg.margin,
+        thresholds, include: catCfg.include || {}, rest: catCfg.rest || 'keep', minListings: cfg.minListings, margin: cfg.margin, showRisen: p2,
         // names the filter already lists anywhere are never "new"; uniques are priced by base so they never add names
         includeNew: !!cfg.includeNew,
         alwaysShow: new Set((settings.get('alwaysShow') || {})[t.type] || []),
@@ -3357,7 +3357,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   const PRICED2_TYPES = require('../renderer/sidebar2').PRICED2; // the same rule the Loot filter page shows its price buttons by
   const DEFAULT_REVIEW_TYPES2 = ['currency', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence', 'sockets->general', 'fragments->generic', 'uniques'];
   // PoE2 prices a category starts with until you type your own (the owner's own setup)
-  const DEFAULT_THRESHOLDS2 = { s: '1 div', a: '5c', b: '1c', c: '0.2c', d: '0.1c' };
+  const DEFAULT_THRESHOLDS2 = { s: '1 div', a: '0.5 div', b: '0.3 div', c: '1c', d: '1 ex' };
   // NeverSink's PoE2 unique tiers: t1 (S), t2 (A), t3 (B), hideable (C); the boss drops (t3boss) aren't priced
   // PoE2 uniques that can't drop: shown on their base, but their price doesn't make the base valuable
   // and Temporalis: only Zarokh drops it and nobody farms it, so it doesn't keep Silk Robe shown
@@ -3371,15 +3371,16 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     'The Pandemonius', "Xoph's Blood", 'Hand of Wisdom and Action', 'Skin of the Loyal', 'Controlled Metamorphosis', 'Assailum', 'Perfidy',
     'Melting Maelstrom', 'Strugglescream', 'Collapsing Horizon', 'Megalomaniac', 'Voices', 'Ingenuity', 'The Burden of Shadows', 'Pragmatism',
     'From Nothing', 'Ab Aeterno', 'Morior Invictus', 'Sine Aequo', 'Solus Ipse', 'Prism of Belief', 'Sacred Flame', 'Grip of Kulemak']);
-  const UNIQUE_THRESHOLDS2 = { t1: '1 div', t2: '5c', t3: '1c', hideable: '0.2c' };
+  const UNIQUE_THRESHOLDS2 = { t1: '1 div', t2: '0.5 div', t3: '1c', hideable: '1 ex' }; // t3 is B+C, hideable is D
   /** PoE2 units in chaos, as in PoE1: a chaos, and an exalted's and a divine's worth. */
   async function poe2Units(league) {
     const units = { chaos: 1 };
     const ch = await poe2.ninja2.chaosInEx(league).catch(() => null);
     if (!(ch > 0)) return units;
-    units.exalted = 1 / ch;
+    const { exact } = require('./poe2'); // rounded like the item prices, so 1 ex meets a "1 ex" tier
+    units.exalted = exact(1 / ch);
     const div = await poe2.ninja2.divineInEx(league).catch(() => null);
-    if (div > 0) units.divine = div / ch;
+    if (div > 0) units.divine = exact(div / ch);
     return units;
   }
 
@@ -3990,6 +3991,18 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     }
     settings.set('ownTierFixV1', true);
     try { if (n && filters.basePath()) filters.write(); } catch (e) { log('own tier fix', e.message); }
+  }
+  // PoE2's new default tier prices: a category saved with the old defaults follows once, prices you typed stay.
+  if (!settings.get('tierPrices2V1')) {
+    const st = getRaw('game') === 'poe2' ? settings.data : settings.data.gameFilters?.poe2;
+    const OLD = { s: '1 div', a: '5c', b: '1c', c: '0.2c', d: '0.1c' };
+    const OLD_UNIQUE = { t1: '1 div', t2: '5c', t3: '1c', hideable: '0.2c' };
+    for (const [type, c] of Object.entries(st?.priceReview?.categories || {})) {
+      const [old, now, low] = type === 'uniques' ? [OLD_UNIQUE, UNIQUE_THRESHOLDS2, 'hideable'] : [OLD, DEFAULT_THRESHOLDS2, 'd'];
+      const own = Object.entries(c?.thresholds || {});
+      if (own.length && own.every(([k, v]) => v === old[k] || (k === low && v === now[k]))) c.thresholds = { ...now };
+    }
+    settings.set('tierPrices2V1', true);
   }
   // the rank upgrade runs at start, so the filter gets the new ranking without opening the page
   try { if ((migrateRanks() || kindsChanged) && filters.basePath()) filters.write(); } catch (e) { log('ranks upgrade', e.message); }

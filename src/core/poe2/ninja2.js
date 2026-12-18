@@ -63,6 +63,9 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
   // an exchange list's value in Exalted Orbs: primaryValue is in the list's main currency; rates says how many of
   // another currency one of it is worth
   function exValue(list, line) {
+    if (line?.id === 'exalted') return 1; // the rates are rounded: not 0.9998
+    // a Greater Chaos Orb always counts as 3 Chaos Orbs, whatever poe.ninja says (the owner's rule; also in rewards.js)
+    if (line?.id === 'greater-chaos-orb') { const ch = chaosFrom(list); if (ch > 0) return 3 * ch; }
     const core = list?.core || {};
     const v = Number(line?.primaryValue);
     if (!Number.isFinite(v)) return null;
@@ -80,14 +83,15 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
   async function divineInEx(league) {
     try { return divineFrom(await exchange(league, 'Currency')); } catch (e) { log('poe.ninja poe2', e.message); return null; }
   }
-  // a Chaos Orb in Exalted Orbs: from the list's rates (one primary is worth n of each), else its own line
+  // a Chaos Orb in Exalted Orbs: its own line first, as the rates are rounded and would price a Chaos Orb at 0.99999c
   function chaosFrom(list) {
     const core = list?.core || {};
+    const line = (list?.lines || []).find((l) => l.id === 'chaos');
+    const own = line ? exValue(list, line) : null;
+    if (own > 0) return own;
     const ex = core.primary === 'exalted' ? 1 : Number(core.rates?.exalted);
     if (core.primary === 'chaos') return ex > 0 ? ex : null;
-    if (ex > 0 && Number(core.rates?.chaos) > 0) return ex / Number(core.rates.chaos);
-    const line = (list?.lines || []).find((l) => l.id === 'chaos');
-    return line ? exValue(list, line) : null;
+    return ex > 0 && Number(core.rates?.chaos) > 0 ? ex / Number(core.rates.chaos) : null;
   }
   async function chaosInEx(league) {
     try { return chaosFrom(await exchange(league, 'Currency')); } catch (e) { log('poe.ninja poe2', e.message); return null; }
@@ -168,7 +172,9 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
     for (const l of list?.lines || []) {
       const meta = byId.get(l.id);
       const ex = exValue(list, l);
-      if (meta?.name && ex != null) out.push({ name: meta.name, baseType: null, chaos: ex, listingCount: l.volumePrimaryValue != null ? Math.round(l.volumePrimaryValue) : null });
+      if (meta?.name && ex != null) out.push({ name: meta.name, baseType: null, chaos: ex,
+        // how many were sold: poe.ninja gives the value sold, in the list's main currency (divines), not a count
+        listingCount: l.volumePrimaryValue != null && l.primaryValue > 0 ? Math.round(l.volumePrimaryValue / l.primaryValue) : null });
     }
     return out;
   }
@@ -231,13 +237,13 @@ function listsForType2(type) {
   // not PrecursorTablets: those are normal tablets named after their base, no uniques
   if (g === 'uniques') return sub ? [] : UNIQUE_TYPES.filter((t) => t !== 'PrecursorTablets');
   if (g === 'currency') {
-    const map = { omen: ['Ritual'], essence: ['Essences'], emotions: ['Delirium'], catalysts: ['Breach'], splinter: ['Breach', 'Fragments', 'Delirium'] };
-    // Expedition's fluxes sit in the filter's Currency tiers
-    return map[sub] || (sub ? ['Currency'] : ['Currency', 'Expedition']);
+    const map = { omen: ['Ritual', 'Fragments'], essence: ['Essences'], emotions: ['Delirium'], catalysts: ['Breach'], splinter: ['Breach', 'Fragments', 'Delirium'] };
+    // the filter's Currency tiers also hold fluxes (Expedition), bones (Abyss), alloys and ores (Verisium) and the Shattered Triskelion (Fragments)
+    return map[sub] || (sub ? ['Currency'] : ['Currency', 'Expedition', 'Abyss', 'Verisium', 'Fragments']);
   }
   if (g === 'fragments') return ['Fragments', 'Abyss', 'Breach'];
   if (g === 'gems') return sub === 'uncut' ? ['UncutGems'] : sub === 'lineage' ? ['LineageSupportGems'] : [];
-  if (g === 'sockets') return ['Runes', 'SoulCores', 'Idols'];
+  if (g === 'sockets') return ['Runes', 'SoulCores', 'Idols', 'Abyss']; // Abyss: the Abyssal Gazes
   if (g === 'verisium') return ['Verisium'];
   if (g === 'expedition') return ['Expedition'];
   return [];

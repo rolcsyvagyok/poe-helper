@@ -5,12 +5,13 @@
 const box = document.getElementById('rw');
 function label(text, icons, size) {
   const out = [];
-  for (const part of String(text).split(/( ex\b| div\b| chaos\b)/)) {
+  for (const part of String(text).split(/( ex\b| div\b| chaos\b| mirror\b|\bheadhunter\b)/)) {
     const unit = part.trim();
-    if (['ex', 'div', 'chaos'].includes(unit) && icons?.[unit]) {
+    if (['ex', 'div', 'chaos', 'mirror', 'headhunter'].includes(unit) && icons?.[unit]) {
       const img = document.createElement('img');
       img.src = icons[unit]; img.alt = unit; img.className = 'rw-cur';
       img.style.width = img.style.height = `${Math.round(size * 1.1)}px`;
+      if (unit === 'headhunter') img.style.width = `${Math.round(size * 2.2)}px`; // a belt is twice as wide as tall
       out.push(img);
     } else if (part) out.push(document.createTextNode(part));
   }
