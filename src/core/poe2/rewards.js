@@ -22,6 +22,8 @@ function priceTable(lists) {
       if (Number.isFinite(v) && v > 0 && !t.has(norm(it.name))) t.set(norm(it.name), v * rate);
     }
   }
+  // always 3 Chaos Orbs, as in ninja2.js
+  if (t.has('chaos orb')) t.set('greater chaos orb', 3 * t.get('chaos orb'));
   return t;
 }
 

@@ -66,8 +66,8 @@ test('a PoE2 filter is written with your moves and strictness, and none of the P
 });
 
 test('poe.ninja lists that price PoE2 filter categories', () => {
-  assert.deepEqual(listsForType2('currency->omen'), ['Ritual']);
-  assert.deepEqual(listsForType2('currency'), ['Currency', 'Expedition']);
+  assert.deepEqual(listsForType2('currency->omen'), ['Ritual', 'Fragments']);
+  assert.deepEqual(listsForType2('currency'), ['Currency', 'Expedition', 'Abyss', 'Verisium', 'Fragments']);
   assert.deepEqual(listsForType2('currency->leveling'), ['Currency']);
   assert.ok(listsForType2('uniques').includes('UniqueArmours'));
   assert.ok(!listsForType2('uniques').includes('PrecursorTablets'), 'normal tablets are not uniques');
@@ -81,7 +81,7 @@ test('PoE2 poe.ninja rows are in exalted', async () => {
     : { lines: [{ name: 'Headhunter', baseType: 'Heavy Belt', exaltedValue: 9000, listingCount: 3 }] }) });
   const n = createNinja2({ fetchImpl });
   const cur = await n.rows('L', 'Currency');
-  assert.deepEqual(cur, [{ name: 'Regal Orb', baseType: null, chaos: 0.4, listingCount: 50 }]);
+  assert.deepEqual(cur, [{ name: 'Regal Orb', baseType: null, chaos: 0.4, listingCount: 50000 }]);
   const un = await n.rows('L', 'UniqueAccessories');
   assert.equal(un[0].chaos, 9000);
   assert.equal(un[0].baseType, 'Heavy Belt');
@@ -252,4 +252,47 @@ test('PoE2 item descriptions: plain text, no generic socketable line', () => {
   assert.deepEqual(d, { 'Omen of X': 'While this item is active prevent loss', 'Orb of Alchemy': 'Upgrades a Normal or Magic item to a Rare item' });
   const all = require('../src/core/poe2/descriptions2.json');
   assert.match(all['Divine Orb'], /numeric values/);
+});
+
+test('PoE2 tier prices: a Chaos Orb is exactly 1c and an Exalted Orb exactly 1 ex, though poe.ninja\'s rates are rounded', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-p2r-'));
+  const cur = { core: { primary: 'divine', rates: { exalted: 260.7, chaos: 19.15 }, items: [{ id: 'chaos', name: 'Chaos Orb' }, { id: 'greater-chaos-orb', name: 'Greater Chaos Orb' }, { id: 'exalted', name: 'Exalted Orb' }, { id: 'divine', name: 'Divine Orb' }] },
+    lines: [{ id: 'exalted', primaryValue: 0.003835 }, { id: 'chaos', primaryValue: 0.05221 }, { id: 'greater-chaos-orb', primaryValue: 0.1498 }, { id: 'divine', primaryValue: 1 }] };
+  const fetchImpl = async (url) => ({ ok: true, json: async () => (/type=Currency/.test(url) ? cur : { lines: [] }) });
+  const svc = createServices({ dataDir: dir, secrets: { encrypt: (x) => x, decrypt: () => null }, fetchImpl, log: () => {} });
+  svc.settings.set('game', 'poe2');
+  svc.settings.set('league2', 'L');
+  const d = await svc.poe2.tierPriceData('currency');
+  const of = (n) => Object.values(d.data).flat().find((r) => r.name === n).chaos;
+  assert.equal(of('Chaos Orb'), 1);
+  assert.equal(of('Greater Chaos Orb'), 3, 'always 3 Chaos Orbs, not poe.ninja\'s price');
+  const t = require('../src/core/poe2/rewards').priceTable([cur]);
+  assert.equal(t.get('greater chaos orb'), 3 * t.get('chaos orb'), 'the Expedition price check too');
+  assert.equal(of('Exalted Orb'), require('../src/main/poe2').exact(1 / d.chaosEx));
+  assert.equal(of('Divine Orb'), d.divine);
+});
+
+test('PoE2: tier prices saved at the old defaults become the new ones once, your own prices stay', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-p2d-'));
+  const mk = () => createServices({ dataDir: dir, secrets: { encrypt: (x) => x, decrypt: () => null }, fetchImpl: async () => ({ ok: false }), log: () => {} });
+  const categories = { currency: { thresholds: { s: '1 div', a: '5c', b: '1c', c: '0.2c', d: '0.1c' } }, 'currency->omen': { thresholds: { s: '2 div', d: '0.1c' } }, uniques: { thresholds: { t1: '1 div', t2: '5c', t3: '1c', hideable: '0.2c' } } };
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ game: 'poe2', priceReview: { categories } }));
+  let c = mk().settings.get('priceReview').categories;
+  assert.deepEqual(c.currency.thresholds, { s: '1 div', a: '0.5 div', b: '0.3 div', c: '1c', d: '1 ex' });
+  assert.deepEqual(c['currency->omen'].thresholds, { s: '2 div', d: '0.1c' });
+  assert.deepEqual(c.uniques.thresholds, { t1: '1 div', t2: '0.5 div', t3: '1c', hideable: '1 ex' });
+  // typed back later: kept
+  const svc = mk();
+  svc.settings.get('priceReview').categories.currency.thresholds.d = '0.1c';
+  svc.settings.save();
+  c = mk().settings.get('priceReview').categories;
+  assert.equal(c.currency.thresholds.d, '0.1c');
+});
+
+test('PoE2 exchange lists: listingCount is how many were sold, not their worth in divines', async () => {
+  const cur = { core: { primary: 'divine', rates: { exalted: 260 }, items: [{ id: 'oak', name: 'Idol of Oak' }, { id: 'pcr', name: 'Perfect Charging Rune' }] },
+    lines: [{ id: 'oak', primaryValue: 0.04, volumePrimaryValue: 1.28 }, { id: 'pcr', primaryValue: 1.67, volumePrimaryValue: 1.67 }] };
+  const n = createNinja2({ fetchImpl: async () => ({ ok: true, json: async () => cur }) });
+  const r = await n.rows('L', 'Idols');
+  assert.deepEqual(r.map((x) => x.listingCount), [32, 1]);
 });

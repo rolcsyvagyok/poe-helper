@@ -201,11 +201,12 @@ function autoTierPlan(typeView, index, cfg = {}) {
   const include = cfg.include || {};
   const hideRest = cfg.rest === 'hide';
   const a = analyse(typeView, index, { factor: Infinity });
-  // Single-item tiers (NeverSink's "twisdom", "scrollfragments", ...) are purpose-built, not price bands.
+  const userOf = (t) => (user[t.tier] !== '' && user[t.tier] != null && Number.isFinite(+user[t.tier]) ? +user[t.tier] : null);
+  // Single-item tiers (NeverSink's "twisdom", "scrollfragments", ...) are purpose-built, not price bands,
+  // unless the tier has a price set: moves can leave a price tier with one item or none, and it's still filled.
   // Switched-off tiers are skipped too: an item moved there would fall through to later rules.
   // Your own tiers ("Giga") are yours: never filled by prices, and what you put there stays.
-  const eligible = typeView.tiers.filter((t) => t.hasBaseList && !t.special && !t.generated && !t.own && !t.off && !NOT_TARGET.test(t.tier) && t.bases.length > 1);
-  const userOf = (t) => (user[t.tier] !== '' && user[t.tier] != null && Number.isFinite(+user[t.tier]) ? +user[t.tier] : null);
+  const eligible = typeView.tiers.filter((t) => t.hasBaseList && !t.special && !t.generated && !t.own && !t.off && !NOT_TARGET.test(t.tier) && (t.bases.length > 1 || userOf(t) != null));
   // examples: the tier's priciest items now, so you can see what each tier holds
   const examplesOf = (t) => t.bases.filter((b) => a.prices[b]).sort((x, y) => a.prices[y].chaos - a.prices[x].chaos).slice(0, 6).map((b) => hoverOf(b, a.prices[b]));
   const rows = eligible.map((t) => ({ tier: t.tier, key: t.key, action: t.action, median: a.tiers[t.key]?.median ?? null, user: userOf(t), included: include[t.tier] !== false, examples: examplesOf(t) }));
@@ -334,8 +335,10 @@ function autoTierPlan(typeView, index, cfg = {}) {
         if (!r) continue;
         // hidden -> hidden changes nothing you'd see in game: skip the noise
         if ((t.action === 'Hide' || t.generated) && target.action === 'Hide') continue;
-        // what your filter hides stays hidden: the review only re-tiers items you can see
-        if (t.action === 'Hide' && target.action !== 'Hide' && !keep) continue;
+        // what your filter hides stays hidden, but in PoE2 (cfg.showRisen) an item in a hidden price tier shows again once it's
+        // worth a shown tier's set price. What you hid yourself (the app's own hidden tier) always stays hidden
+        const risen = cfg.showRisen && !t.generated && target.user != null && p.chaos >= target.min;
+        if (t.action === 'Hide' && target.action !== 'Hide' && !keep && !risen) continue;
         if (!(keep && t.action === 'Hide') && p.chaos >= r.lo / margin && p.chaos < r.hi * margin) continue; // close enough to its own tier
         moves.push({ base: b, from: t.tier, to: target.tier, toAction: target.action, chaos: p.chaos, listings: p.listings ?? null, direction: p.chaos >= r.hi ? 'up' : 'down', trend: p.trend || null, big: !!p.big });
       }

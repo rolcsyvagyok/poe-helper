@@ -5,6 +5,19 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.1 - 2026-12-18
+
+* [Auto-tiering] PoE2: new tier prices to start with: S 1 divine, A half a divine, B 0.3 divine, C 1 chaos, D 1 exalted. Prices you typed yourself stay.
+* [Auto-tiering] PoE2: many items stayed in the wrong tier or had no price. Runes, Soul Cores, idols, essences, bones, alloys and ores now go where their price puts them.
+* [Auto-tiering] PoE2: a hidden item shows again when its price reaches a shown tier. What you hid yourself stays hidden.
+* [Settings] The price check no longer compares items with your Path of Building build unless you switch it on. PoE2 has the switch too.
+- PoE2: a Chaos Orb is exactly 1 chaos and an Exalted Orb exactly 1 exalted, so they no longer fall just below their tier. A Greater Chaos Orb always counts as 3 Chaos Orbs.
+- PoE2 uniques start at: S 1 divine, A half a divine, B+C 1 chaos, D 1 exalted.
+- Auto-tiering counts how many of an item were sold, not what the sales were worth. With fewer than 5 sold, an item stays in its tier and says "few sold".
+- A tier left with one item or none is still filled when you gave it a price.
+- If you already had the build comparison on, it stays on. In PoE2 it follows your own setting now; before, it was always on.
+- PoE2 Expedition price check: random unique rewards show a Headhunter and 5x Random Currency shows 5 Mirrors, as the best they can be.
+
 ## 3.0.0 - 2026-12-18
 
 * [Auto-tiering] A new Auto-tiering page under Loot filter: every category's tiers with all their items, prices with currency pictures, the price for each tier, and one switch to put price changes into your filter automatically.

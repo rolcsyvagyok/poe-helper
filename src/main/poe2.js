@@ -180,10 +180,10 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     if (!(chaosEx > 0)) throw new Error('poe.ninja has no Chaos Orb price for PoE2 right now.');
     const data = {};
     for (const l of lists) {
-      try { data[l] = (await ninja2.rows(league, l)).map((r) => ({ ...r, chaos: r.chaos / chaosEx })); } catch (e) { log('poe2 tier prices', l, e.message); }
+      try { data[l] = (await ninja2.rows(league, l)).map((r) => ({ ...r, chaos: exact(r.chaos / chaosEx) })); } catch (e) { log('poe2 tier prices', l, e.message); }
     }
     const div = await ninja2.divineInEx(league).catch(() => null);
-    return { league, data, divine: div > 0 ? div / chaosEx : null, chaosEx };
+    return { league, data, divine: div > 0 ? exact(div / chaosEx) : null, chaosEx };
   }
 
   // item pictures for PoE2 (its Divine Orb, not PoE1's): only GGG's image server
@@ -215,6 +215,8 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
   return { art, tierPriceData, priceText, tradePrepare, tradeSiteUrl, tradeSearch, tradeBulk, getLeague, leagues, ninja2, gemNames, gemPrice, gemSaved };
 }
 
+// no floating-point dust: 2.9999999999999996c would miss a "3c" tier
+const exact = (x) => Number(x.toPrecision(12));
 const round = (x) => (x == null ? null : x >= 10 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100);
 
-module.exports = { createPoe2 };
+module.exports = { createPoe2, exact };

@@ -920,3 +920,13 @@ test('a new filter gets its own Giga and Big belts tiers', () => {
   svc.tierViewNow(); svc.tierViewNow();
   assert.deepEqual(names(), ['Big belts', 'Giga'], 'made for B too');
 });
+
+test('price check: the build comparison is off by default, and PoE2 keeps your own choice', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'poeh-cmp-'));
+  const svc = createServices({ dataDir: dir, secrets: { encrypt: (x) => x, decrypt: (x) => x }, fetchImpl: async () => ({ ok: false, status: 500, json: async () => ({}) }), log: () => {} });
+  assert.equal(svc.settings.get('pobCompareOn'), false);
+  svc.settings.set('game', 'poe2');
+  assert.equal(svc.settings.get('pobCompareOn'), false);
+  svc.settings.set('pobCompareOn', true);
+  assert.equal(svc.settings.get('pobCompareOn'), true);
+});

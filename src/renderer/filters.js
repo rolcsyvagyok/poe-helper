@@ -3462,7 +3462,8 @@ async function renderReview(body) {
       if (!names.length) return [window.UI.itemPic(x.name, { size: 22, hint: picHintFor(c.type) }), x.name];
       return [window.UI.itemPic(names[0], { size: 22, hint: 'Unique' }), h('span', { class: 'rv-uname' }, names[0]), names.length > 1 ? h('span', { class: 'small muted' }, `+${names.length - 1}`) : null, h('span', { class: 'small faint' }, x.name)];
     };
-    const pill = (x, lead) => hoverCard(h('span', { class: 'rv-exi', tabindex: '0', 'aria-label': hoverText(x) }, ...itemName(x), Number.isFinite(shownPrice(x)) ? orbPrice(shownPrice(x)) : h('span', { class: 'small faint' }, 'no price')), () => card(x, lead));
+    const pill = (x, lead) => hoverCard(h('span', { class: 'rv-exi', tabindex: '0', 'aria-label': hoverText(x) }, ...itemName(x), Number.isFinite(shownPrice(x)) ? orbPrice(shownPrice(x)) : h('span', { class: 'small faint' }, 'no price'),
+      x.listings != null && x.listings < (cfg.minListings ?? 5) ? h('span', { class: 'small faint', title: 'Too few sold to trust the price, so it stays in its tier' }, 'few sold') : null), () => card(x, lead));
     // every item of a tier, most valuable first (unpriced ones last): from your filter's tiers and poe.ninja's prices
     const tierItems = (tier) => {
       const bases = FB.atView?.types.find((x) => x.type === c.type)?.tiers.find((x) => x.tier === tier)?.bases;
