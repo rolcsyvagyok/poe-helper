@@ -5,6 +5,14 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.4 - 2026-12-18
+
+* PoE2 price check: every minimum starts at your item's own value, not 10% below it. There is one search now; the Crafting base, Quick price and Broad buttons are gone.
+* [Tier designer] PoE2: designs no longer colour uniques. Every unique tier keeps its own unique look.
+* PoE2 Expedition price check: the price and rumour labels wear your app theme's colours.
+- PoE2 uniques already painted by a design get their unique look back once, when the app next loads your filter. A look you made yourself stays. Reload the filter in the game's options to see it.
+- PoE2 price check: exact values find fewer listings. If a search comes up empty, lower a number or untick a mod. Normal items are searched by their base and item level.
+
 ## 3.0.3 - 2026-12-18
 
 * [Tier designer] PoE2: applying a design no longer recolours unique rings, corrupted uniques, Vaal uniques and early league uniques. They keep your filter's own unique look.

@@ -1900,8 +1900,6 @@ html[data-ui-theme="midnight"] .fb-editor { background: #0f0f12; }
 .nw-tabchip.on .v { color: var(--muted); }
 
 /* price check: which unique an unidentified one is */
-.tp-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-.tp-presets button.on { border-color: var(--accent); color: var(--text); background: var(--raised); }
 .tp-which { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 .tp-which.one { grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
 .tp-which-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
@@ -2570,34 +2568,34 @@ td.cj-here .cj-cell { box-shadow: 0 0 0 2px #4a90d9; }
 .m2-imp { color: #8fb6ff; }
 
 /* PoE2 Expedition price check overlay (rewards2.html) */
-body.rw { background: transparent; overflow: hidden; user-select: none; }
-.rw-label { position: absolute; transform: translateY(-50%); display: flex; flex-direction: column; justify-content: center; align-items: flex-end; box-sizing: border-box; padding: 0.1em 0.5em; border-radius: 3px; background: linear-gradient(#2b2218, #16110c); border: 1px solid #6b5432; box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.12), 0 2px 6px rgba(0, 0, 0, 0.6); color: #efe6d2; font-family: "PoE Label", system-ui, sans-serif; white-space: nowrap; line-height: 1.05; }
+body.rw { background: transparent !important; /* over a theme's scene */ overflow: hidden; user-select: none; }
+.rw-label { position: absolute; transform: translateY(-50%); display: flex; flex-direction: column; justify-content: center; align-items: flex-end; box-sizing: border-box; padding: 0.1em 0.5em; border-radius: 3px; background: var(--btn-bg); border: 1px solid var(--btn-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.6); color: var(--btn-text); font-family: "PoE Label", system-ui, sans-serif; white-space: nowrap; line-height: 1.05; }
 .rw-cur { display: block; object-fit: contain; }
 .rw-main { display: flex; align-items: center; justify-content: flex-end; gap: 0.15em; font-size: 1.15em; }
 .rw-mark { margin-right: 0.1em; }
-.rw-each, .rw-src { display: flex; align-items: center; gap: 0.15em; font-size: 0.7em; color: #b9ad97; }
-.rw-src { font-family: system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.45em; color: #8fa3bf; margin-right: 0.4em; }
-/* worth little: faded; worth a lot: orange and a ◆; the best row: filled, a ★ and a line under its reward */
-.rw-low { color: #8a847a; }
+.rw-each, .rw-src { display: flex; align-items: center; gap: 0.15em; font-size: 0.7em; color: var(--muted); }
+.rw-src { font-family: system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.45em; color: var(--muted); margin-right: 0.4em; }
+/* the app theme's colours. Worth little: faded; worth a lot: the accent; the best row: filled, a glow and a line under its reward */
+.rw-low { color: var(--faint); }
 .rw-low .rw-cur { opacity: 0.5; }
-.rw-high { color: #ffb347; border-color: #f0a030; }
-.rw-best { background: linear-gradient(#f5b04a, #d98a1c); border-color: #ffd48a; color: #16120a; box-shadow: 0 0 0 1px #ffd48a, 0 0 10px rgba(240, 160, 48, 0.6); }
-.rw-best .rw-each, .rw-best .rw-src { color: #3a2a10; }
-.rw-best.rw-low { color: #16120a; }
+.rw-high { color: var(--accent); border-color: var(--accent); }
+.rw-best { background: var(--pri-bg); border-color: var(--pri-line); color: var(--pri-text); box-shadow: 0 0 0 1px var(--pri-line), 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); }
+.rw-best .rw-each, .rw-best .rw-src { color: inherit; }
+.rw-best.rw-low { color: var(--pri-text); }
 .rw-best.rw-low .rw-cur { opacity: 1; }
-.rw-frame { position: absolute; height: 0; border-bottom: 2px solid #f0a030; box-shadow: 0 0 6px rgba(240, 160, 48, 0.7); }
-.rw-unsure { color: #8fa3bf; border-style: dashed; }
-.rw-waiting { color: #8fa3bf; animation: rw-pulse 1.2s ease-in-out infinite; }
+.rw-frame { position: absolute; height: 0; border-bottom: 2px solid var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 70%, transparent); }
+.rw-unsure { color: var(--muted); border-style: dashed; }
+.rw-waiting { color: var(--muted); animation: rw-pulse 1.2s ease-in-out infinite; }
 @keyframes rw-pulse { 50% { opacity: 0.45; } }
 .rw-rumours { align-items: flex-start; }
 .rw-rumours .rw-main { font-size: 1em; }
-.rw-grade { min-width: 1.6em; padding: 0 0.25em; margin-right: 0.45em; border-radius: 3px; text-align: center; font-weight: 700; font-size: 1.15em; background: rgba(255, 220, 160, 0.1); border: 1px solid #6b5432; }
-.rw-high .rw-grade { border-color: #f0a030; }
-.rw-best .rw-grade { border-color: #16120a; background: rgba(0, 0, 0, 0.1); }
+.rw-grade { min-width: 1.6em; padding: 0 0.25em; margin-right: 0.45em; border-radius: 3px; text-align: center; font-weight: 700; font-size: 1.15em; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--btn-line); }
+.rw-high .rw-grade { border-color: var(--accent); }
+.rw-best .rw-grade { border-color: currentColor; background: rgba(0, 0, 0, 0.15); }
 .rw-rest { font-family: system-ui, sans-serif; font-weight: 600; font-size: 0.8em; }
-.rw-note { font-family: system-ui, sans-serif; font-size: 0.62em; color: #b9ad97; margin-top: 0.1em; }
-.rw-best .rw-note { color: #3a2a10; }
-.rw-low .rw-note { color: #77726a; }
+.rw-note { font-family: system-ui, sans-serif; font-size: 0.62em; color: var(--muted); margin-top: 0.1em; }
+.rw-best .rw-note { color: inherit; }
+.rw-low .rw-note { color: var(--faint); }
 /* the Currency Exchange bar: one slim dark line with a thin gold edge, the numbers in the game's label font */
 .xc-stack { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0.35em; }
 .xc { display: flex; align-items: center; gap: 0.7em; padding: 0.28em 0.75em; border-radius: 999px; background: linear-gradient(rgba(34, 27, 19, 0.96), rgba(14, 11, 8, 0.96)); border: 1px solid rgba(160, 128, 76, 0.5); box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.07), 0 3px 12px rgba(0, 0, 0, 0.5); color: #e9dfca; font-family: "PoE Label", system-ui, sans-serif; white-space: nowrap; }

@@ -242,7 +242,7 @@ test('PoE2: FilterBlade\'s unique colours are set up once, and a tier you styled
   assert.deepEqual(svc.settings.get('tierPatch').styles, {});
 });
 
-test('PoE2: a design leaves the special unique tiers alone, and ones it painted before are put back once', () => {
+test('PoE2: a design leaves the uniques alone, and ones it painted before get their unique look back once', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-p2s-'));
   const fdir = path.join(dir, 'poe2');
   fs.mkdirSync(fdir);
@@ -254,14 +254,15 @@ test('PoE2: a design leaves the special unique tiers alone, and ones it painted 
   const levels = svc.designerState().draft.levels;
   const { text, border, background } = levels[3];
   const mine = { text: [1, 2, 3, 255], background: [4, 5, 6, 255] };
-  svc.settings.patch({ filterDir: fdir, baseFilter: 'Mine.filter', tierPatch: { styles: { 'uniques|loreweaverecipe': { text, border, background }, 'uniques|corrupteduniques': mine } } });
+  svc.settings.patch({ filterDir: fdir, baseFilter: 'Mine.filter', tierPatch: { styles: { 'uniques|loreweaverecipe': { text, border, background }, 'uniques|corrupteduniques': mine, 'uniques|t3': { text, border, background } } } });
   svc.tierViewNow();
   let st = svc.settings.get('tierPatch').styles;
   assert.equal(st['uniques|loreweaverecipe'], undefined, 'the design\'s colours are off');
   assert.deepEqual(st['uniques|corrupteduniques'], mine, 'your own look stays');
+  assert.deepEqual(st['uniques|t3'].background, [53, 13, 13, 255], 'B+C: the unique look is back');
   svc.designerApply({ levels });
   st = svc.settings.get('tierPatch').styles;
-  assert.deepEqual(st['uniques|t3'].background, background, 'the design still does Tier 3');
+  assert.deepEqual(st['uniques|t3'].background, [53, 13, 13, 255], 'and a design leaves it alone');
   assert.equal(st['uniques|loreweaverecipe'], undefined, 'and leaves unique rings alone');
   assert.match(fs.readFileSync(svc.filters.write(), 'utf8'), /\$tier->loreweaverecipe[^\n]*\n(\s+\S[^\n]*\n)*?\s+SetBackgroundColor 53 13 13 255/);
 });

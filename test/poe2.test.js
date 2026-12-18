@@ -34,14 +34,14 @@ test('poe2: a rare bow, its runes, DPS and the mods that start ticked', () => {
   const on = r.mods.filter((m) => m.enabled).map((m) => m.text);
   assert.deepEqual(on, ['+3 to Level of all Projectile Skills', 'Leeches 4.02% of Physical Damage as Mana']);
   const proj = r.mods.find((m) => /Projectile/.test(m.text));
-  assert.equal(proj.min, 2); // whole numbers stay whole
+  assert.equal(proj.min, 3); // the item's own value
   const attr = r.mods.find((m) => /Attribute/.test(m.text));
-  assert.deepEqual([attr.value, attr.max], [-35, -31]); // reduced: searched as at most -31% increased
+  assert.deepEqual([attr.value, attr.max], [-35, -35]); // reduced: searched as at most -35% increased
   assert.ok(r.props.dps.kinds.phys.on);
   const q = T2.buildQuery2(it, r.mods, r.props).query;
   assert.equal(q.type, 'Expert Composite Bow');
   assert.deepEqual(q.filters.type_filters.filters.category, { option: 'weapon.bow' });
-  assert.deepEqual(q.filters.equipment_filters.filters.pdps, { min: 251 });
+  assert.deepEqual(q.filters.equipment_filters.filters.pdps, { min: 279 });
   assert.deepEqual(q.stats[0].filters.map((f) => f.id), ['explicit.stat_proj', 'explicit.stat_leech']);
 });
 
@@ -118,35 +118,27 @@ test('poe2: listings in exalted orbs', () => {
   assert.deepEqual([r.min, r.prices[0].currency, r.prices[1].currency], [50, 'div', 'ex']);
 });
 
-test('poe2 trade: traps are weapons; attribute totals; Crafting base / Quick price / Broad', () => {
+test('poe2 trade: traps are weapons; attribute totals; mins are the item\'s own values', () => {
   const S = { result: [...STATS.result, { id: 'fractured', entries: [E('fractured.stat_phys', '#% increased Physical Damage')] },
     { id: 'explicit', entries: [E('explicit.stat_dex', '# to Dexterity'), E('explicit.stat_acc', '# to Accuracy Rating')] }] };
   const text = ['Item Class: Traps', 'Rarity: Rare', 'Gale Material', 'Urn Trap', '--------', 'Physical Damage: 22-41', 'Attacks per Second: 1.84', '--------',
     'Item Level: 17', '--------', '91% increased Physical Damage (fractured)', '+10 to Intelligence', '+6 to Dexterity', '+22 to Accuracy Rating'].join('\n');
   const it = T2.parseItem2(text);
   assert.strictEqual(it.category, 'weapon.trap');
-  const r = T2.prepareSearch2(S, it, { tolerance: 0 });
-  assert.strictEqual(r.presets.active, 'quick');
-  assert.strictEqual(r.mods, r.presets.quick.mods);
+  const r = T2.prepareSearch2(S, it);
   const on = (P) => P.mods.filter((m) => m.enabled).map((m) => m.text);
-  assert.deepStrictEqual(on(r.presets.quick), ['+10 to Intelligence', '+6 to Dexterity']);
-  assert.strictEqual(r.presets.quick.props.dps.kinds.phys.on, true);
-  assert.strictEqual(r.presets.broad.mods.find((m) => m.text === '+10 to Intelligence').min, 9);
-  assert.deepStrictEqual(on(r.presets.base), ['91% increased Physical Damage']);
-  assert.ok(!r.presets.base.mods.find((m) => m.enabled).hidden);
-  assert.deepStrictEqual([r.presets.base.props.ilvl.on, r.presets.base.props.dps.on], [true, false]);
+  assert.deepStrictEqual(on(r), ['+10 to Intelligence', '+6 to Dexterity']);
+  assert.strictEqual(r.props.dps.kinds.phys.on, true);
+  assert.strictEqual(r.mods.find((m) => m.text === '+10 to Intelligence').min, 10);
   assert.deepStrictEqual(r.mods.filter((m) => m.group === 'pseudo').map((m) => [m.id, m.value, m.enabled]), [
     ['pseudo.pseudo_total_dexterity', 6, false], ['pseudo.pseudo_total_intelligence', 10, false], ['pseudo.pseudo_total_attributes', 16, false]]);
   // the fractured mod again, fractured or not (the explicit stat), never ticked to start
   const any = r.mods.find((m) => m.fracAny);
   assert.deepStrictEqual([any.id, any.text, any.enabled, !!any.hidden], ['explicit.stat_phys', '91% increased Physical Damage', false, false]);
-  assert.strictEqual(r.presets.base.mods.find((m) => m.fracAny).enabled, false);
   // the weapon's own crit and attack speed, searched when ticked
   assert.deepStrictEqual([r.props.aps.min, r.props.aps.on], [1.84, false]);
   const q = T2.buildQuery2(it, r.mods, { ...r.props, aps: { ...r.props.aps, on: true } });
   assert.deepStrictEqual(q.query.filters.equipment_filters.filters.aps, { min: 1.84 });
-  // a unique has nothing to choose
-  assert.strictEqual(T2.prepareSearch2(S, { ...it, rarity: 'Unique' }).presets, null);
 });
 
 test('a phys weapon shows its most physical DPS: 20% quality and an Iron Rune in each socket', () => {
@@ -192,7 +184,6 @@ test('a magic item on a base the trade list lacks still finds its base (Balanced
 test('a magic item searches magic items, with its mods', () => {
   const item = T2.parseItem2(fx('amulet-magic'));
   const s = T2.prepareSearch2([], item);
-  assert.equal(s.presets.active, 'quick');
   assert.deepEqual(T2.buildQuery2(item, s.mods, s.props).query.filters.type_filters.filters.rarity, { option: 'magic' });
 });
 
@@ -289,7 +280,6 @@ test('poe2: a magic item searches magic ones, or rares too when unticked', () =>
   const it = T2.parseItem2(fx('sword-magic'));
   const r = T2.prepareSearch2({ result: [] }, it);
   assert.deepEqual(r.props.magicOnly, { show: true, on: true });
-  assert.ok(['base', 'quick', 'broad'].every((k) => r.presets[k].props.magicOnly));
   const rarity = (props) => T2.buildQuery2(it, r.mods, props).query.filters.type_filters.filters.rarity.option;
   assert.equal(rarity(r.props), 'magic');
   assert.equal(rarity({ ...r.props, magicOnly: { show: true, on: false } }), 'nonunique');
@@ -345,7 +335,6 @@ test('poe2: price check rules from PoE1 (jewel base, fractured, item level cap, 
   assert.ok(!r.mods.some((m) => m.enabled));
   assert.deepEqual(q(it, r).type_filters.filters.quality, { min: 28 });
   assert.equal(r.props.base.on, true);
-  assert.equal(r.presets.base.props.quality.on, true);
   // a waystone: pack size, rarity, drop chance and effectiveness, unticked; ticked ones are searched
   it = T2.parseItem2(fx('waystone')); r = T2.prepareSearch2(stats, it);
   assert.deepEqual(r.props.mapStats.map((d) => [d.key, d.min, d.on]), [['map_packsize', 22, false], ['map_iir', 26, false], ['map_bonus', 100, false], ['map_magic_monsters', 42, false]]);
@@ -353,11 +342,10 @@ test('poe2: price check rules from PoE1 (jewel base, fractured, item level cap, 
   assert.deepEqual(q(it, r).map_filters.filters.map_bonus, { min: 100 });
 });
 
-test('poe2: the crafting-base search ticks open prefixes and suffixes', () => {
-  const it = T2.parseItem2(['Item Class: Boots', 'Rarity: Rare', 'Plague Span', 'Elaborate Sandals', '--------', 'Item Level: 62', '--------',
-    '{ Prefix Modifier "Blazing" (Tier: 1) — Energy Shield }', '+58(48-60) to maximum Energy Shield'].join('\n'));
-  const base = T2.prepareSearch2({ result: [] }, it).presets.base;
-  assert.deepEqual(base.mods.filter((m) => m.enabled).map((m) => m.id), ['pseudo.pseudo_number_of_empty_prefix_mods', 'pseudo.pseudo_number_of_empty_suffix_mods']);
+test('poe2: a normal item is searched by its base and item level', () => {
+  const it = T2.parseItem2(['Item Class: Boots', 'Rarity: Normal', 'Elaborate Sandals', '--------', 'Energy Shield: 40', '--------', 'Item Level: 82'].join('\n'));
+  const { props } = T2.prepareSearch2({ result: [] }, it);
+  assert.deepEqual([props.base.on, props.ilvl.on, props.ilvl.min, props.defence.some((d) => d.on)], [true, true, 82, false]);
 });
 
 test('poe2: a tablet ticks its uses left; a unique tablet ticks its own mods', () => {

@@ -409,9 +409,9 @@ const UI_THEMES = [
 function applyTheme(t) {
   const id = UI_THEMES.some((x) => x.id === t) ? t : 'midnight';
   const root = document.documentElement.dataset;
-  // the main window and Alt+E: every theme is a scene on top of Midnight's layout (looks.css); the rest only take its
+  // the main window, Alt+E and the PoE2 rewards overlay: every theme is a scene on top of Midnight's layout (looks.css); the rest only take its
   // colours from styles.css (Breach has none there: Midnight's)
-  if (document.querySelector('#nav, #ov')) { root.uiTheme = 'midnight'; root.look = id; }
+  if (document.querySelector('#nav, #ov, #rw')) { root.uiTheme = 'midnight'; root.look = id; }
   else if (id === 'dark') delete root.uiTheme;
   else root.uiTheme = id === 'breach' ? 'midnight' : id;
   try { localStorage.setItem('uiTheme', id); } catch { /* no storage */ }

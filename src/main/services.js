@@ -114,7 +114,7 @@ const DEFAULT_SETTINGS = {
   hideFractured: false, // also hide fractured copies of bases you hid
   hideSynthesised: false, // and synthesised ones
   bigBeltsDone: false,
-  uniqueSpecialFixV1: false, // PoE2: design colours taken off the special unique tiers once on this filter
+  uniqueDesignFixV1: false, // PoE2: design colours taken off the unique tiers once on this filter
   uniqueLooks2Done: false, // PoE2: FilterBlade's unique colours were set up once on this filter
   bigBeltsLookV2: false,
   gigaOwnLook: false, // you edited the Giga look yourself, so it stops following the top currency tier
@@ -918,7 +918,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // Not in it: your account, login, league, filter folder, which filter file you use, history, saved themes.
   const FILTER_KEYS = ['sizeAdjust', 'alwaysShow', 'collectHide', 'uniqueCollection', 'collectHideBelow', 'collectedHideBases', 'collectMissingBases', 'rankUnidRarity', 'rankStrands', 'mapHide', 'waystoneHide', 'strictness', 'tierPatch', 'overrides', 'economy', 'clusterGrid', 'clusterAuto', 'clusterAutoCells', 'talismans', 'talismanRest', 'baseMatrix', 'baseMatrixOpts', 'baseRanks', 'hiddenGroups', 'campaignHide', 'showAllCurrency', 'rankKinds', 'rankCraftIlvl', 'rankIlvl', 'rankUnidTier',
     'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'baseMin2', 'baseLooks2', 'priceMoves2', 'baseQuality2',
-    'gigaOwnLook', 'bigBeltsOwnLook', 'gigaDone', 'bigBeltsDone', 'gigaDeleted', 'bigBeltsDeleted', 'uniqueLooks2Done', 'uniqueSpecialFixV1'];
+    'gigaOwnLook', 'bigBeltsOwnLook', 'gigaDone', 'bigBeltsDone', 'gigaDeleted', 'bigBeltsDeleted', 'uniqueLooks2Done', 'uniqueDesignFixV1'];
   // what you set up for one filter, kept with that filter: a new filter starts with nothing hidden or moved by the
   // app (only what the filter itself hides), and switching back brings your setup back. Your looks (Tier
   // designer), unique collection list, My bases, page layout and pins stay the same for every filter.
@@ -1232,15 +1232,17 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     } finally { gigaBusy = false; }
   }
 
-  // PoE2, once per filter: applying a design used to paint its colours on the special unique tiers (any unique ring,
-  // corrupted…). Those go back to the filter's look; a look you made yourself stays.
-  function fixSpecialUniques2() {
-    settings.set('uniqueSpecialFixV1', true);
+  // PoE2, once per filter: applying a design used to paint its colours on the unique tiers. Those get their unique look
+  // back (ensureUniqueLooks2); a look you made yourself stays.
+  function fixDesignedUniques2() {
+    settings.set('uniqueDesignFixV1', true);
     const patch = settings.get('tierPatch') || {};
     const colours = (st) => JSON.stringify([st?.text, st?.border, st?.background]);
     const design = new Set(Object.values(designer.currentLevels((k) => settings.get(k))).map(colours));
-    const painted = Object.keys(patch.styles || {}).filter((k) => designer.SPECIAL_UNIQUE.test(k) && design.has(colours(patch.styles[k])));
-    return painted.length ? savePatch(painted.reduce((p, k) => tiers.withStyle(p, k, null), patch)) : null;
+    const painted = Object.keys(patch.styles || {}).filter((k) => /^uniques\|/.test(k) && design.has(colours(patch.styles[k])));
+    if (!painted.length) return null;
+    settings.set('uniqueLooks2Done', false);
+    return savePatch(painted.reduce((p, k) => tiers.withStyle(p, k, null), patch));
   }
 
   // the tiers as the game will have them at a strictness level (your own changes on top)
@@ -1324,7 +1326,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     }
     // Path of Exile 2: none of the PoE1 upgrades below (Giga, Big belts…: PoE1 items)
     if (gameNow() === 'poe2') {
-      if (!settings.get('uniqueSpecialFixV1')) { const r = fixSpecialUniques2(); if (r?.view) return r.view; }
+      if (!settings.get('uniqueDesignFixV1')) { const r = fixDesignedUniques2(); if (r?.view) return r.view; }
       if (!settings.get('uniqueLooks2Done') && !gigaBusy) { const r = ensureUniqueLooks2(viewCache.view); if (r?.view) return r.view; }
       return viewCache.view;
     }
@@ -3549,7 +3551,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const patch = settings.get('tierPatch') || {};
     settings.set('designerUndo', { styles: patch.styles || {}, at: Date.now() });
     let origView = null;
-    try { origView = tiers.tierView(filters.readBase(), {}); } catch { /* colours of the other items stay */ }
+    try { origView = { ...tiers.tierView(filters.readBase(), {}), game: gameNow() }; } catch { /* colours of the other items stay */ }
     const r = designer.applyDesign(view, patch, lv, { groups, origView, rareStyle: settings.get('rareStyle') || 'yellow' });
     const { target } = savePatch(r.patch);
     return { count: r.count, categories: r.categories, target };
