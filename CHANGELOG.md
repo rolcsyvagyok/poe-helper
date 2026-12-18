@@ -5,6 +5,12 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.7 - 2026-12-19
+
+* Price check (Alt+E): moving the mouse away no longer closes it.
+- It closes with Esc or ✕, or when you click somewhere else before using it. Once your mouse has been on it, or you pinned it, a click elsewhere doesn't close it either.
+- The switch in Settings → Price check now only decides whether a click somewhere else closes it.
+
 ## 3.0.6 - 2026-12-18
 
 * [Base ranks] PoE2: choose which item tiers your tiered rares show: 2+, 3+, 4+ or 5 only, for item level 82+ and 80–81 apart.

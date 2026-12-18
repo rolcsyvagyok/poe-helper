@@ -295,7 +295,7 @@ function showOverlayAtCursor(payload) {
   armOverlayClose(pt);
 }
 
-// ---------------- popup closing: Esc, or moving the mouse away ----------------
+// ---------------- popup closing: Esc, or a click elsewhere (never just moving the mouse) ----------------
 let overlayAnchor = null;
 let overlayShownAt = 0;
 let escRegistered = false;
@@ -326,14 +326,7 @@ function watchMouseForOverlay() {
     const inside = p.x >= b.x - pad && p.x <= b.x + b.width + pad && p.y >= b.y - pad && p.y <= b.y + b.height + pad;
     // once the mouse has been on the popup it stays open: you can read it, tick mods, drag it
     if (inside && p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height) keepOverlay();
-    if (inside || overlayKept) return;
-    // on the way to the popup you may pass over other items: that is not moving away. It closes only when
-    // the mouse is far from both the item you checked and the popup, or you click somewhere else.
-    const fromItem = Math.hypot(p.x - overlayAnchor.x, p.y - overlayAnchor.y);
-    const dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.width));
-    const dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.height));
-    const fromPopup = Math.hypot(dx, dy);
-    if (kind === 'down' || (fromItem > 260 && fromPopup > 260)) overlay.hide();
+    if (kind === 'down' && !inside && !overlayKept) overlay.hide();
   });
 }
 
