@@ -388,6 +388,8 @@ for (const p of PRESETS) { p.levels.giga = gigaLook(p.levels[1]); p.levels = ful
  * the level most of them have. Only colours change; size, sound, beam and icon stay.
  */
 const COLOUR_KEYS = ['text', 'border', 'background'];
+// PoE2's special unique rules (any unique ring, corrupted…) keep the filter's unique look: a design's Tier 3 isn't theirs
+const SPECIAL_UNIQUE = /^uniques\|(earlyleague|loreweaverecipe|corrupteduniques|vaaltypeuniques)$/;
 const near = (a, b) => (!a && !b) || (a && b && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= 40);
 function paletteColours(origView, styles, levels) {
   const targets = targetsFor(origView);
@@ -410,7 +412,7 @@ function paletteColours(origView, styles, levels) {
   for (const t of origView.types) {
     if (/->stacked/.test(t.type)) continue; // stackedColours does those
     for (const x of t.tiers) {
-      if (targetKeys.has(x.key) || x.generated || x.own || x.action !== 'Show' || x.off) continue;
+      if (SPECIAL_UNIQUE.test(x.key) || targetKeys.has(x.key) || x.generated || x.own || x.action !== 'Show' || x.off) continue;
       const hit = palette.find((p) => COLOUR_KEYS.every((k) => near(p.style[k], x.style?.[k])));
       const look = hit && levels?.[hit.level];
       if (!look) continue;
@@ -463,4 +465,4 @@ function sampleItems(view) {
   return out;
 }
 
-module.exports = { sampleItems, currentLevels, clusterLooks, SIX_SOCKET_LOOK, isSixSockets, rareYellowStep, rareYellowLook, RARE_YELLOW, RARE_LEVELS, rareLevel, rareRank, lookFor, paletteColours, stackedColours, fullLook, fullLevels, FULL_SIZE, withLevelSound, LEVEL_SOUNDS, withFilterSound, randomTheme, paletteTheme, gameColour, gigaLook, PRESETS, LEVELS, TINK, TIER1_SOUND, tierLevel, lockTier1, targetsFor, applyDesign, tier1 };
+module.exports = { sampleItems, currentLevels, clusterLooks, SIX_SOCKET_LOOK, isSixSockets, rareYellowStep, rareYellowLook, RARE_YELLOW, RARE_LEVELS, rareLevel, rareRank, lookFor, paletteColours, SPECIAL_UNIQUE, stackedColours, fullLook, fullLevels, FULL_SIZE, withLevelSound, LEVEL_SOUNDS, withFilterSound, randomTheme, paletteTheme, gameColour, gigaLook, PRESETS, LEVELS, TINK, TIER1_SOUND, tierLevel, lockTier1, targetsFor, applyDesign, tier1 };
