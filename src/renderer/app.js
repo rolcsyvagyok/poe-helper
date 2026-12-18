@@ -59,6 +59,11 @@ window.poe.on('update:status', (u) => {
 
 function go(page) {
   currentPage = page;
+  // a soft glow in the theme's colour spreads from the menu button as the page fades in (looks.css)
+  const from = document.querySelector(`#nav button[data-page="${page}"]`)?.getBoundingClientRect();
+  if (from) document.documentElement.style.setProperty('--glow-y', `${Math.round(from.top + from.height / 2)}px`);
+  document.querySelector('.look-glow')?.remove();
+  document.querySelector('.app').append(h('div', { class: 'look-glow', onanimationend: (e) => e.target.remove() }));
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${page}`));
   pages[page]().catch((e) => console.error(e));
@@ -66,6 +71,8 @@ function go(page) {
 
 // the icon next to the app's name: the bare flask, or your chosen icon
 function setBrandIcon() {
+  const now = document.getElementById('appIconNow');
+  if (now) call('appIcon:get').then((u) => { now.src = u; }).catch(() => {});
   call('appIcon:get', 'mark').then((u) => { const el = document.getElementById('brandIcon'); if (el && u) { el.src = u; el.classList.toggle('boxed', !!S.settings?.customAppIcon || S.settings?.appIconStyle === 'classic'); } }).catch(() => {});
 }
 
@@ -264,21 +271,23 @@ const cleanErr = (e) => String(e?.message || e).replace(/^Error invoking remote 
 async function setUiTheme(id) {
   S.settings.uiTheme = window.UI.applyTheme(id);
   await call('settings:set', { uiTheme: S.settings.uiTheme }).catch(() => {});
+  setBrandIcon(); // the flask takes the theme's colour
+  if ($('page-dashboard').classList.contains('active')) renderOverviewNow(); // and the Overview its painting
   document.querySelectorAll('[data-theme-id]').forEach((b) => b.classList.toggle('on', b.dataset.themeId === S.settings.uiTheme));
 }
+const themesHere = () => window.UI.UI_THEMES.filter((t) => !t.game || t.game === gameOf());
 function themeDots() {
   const cur = S.settings.uiTheme || 'midnight';
-  return h('div', { class: 'theme-dots', role: 'group', 'aria-label': 'Look' }, h('span', { class: 'faint' }, 'Look'), window.UI.UI_THEMES.map((t) => h('button', {
+  return h('div', { class: 'theme-dots', role: 'group', 'aria-label': 'Look' }, h('span', { class: 'faint' }, 'Look'), themesHere().map((t) => h('button', {
     class: t.id === cur ? 'on' : '', 'data-theme-id': t.id, title: `${t.name} look`, 'aria-label': `${t.name} look`,
     style: { background: `linear-gradient(135deg, ${t.sw[1]} 50%, ${t.sw[2]} 50%)` }, onclick: () => setUiTheme(t.id),
   })));
 }
 function themePicker() {
   const cur = S.settings.uiTheme || 'midnight';
-  return h('div', { class: 'theme-pick' }, window.UI.UI_THEMES.map((t) => h('button', { class: 'tp' + (t.id === cur ? ' on' : ''), 'data-theme-id': t.id, onclick: () => setUiTheme(t.id) },
-    h('div', { class: 'tp-sw', style: { boxShadow: `inset 0 0 0 1px ${t.sw[3]}` } }, h('i', { style: { background: t.sw[0] } }),
-      h('b', { style: { background: t.sw[1], color: t.sw[2] } }, 'Aa', h('span', { style: { background: t.sw[3] } }))),
-    h('span', { class: 'tp-name' }, t.name), h('span', { class: 'help' }, t.note))));
+  return h('div', { class: 'theme-pick' }, themesHere().map((t) => h('button', { class: 'tp' + (t.id === cur ? ' on' : ''), 'data-theme-id': t.id, onclick: () => setUiTheme(t.id) },
+    h('div', { class: 'tp-sw', 'data-look': t.id }, h('i'), h('b', {}, t.name)),
+    h('span', { class: 'help' }, t.note))));
 }
 
 // ---------------- version and patch notes ----------------
@@ -665,15 +674,33 @@ async function renderOverviewNow() {
       null));
 }
 
-// the PoE2 Overview: its own picture, the league and the Divine Orb in exalted, shortcuts, recent checks
+// PoE2: the three rates everyone trades by, one orb on the left and what it is worth on the right
+// (d: poe2:divine's answer; mini: one slim line for a page's header)
+function rateCards(d, mini) {
+  const orb = (name, size) => window.UI.itemPic(name, { size: mini ? size / 2 : size, hint: 'Currency' });
+  const rate = (cls, from, to, v) => h('div', { class: `ov-rate ${cls}`, title: `1 ${from} = ${v > 0 ? v.toFixed(2) : '?'} ${to}, from poe.ninja` },
+    h('div', { class: 'ov-rate-row' }, h('b', {}, '1'), orb(from, 52), h('span', { class: 'ov-rate-eq' }, '='), h('b', {}, v > 0 ? v.toLocaleString('en-US', { maximumFractionDigits: v < 100 ? 1 : 0 }) : '–'), orb(to, mini ? 44 : 34)),
+    mini ? null : h('span', { class: 'ov-rate-l' }, `1 ${from.replace(' Orb', '')} in ${to.replace(' Orb', '')}`));
+  return h('div', { class: 'ov-rates' + (mini ? ' mini' : '') },
+    rate('div', 'Divine Orb', 'Chaos Orb', d?.divineEx / d?.chaosEx),
+    rate('div', 'Divine Orb', 'Exalted Orb', d?.divineEx),
+    rate('chaos', 'Chaos Orb', 'Exalted Orb', d?.chaosEx));
+}
+// the slim line for a header: the last known rates at once, then the current ones
+let lastRates = null;
+function headRates() {
+  const box = h('div', { class: 'head-rates' }, lastRates ? rateCards(lastRates, true) : null);
+  call('poe2:divine').then((d) => { if (d?.divineEx || !lastRates) { lastRates = d; mount(box, rateCards(d, true)); } }).catch(() => {});
+  return box;
+}
+
+// the PoE2 Overview: its own picture, the league and the currency rates, shortcuts, recent checks
 async function renderOverview2() {
   const el = $('page-dashboard');
   const st = S.settings;
   const [bg, d, info] = await Promise.all([call('overviewBg:get').catch(() => null), call('poe2:divine').catch(() => null), call('filter:list').catch(() => null)]);
   const bgUrl = bg?.url || null;
   const hist = (st.history2 || []);
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const checksToday = hist.filter((r) => r.at >= today.getTime()).length;
   const filterName = info?.base ? String(info.base).replace(/\.filter$/i, '') : null;
   const bgButtons = h('div', { class: 'ov-hero-tools' },
     h('button', { class: 'quiet sm', title: 'Pick a picture from your PC for this page', onclick: async () => { try { await call('overviewBg:pick'); renderOverviewNow(); } catch (e) { toast(cleanErr(e), true); } } }, bgUrl ? 'Change picture' : 'Add a picture'),
@@ -683,10 +710,8 @@ async function renderOverview2() {
     h('div', { class: 'ov-hero' + (bgUrl ? ' with-bg' : '') + (bg?.shipped ? ' shipped' : ''), style: bgUrl ? { backgroundImage: `url("${bgUrl}")` } : null },
       h('div', { class: 'ov-hero-in' },
         h('h1', {}, 'Overview'),
-        h('p', { class: 'ov-hero-sub' }, `Path of Exile 2, ${d?.league || 'league not found yet'}${d?.divineEx ? `. A Divine Orb is worth ${fmt(d.divineEx)} exalted right now.` : '.'}`),
-        h('div', { class: 'figures ov-figures' },
-          figure(d?.divineEx ? `${fmt(d.divineEx)} ex` : '–', 'Divine Orb, from poe.ninja'),
-          figure(String(checksToday), `Price checks today (${hk})`))),
+        h('p', { class: 'ov-hero-sub' }, `Path of Exile 2, ${d?.league || 'league not found yet'}`),
+        rateCards(d)),
       bgButtons),
     h('div', { class: 'ov-shortcuts', style: { marginTop: '28px' } },
       [['poe2', 'Price check', `Hover an item in game and press ${hk}`], ['filters', 'Loot filter', filterName ? `${filterName}: tiers, looks and strictness` : 'Pick your PoE2 filter'], ['designer', 'Tier designer', 'One look for every tier'], ['farm', 'What to farm', 'League mechanics by poe.ninja prices'], ['macros', 'Chat macros', 'F1 to F5 in game']]
@@ -1610,7 +1635,7 @@ function gameSoundRows(st, redraw = () => window.renderDesigner?.()) {
 window.gameSoundRows = gameSoundRows;
 
 function appIconBox(st) {
-  const img = h('img', { alt: 'Current icon', width: 48, height: 48, style: { borderRadius: '8px', background: '#0003', objectFit: 'contain' } });
+  const img = h('img', { id: 'appIconNow', alt: 'Current icon', width: 48, height: 48, style: { borderRadius: '8px', background: '#0003', objectFit: 'contain' } });
   call('appIcon:get').then((u) => { img.src = u; }).catch(() => {});
   return [img,
     h('div', { class: 'stack', style: { gap: '6px', flex: 1 } },
@@ -1618,7 +1643,7 @@ function appIconBox(st) {
         [['flask', 'Flask'], ['classic', 'Classic']].map(([k, label]) => h('button', { class: !st.customAppIcon && (st.appIconStyle || 'flask') === k ? 'primary' : 'quiet', 'aria-pressed': String(!st.customAppIcon && (st.appIconStyle || 'flask') === k), onclick: async () => { img.src = await call('appIcon:style', k); S.settings.appIconStyle = k; S.settings.customAppIcon = false; setBrandIcon(); toast(`${label} icon`); renderSettings(); } }, label)),
         h('button', { class: st.customAppIcon ? 'primary' : 'quiet', onclick: async () => { const u = await call('appIcon:pick'); if (u) { img.src = u; S.settings.customAppIcon = true; setBrandIcon(); toast('Icon changed'); renderSettings(); } } }, 'Choose an image…'),
         null),
-      h('span', { class: 'small muted' }, 'Any .png, .jpg or .ico. It is cropped to a square; simple shapes read best at tray size (16 px). The desktop shortcut keeps its own icon.'))];
+      h('span', { class: 'small muted' }, 'The flask takes your theme\'s colour. Your own picture: any .png, .jpg or .ico. It is cropped to a square; simple shapes read best at tray size (16 px). The desktop shortcut keeps its own icon.'))];
 }
 
 async function renderSettingsNow() {

@@ -381,7 +381,7 @@ async function renderFiltersNow() {
         h('button', { class: 'sm', onclick: () => window.open('https://www.filterblade.xyz/?game=Poe1') }, 'Open FilterBlade'),
         h('button', { class: 'quiet sm', onclick: () => { try { localStorage.setItem('fbAgeHidden', `${info.base}|${a.version}|${a.latest || ''}`); } catch { /* */ } ageBox.replaceChildren(); } }, 'Not now'))));
   }).catch(() => {});
-  const show = () => { mount(el, pageHead(p2 ? 'Loot filter (PoE2)' : 'Loot filter', p2 ? 'Your Path of Exile 2 filter (NeverSink\'s or FilterBlade\'s), with your own tiers and looks on top. The original file is never changed.' : 'Your FilterBlade filter, with your own tiers and looks on top. The original file is never changed.', themeMenu(themes, !!view?.types?.length)), fileBar, strictBar, tabs, ageBox, staleBox, body); };
+  const show = () => { mount(el, pageHead(p2 ? 'Loot filter (PoE2)' : 'Loot filter', p2 ? 'Your Path of Exile 2 filter (NeverSink\'s or FilterBlade\'s), with your own tiers and looks on top. The original file is never changed.' : 'Your FilterBlade filter, with your own tiers and looks on top. The original file is never changed.', p2 ? headRates() : null, themeMenu(themes, !!view?.types?.length)), fileBar, strictBar, tabs, ageBox, staleBox, body); };
   // the tier pages are built first and put on screen in one go: showing an empty page while the
   // cluster or base data loads made the page collapse, which threw you back to the top
   if (FB.tab === 'tiers' && info.base && !info.missing && view?.types?.length) {

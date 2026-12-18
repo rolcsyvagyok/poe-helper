@@ -180,7 +180,8 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     if (!(chaosEx > 0)) throw new Error('poe.ninja has no Chaos Orb price for PoE2 right now.');
     const data = {};
     for (const l of lists) {
-      try { data[l] = (await ninja2.rows(league, l)).map((r) => ({ ...r, chaos: exact(r.chaos / chaosEx) })); } catch (e) { log('poe2 tier prices', l, e.message); }
+      const own = OWN_ROWS2[type]?.[l];
+      try { data[l] = (await ninja2.rows(league, l)).filter((r) => !own || own.test(r.name)).map((r) => ({ ...r, chaos: exact(r.chaos / chaosEx) })); } catch (e) { log('poe2 tier prices', l, e.message); }
     }
     const div = await ninja2.divineInEx(league).catch(() => null);
     return { league, data, divine: div > 0 ? exact(div / chaosEx) : null, chaosEx };
@@ -215,6 +216,12 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
   return { art, tierPriceData, priceText, tradePrepare, tradeSiteUrl, tradeSearch, tradeBulk, getLeague, leagues, ninja2, gemNames, gemPrice, gemSaved };
 }
 
+// lists a category shares with others: only these names are its own (the rest, like keys and logbooks, have their own rules)
+const OWN_ROWS2 = {
+  currency: { Fragments: /^Shattered Triskelion$/, Expedition: /\bFlux\b/, Abyss: /^(?!.*Gaze$)/ },
+  'currency->omen': { Fragments: /^Head of the King$/ },
+  'sockets->general': { Abyss: /Gaze$/ },
+};
 // no floating-point dust: 2.9999999999999996c would miss a "3c" tier
 const exact = (x) => Number(x.toPrecision(12));
 const round = (x) => (x == null ? null : x >= 10 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100);

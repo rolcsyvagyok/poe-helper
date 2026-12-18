@@ -193,7 +193,7 @@ Item labels use the game's **Fontin SmallCaps** when it's installed on your syst
 
 ## Pictures
 
-The Overview background (`assets/overview-bg.jpg`) is *The Abbey in the Oakwood* by Caspar David Friedrich (1809–1810, Alte Nationalgalerie, Berlin), cropped and darkened. The painting is in the public domain. You can pick your own picture on the Overview page.
+The Overview pictures (`assets/overview-<theme>.jpg`, one per theme) are painted by code made for PoE Helper (`scripts/overview-art`). You can pick your own picture on the Overview page.
 
 ## Credits
 

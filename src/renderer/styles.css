@@ -1430,6 +1430,21 @@ html[data-ui-theme] .rail .nav-group { font: 400 12.5px var(--item); text-transf
 .ov-hero.with-bg .ov-hero-sub { color: #c9cbd2; }
 .ov-figures { gap: 10px; }
 .ov-hero .figure { background: #0f1116b3; border: 1px solid #ffffff12; border-radius: 10px; padding: 12px 16px; backdrop-filter: blur(6px); }
+/* the PoE2 Overview's rates: 1 orb = so many of another */
+.ov-hero-in:has(.ov-rates) { max-width: none; }
+.ov-rates { display: flex; flex-wrap: wrap; gap: 12px; }
+.ov-rate { --glow: #7fc4ff; display: grid; gap: 6px; justify-items: center; min-width: 210px; padding: 12px 18px 12px; border-radius: 14px; border: 1px solid #ffffff1f; background: radial-gradient(130px 90px at 50px 40px, color-mix(in srgb, var(--glow) 26%, transparent), transparent), #0c0d12d9; }
+.ov-rate.chaos { --glow: #f0c26a; }
+.ov-rate-row { display: flex; align-items: center; gap: 10px; }
+.ov-rate .item-pic { background: none; border: 0; filter: drop-shadow(0 3px 6px #000c); }
+.ov-rate-eq { color: #b9bcc6; font-size: 18px; }
+.ov-rate b { font: 400 34px/1 var(--item); color: #fff; text-shadow: 0 2px 8px #000; font-variant-numeric: lining-nums; }
+.ov-rate-l { font-size: 12.5px; color: #c9cbd2; }
+.ov-rates.mini { gap: 8px; }
+.ov-rates.mini .ov-rate { min-width: 0; padding: 4px 12px; border-radius: 999px; background: radial-gradient(60px 40px at 34px 50%, color-mix(in srgb, var(--glow) 30%, transparent), transparent), #0c0d12d9; }
+.ov-rates.mini .ov-rate-row { gap: 6px; }
+.ov-rates.mini .ov-rate b { font-size: 19px; }
+.ov-rates.mini .ov-rate-eq { font-size: 14px; }
 .ov-hero-tools { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; opacity: .55; transition: opacity .15s; }
 .ov-hero:hover .ov-hero-tools, .ov-hero-tools:focus-within { opacity: 1; }
 .ov-hero-tools button { background: #0f1116cc; }
@@ -2608,16 +2623,6 @@ body.rw { background: transparent; overflow: hidden; user-select: none; }
 .xc-verdict { font-family: system-ui, sans-serif; font-size: 0.8em; font-weight: 600; color: #f0cf8a; margin-left: 0.3em; letter-spacing: 0.02em; }
 .xc-more { font-family: system-ui, sans-serif; font-size: 0.8em; color: #c2b192; margin-left: 0.3em; }
 .xc-hint { font-family: system-ui, sans-serif; font-size: 0.75em; color: #ab9b82; font-style: italic; }
-
-/* ================= PoE2: the same theme with a warm ember touch, so you can see which game you are in =================
-   On top of any theme: a faint glow from the top, a gold name and menu marker, an ember line along the menu. */
-body[data-game="poe2"] { --nav-bar: #d9a55b; --p2-ember: #c8632a; }
-body[data-game="poe2"] .main { background: radial-gradient(1100px 420px at 80% -140px, #c8632a1f, transparent 70%) fixed; }
-body[data-game="poe2"] .rail { box-shadow: inset -1px 0 0 #c8632a40; }
-body[data-game="poe2"] .rail .name { color: #e8c38a; text-shadow: 0 0 18px #c8632a55, 0 1px 0 #000; }
-body[data-game="poe2"] .rail nav button.active { box-shadow: inset 2px 0 0 #d9a55b; }
-body[data-game="poe2"] .rail nav button.active .nav-ic { color: #d9a55b; }
-body[data-game="poe2"] .game-switch button.on { background: linear-gradient(#d9a55b, #a8692c); color: #1a0f05; box-shadow: 0 0 12px #c8632a55; }
 
 /* the tier's price (set on Auto-tiering) next to its name: number and orb picture */
 .fb-tier-price { display: inline-flex; align-items: center; gap: 3px; margin-left: 10px; font-size: 15px; font-weight: 600; color: #e8e2cf; vertical-align: middle; }
