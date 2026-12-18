@@ -10,6 +10,9 @@ function protectedOf2(types) {
   return out;
 }
 
+/** The chancing bases the filter shows: white ones keep the chance look, whatever their tier on Base ranks. */
+const chanceOf2 = (types) => protectedOf2(types.filter((t) => t.type === 'chancing'));
+
 /** The filter's special bases (Breach rings, Breach crafting bases, other special bases): never on Base ranks, the filter's own rules decide them. */
 function specialOf2(types) {
   const out = new Set();
@@ -17,4 +20,4 @@ function specialOf2(types) {
   return out;
 }
 
-module.exports = { protectedOf2, specialOf2 };
+module.exports = { protectedOf2, chanceOf2, specialOf2 };

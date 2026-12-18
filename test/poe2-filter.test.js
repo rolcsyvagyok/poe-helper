@@ -236,6 +236,12 @@ test('PoE2: FilterBlade\'s unique colours are set up once, and a tier you styled
   assert.deepEqual(st['uniques|multispecialhigh'].icon.color, 'Blue');
   assert.deepEqual(st['uniques|t2'], mine, 'your own look wins');
   assert.equal(svc.settings.get('uniqueLooks2Done'), true);
+  assert.deepEqual(st['uniques|multispecialhigh'].background, [175, 96, 37, 255], 'multi-bases: the unique brown');
+  // the light orange it was before 3.0.6 turns brown, the rest of the look stays
+  const old = { ...st['uniques|multispecialhigh'], background: [234, 178, 90, 255] };
+  svc.settings.set('tierPatch', { styles: { ...st, 'uniques|multispecialhigh': old } });
+  svc.tierViewNow();
+  assert.deepEqual(svc.settings.get('tierPatch').styles['uniques|multispecialhigh'], st['uniques|multispecialhigh']);
   // once: changing it back later isn't undone
   svc.settings.set('tierPatch', { styles: {} });
   svc.tierViewNow();
@@ -354,4 +360,33 @@ test('each game keeps its own theme, and Breach never shows in PoE1', () => {
   assert.equal(to('poe2', 'poe1'), 'midnight', 'no PoE1 look known: the default, not Breach');
   svc.importAppSettings(shared);
   assert.equal(svc.settings.get('uiTheme'), 'midnight');
+});
+
+test('PoE2 chancing bases: green once, the two belts in by default, and above Base ranks when white', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-p2c-'));
+  const fdir = path.join(dir, 'poe2');
+  fs.mkdirSync(fdir);
+  const C = (tier, base) => `Show # $type->chancing $tier->${tier}\n  Rarity Normal\n  BaseType == "${base}"\n  SetBackgroundColor 9 9 9 255\n\n`;
+  fs.writeFileSync(path.join(fdir, 'Mine.filter'), P2 + '\n' + C('chancea', 'Heavy Belt') + C('chanceany', 'Silver Charm'));
+  const svc = createServices({ dataDir: path.join(dir, 'data'), secrets: { encrypt: (x) => x, decrypt: () => null }, fetchImpl: async () => ({ ok: false }), log: () => {} });
+  svc.switchGameFilter('poe1', 'poe2'); svc.settings.set('game', 'poe2');
+  const levels = svc.designerState().draft.levels;
+  const { text, border, background } = levels[3];
+  const mine = { text: [1, 2, 3, 255], background: [4, 5, 6, 255] };
+  svc.settings.patch({ filterDir: fdir, baseFilter: 'Mine.filter', tierPatch: { styles: { 'chancing|chancea': { text, border, background }, 'chancing|chanceany': mine } } });
+  const bases = () => svc.tierViewNow().types.find((t) => t.type === 'chancing').tiers.find((t) => t.tier === 'chancea').bases;
+  assert.deepEqual([...bases()].sort(), ['Heavy Belt', 'Utility Belt']);
+  svc.designerApply({ levels });
+  const st = svc.settings.get('tierPatch').styles;
+  assert.deepEqual(st['chancing|chancea'].background, [0, 50, 0, 255], 'green, and a design leaves it alone');
+  assert.deepEqual(st['chancing|chanceany'], mine, 'your own look stays');
+  // moved out by hand: not put back
+  svc.moveBases('chancing', ['Utility Belt'], 'chanceany');
+  assert.deepEqual(bases(), ['Heavy Belt']);
+  // whatever its tier on Base ranks, a white one hits the chance rule; a rare one still goes by its tier
+  svc.settings.patch({ priceMoves2: { i82: { 'Heavy Belt': 'S' } } });
+  const f = require('../src/core/filter/parser').parse(fs.readFileSync(svc.filters.write(), 'utf8'));
+  const hit = (rarity) => require('../src/core/filter/matcher').explain(f, { rarity, baseType: 'Heavy Belt', typeLine: 'Heavy Belt', itemClass: 'Belts', itemLevel: 82, flags: {} });
+  assert.match(hit('Normal').comment, /chancing/);
+  assert.match(hit('Rare').comment, /Base ranks: rare/);
 });

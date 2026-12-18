@@ -115,6 +115,7 @@ const DEFAULT_SETTINGS = {
   hideSynthesised: false, // and synthesised ones
   bigBeltsDone: false,
   uniqueDesignFixV1: false, // PoE2: design colours taken off the unique tiers once on this filter
+  chanceBases2Done: false, // PoE2: the chancing bases' green look and default belts were set up once on this filter
   uniqueLooks2Done: false, // PoE2: FilterBlade's unique colours were set up once on this filter
   bigBeltsLookV2: false,
   gigaOwnLook: false, // you edited the Giga look yourself, so it stops following the top currency tier
@@ -917,13 +918,13 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // ---------- loot filter settings to share: everything you set up for the filter, in one file ----------
   // Not in it: your account, login, league, filter folder, which filter file you use, history, saved themes.
   const FILTER_KEYS = ['sizeAdjust', 'alwaysShow', 'collectHide', 'uniqueCollection', 'collectHideBelow', 'collectedHideBases', 'collectMissingBases', 'rankUnidRarity', 'rankStrands', 'mapHide', 'waystoneHide', 'strictness', 'tierPatch', 'overrides', 'economy', 'clusterGrid', 'clusterAuto', 'clusterAutoCells', 'talismans', 'talismanRest', 'baseMatrix', 'baseMatrixOpts', 'baseRanks', 'hiddenGroups', 'campaignHide', 'showAllCurrency', 'rankKinds', 'rankCraftIlvl', 'rankIlvl', 'rankUnidTier',
-    'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'baseMin2', 'baseLooks2', 'priceMoves2', 'baseQuality2',
-    'gigaOwnLook', 'bigBeltsOwnLook', 'gigaDone', 'bigBeltsDone', 'gigaDeleted', 'bigBeltsDeleted', 'uniqueLooks2Done', 'uniqueDesignFixV1'];
+    'hideFractured', 'hideSynthesised', 'myBases', 'myBasesStyle', 'categoryLayout', 'filterPins', 'priceReview', 'designer', 'baseMin2', 'baseTierFrom2', 'baseLooks2', 'priceMoves2', 'baseQuality2',
+    'gigaOwnLook', 'bigBeltsOwnLook', 'gigaDone', 'bigBeltsDone', 'gigaDeleted', 'bigBeltsDeleted', 'uniqueLooks2Done', 'uniqueDesignFixV1', 'chanceBases2Done'];
   // what you set up for one filter, kept with that filter: a new filter starts with nothing hidden or moved by the
   // app (only what the filter itself hides), and switching back brings your setup back. Your looks (Tier
   // designer), unique collection list, My bases, page layout and pins stay the same for every filter.
   // (the Giga and Big belts tiers are made per filter: each filter gets its own)
-  const SHARED_FILTER_KEYS = new Set(['designer', 'uniqueCollection', 'myBases', 'myBasesStyle', 'baseMin2', 'baseLooks2', 'priceMoves2', 'baseQuality2', 'categoryLayout', 'filterPins', 'priceReview', 'sizeAdjust', 'strictness']);
+  const SHARED_FILTER_KEYS = new Set(['designer', 'uniqueCollection', 'myBases', 'myBasesStyle', 'baseMin2', 'baseTierFrom2', 'baseLooks2', 'priceMoves2', 'baseQuality2', 'categoryLayout', 'filterPins', 'priceReview', 'sizeAdjust', 'strictness']);
   const PROFILE_KEYS = FILTER_KEYS.filter((k) => !SHARED_FILTER_KEYS.has(k));
   // a synced filter can get a new file name when the game downloads it again: kept by its own name
   function profileKey(base) {
@@ -1207,7 +1208,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     t2: { text: W, border: W, background: O, icon: 'Yellow' },
     t3: { text: O, border: [53, 13, 13, 255], background: [53, 13, 13, 255] },
     hideable: { text: O, border: O, background: K },
-    multispecialhigh: { text: K, border: K, background: [234, 178, 90, 255], icon: 'Blue' },
+    multispecialhigh: { text: K, border: K, background: O, icon: 'Blue' },
     multispecial: { text: K, border: K, background: O, icon: 'Blue' },
     t3boss: { text: [220, 170, 255, 255], border: [220, 170, 255, 255], background: [60, 20, 75, 255], icon: 'Purple' }, // boss drops: their own colour
   };
@@ -1232,6 +1233,15 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     } finally { gigaBusy = false; }
   }
 
+  // PoE2: the valuable multi-bases (Wide Belt…) were light orange by default until 3.0.5; they are the unique brown now
+  function brownMultiBases2() {
+    const key = 'uniques|multispecialhigh';
+    const patch = settings.get('tierPatch') || {};
+    const st = patch.styles?.[key];
+    if (String(st?.background) !== '234,178,90,255' || String(st.text) !== String(K)) return null;
+    return savePatch(tiers.withStyle(patch, key, { ...st, background: O }));
+  }
+
   // PoE2, once per filter: applying a design used to paint its colours on the unique tiers. Those get their unique look
   // back (ensureUniqueLooks2); a look you made yourself stays.
   function fixDesignedUniques2() {
@@ -1243,6 +1253,31 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     if (!painted.length) return null;
     settings.set('uniqueLooks2Done', false);
     return savePatch(painted.reduce((p, k) => tiers.withStyle(p, k, null), patch));
+  }
+
+  // PoE2, once per filter: chancing bases are green with a hexagon (a design used to paint them; a look you made stays),
+  // and Heavy Belt and Utility Belt are in them unless you moved them
+  const CHANCE_LOOK2 = { text: [125, 255, 89, 255], border: [125, 255, 89, 255], background: [0, 50, 0, 255], beam: { color: 'Green', temp: false }, icon: { size: 0, color: 'Green', shape: 'Hexagon' } };
+  function ensureChanceBases2(view) {
+    const ch = view?.types.find((t) => t.type === 'chancing');
+    if (gigaBusy || !ch) return null;
+    gigaBusy = true;
+    try {
+      settings.set('chanceBases2Done', true);
+      let patch = settings.get('tierPatch') || {};
+      const colours = (st) => JSON.stringify([st?.text, st?.border, st?.background]);
+      const design = new Set(Object.values(designer.currentLevels((k) => settings.get(k))).map(colours));
+      for (const t of ch.tiers) {
+        const own = patch.styles?.[t.key];
+        if (own && !design.has(colours(own))) continue;
+        patch = tiers.withStyle(patch, t.key, { ...(t.style || {}), ...CHANCE_LOOK2, fontSize: 45 });
+      }
+      const to = ch.tiers.find((t) => t.tier === 'chancea');
+      for (const b of to ? ['Heavy Belt', 'Utility Belt'] : []) {
+        if (!patch.moves?.[`chancing\t${b}`] && !ch.tiers.some((t) => t.bases.includes(b) && !t.off && t.action !== 'Hide')) patch = tiers.withMove(patch, 'chancing', b, 'chancea');
+      }
+      return savePatch(patch);
+    } finally { gigaBusy = false; }
   }
 
   // the tiers as the game will have them at a strictness level (your own changes on top)
@@ -1326,8 +1361,11 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     }
     // Path of Exile 2: none of the PoE1 upgrades below (Giga, Big belts…: PoE1 items)
     if (gameNow() === 'poe2') {
+      const brown = brownMultiBases2();
+      if (brown?.view) return brown.view;
       if (!settings.get('uniqueDesignFixV1')) { const r = fixDesignedUniques2(); if (r?.view) return r.view; }
       if (!settings.get('uniqueLooks2Done') && !gigaBusy) { const r = ensureUniqueLooks2(viewCache.view); if (r?.view) return r.view; }
+      if (!settings.get('chanceBases2Done') && !gigaBusy) { const r = ensureChanceBases2(viewCache.view); if (r?.view) return r.view; }
       return viewCache.view;
     }
     // 1.0.10: resetting a category used to drop the Giga tier for good; bring it back once.
@@ -1509,7 +1547,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
    * shown and its look. min: { key: 'rare:i82', value: 'A' | 'none' }; move: { level, names, tier } (tier null: back to
    * its price); look: { key, style } (style null: the default look).
    */
-  function basePrices2({ min, move, look, quality } = {}) {
+  function basePrices2({ min, tierFrom, move, look, quality } = {}) {
     const P = require('../core/poe2/base-prices2');
     let target = null;
     if (min) {
@@ -1524,6 +1562,11 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       all[move.level] = lv;
       settings.set('priceMoves2', all);
     }
+    // the lowest item tier tiered rares show from, per item level band
+    if (tierFrom) {
+      if (!P.LEVELS2.some(([l]) => l === tierFrom.level) || !P.FROMS2.includes(tierFrom.value)) throw new Error('Unknown item tier.');
+      settings.set('baseTierFrom2', { ...P.tierFrom2(settings.get('baseTierFrom2')), [tierFrom.level]: tierFrom.value });
+    }
     if (look) {
       if (!P.KEYS2.includes(look.key)) throw new Error('Unknown kind.');
       const all = { ...(settings.get('baseLooks2') || {}) };
@@ -1537,13 +1580,13 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       if ('style' in quality) { if (quality.style && typeof quality.style === 'object') q.style = quality.style; else delete q.style; }
       settings.set('baseQuality2', q);
     }
-    if ((min || move || look || quality) && filters.basePath()) target = filters.write();
+    if ((min || tierFrom || move || look || quality) && filters.basePath()) target = filters.write();
     const data = require('../core/poe2/base-prices2.json');
     const bases = require('../core/poe2/bases2.json').bases;
     const own = settings.get('baseLooks2') || {};
     const special = specialBases2();
     return { date: data.date, divineEx: data.divineEx, chaosEx: data.chaosEx, tiers: P.TIERS2, few: P.FEW2, target,
-      cats: P.CATS2, min: P.mins2(settings.get('baseMin2')), quality: P.quality2(settings.get('baseQuality2')),
+      cats: P.CATS2, min: P.mins2(settings.get('baseMin2')), tierFrom: P.tierFrom2(settings.get('baseTierFrom2')), froms: P.FROMS2, quality: P.quality2(settings.get('baseQuality2')),
       looks: Object.fromEntries(P.KEYS2.map((k) => [k, { style: own[k] || P.defaultLook2(k), own: !!own[k] }])),
       levels: P.LEVELS2.map(([id, label]) => ({ id, label })), rows: P.priceTiers2(bases, data, P.TIER_LEVEL2, settings.get('priceMoves2')?.[P.TIER_LEVEL2]).filter((r) => !special.has(r.name)),
       // the base as the game shows it, for the hover card: properties (with "Requires") and implicits
@@ -1557,9 +1600,11 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   }
   function baseRank2(item) {
     const P = require('../core/poe2/base-prices2');
-    const key = P.kindOf2(item);
+    const key = P.kindOf2(item, settings.get('baseTierFrom2'));
     const base = item.baseType || item.typeLine;
     if (!key || !base || specialBases2().has(base)) return null;
+    // a white chancing base has the chance look, not its tier's
+    if (item.rarity === 'Normal' && require('../core/filter/ranks2').chanceOf2(tierViewNow()?.types || []).has(base)) return null;
     const row = P.priceTiers2(require('../core/poe2/bases2.json').bases, require('../core/poe2/base-prices2.json'), P.TIER_LEVEL2, settings.get('priceMoves2')?.[P.TIER_LEVEL2]).find((r) => r.name === base);
     if (!row) return null;
     const shown = P.keptTiers2(P.mins2(settings.get('baseMin2'))[key]).includes(row.tier);
@@ -1989,8 +2034,9 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const again = (t) => {
       if (t === 'currency') { settings.set('gigaDone', false); settings.set('gigaDeleted', false); }
       if (/^uniques/.test(t)) { settings.set('bigBeltsDone', false); settings.set('bigBeltsDeleted', false); settings.set('uniqueLooks2Done', false); }
+      if (t === 'chancing') settings.set('chanceBases2Done', false);
     };
-    if (all) { patch = {}; again('currency'); again('uniques'); }
+    if (all) { patch = {}; again('currency'); again('uniques'); again('chancing'); }
     if (key) patch = tiers.withStyle(patch, key, null);
     if (type && base) patch = tiers.withoutMove(patch, type, base);
     // a whole category (or several): every move, look and Shown/Hidden/Off change in it

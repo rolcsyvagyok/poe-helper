@@ -36,7 +36,8 @@ function priceTiers2(bases, data, level, moves = {}) {
 }
 
 // ---------- the eight kinds of drop ----------
-// a tiered rare is an unidentified rare that shows an item tier ("Imperial Greathelm (Tier 2)")
+// a tiered rare is an unidentified rare that shows an item tier ("Imperial Greathelm (Tier 2)"); one with no tier on
+// its label counts as tier 1 for the game, so the rule starts at 2
 const CATS2 = [
   { id: 'normal', name: 'Normal', rarity: 'Normal' },
   { id: 'magic', name: 'Magic', rarity: 'Magic' },
@@ -44,6 +45,9 @@ const CATS2 = [
   { id: 'tiered', name: 'Tiered rare', rarity: 'Rare', tiered: true },
 ];
 const KEYS2 = LEVELS2.flatMap(([l]) => CATS2.map((c) => `${c.id}:${l}`));
+// the lowest item tier a tiered rare needs, per item level band (settings.baseTierFrom2); a lower one counts as a plain rare
+const FROMS2 = [2, 3, 4, 5];
+const tierFrom2 = (v) => Object.fromEntries(LEVELS2.map(([l]) => [l, FROMS2.includes(v?.[l]) ? v[l] : 2]));
 const MINS2 = ['S', 'A', 'B', 'C', 'none']; // the lowest tier shown
 const DEFAULT_MIN2 = { 'normal:i80': 'S', 'magic:i80': 'S', 'rare:i80': 'S', 'tiered:i80': 'A', 'normal:i82': 'A', 'magic:i82': 'A', 'rare:i82': 'A', 'tiered:i82': 'B' };
 /** The lowest tier shown for every kind, from settings.baseMin2, defaults filled in. */
@@ -83,21 +87,23 @@ const NOT_EXCEPTIONAL = [{ keyword: 'Quality', op: '<', values: ['21'] }, { keyw
  * The filter rules: per item level band and kind (tiered rares first, so the plain rare rule takes the rest), the tiers
  * shown; then one hide for every other normal, magic or rare base in maps (area 65+). Corrupted and mirrored items,
  * quality 21+, 2+ sockets and s.protect (the filter's special and chancing bases) are left to the filter.
- * s: { moves: { i82: { base: tier } }, min: baseMin2, looks: baseLooks2, protect: Set, special: Set (left out entirely), quality: baseQuality2 { on, style } }
+ * White chancing bases (s.chance: Set) get no tier rule, so the filter's chance look shows on them.
+ * s: { moves: { i82: { base: tier } }, min: baseMin2, tierFrom: baseTierFrom2, looks: baseLooks2, protect: Set, special: Set (left out entirely), quality: baseQuality2 { on, style } }
  */
 function baseRules2(bases, data, s = {}) {
   const out = [];
   const min = mins2(s.min);
+  const from = tierFrom2(s.tierFrom);
   const rows = priceTiers2(bases, data, TIER_LEVEL2, s.moves?.[TIER_LEVEL2]).filter((r) => !s.special?.has(r.name));
   for (const [level, label] of LEVELS2) {
     for (const c of [CATS2[3], CATS2[0], CATS2[1], CATS2[2]]) {
       const key = `${c.id}:${level}`;
       for (const t of keptTiers2(min[key])) {
-        const list = rows.filter((r) => r.tier === t).map((r) => r.name).sort();
+        const list = rows.filter((r) => r.tier === t && !(c.id === 'normal' && s.chance?.has(r.name))).map((r) => r.name).sort();
         if (!list.length) continue;
         out.push({ id: `base2-${c.id}-${level}-${t}`, enabled: true, action: 'Show', group: 'prices2', label: `Base ranks: ${c.name.toLowerCase()} ${label.toLowerCase()}, tier ${t}`,
           conditions: [{ keyword: 'Rarity', values: [c.rarity] }, { keyword: 'Corrupted', values: ['False'] }, { keyword: 'Mirrored', values: ['False'] },
-            ...(c.tiered ? [{ keyword: 'Identified', values: ['False'] }, { keyword: 'UnidentifiedItemTier', op: '>=', values: ['1'] }] : []),
+            ...(c.tiered ? [{ keyword: 'Identified', values: ['False'] }, { keyword: 'UnidentifiedItemTier', op: '>=', values: [String(from[level])] }] : []),
             ...BANDS2[level].map(([op, v]) => ({ keyword: 'ItemLevel', op, values: [v] })), { keyword: 'BaseType', op: '==', values: list }],
           style: lookOf2(s.looks, key, t) });
       }
@@ -120,9 +126,9 @@ function baseRules2(bases, data, s = {}) {
 const QUALITY_LOOK2 = { fontSize: 36, border: [90, 170, 255], background: [15, 30, 50, 230], icon: { size: 2, color: 'Blue', shape: 'Square' } };
 const quality2 = (q) => ({ on: q?.on !== false, style: q?.style || QUALITY_LOOK2, own: !!q?.style });
 /** Which kind of drop an item is ('tiered:i82'), or null: not normal/magic/rare, or under item level 80. */
-function kindOf2(item) {
+function kindOf2(item, from = null) {
   const level = item?.itemLevel >= 82 ? 'i82' : item?.itemLevel >= 80 ? 'i80' : null;
-  const cat = item?.rarity === 'Rare' && item.flags?.unidentified && item.unidTier >= 1 ? 'tiered' : CATS2.find((c) => !c.tiered && c.rarity === item?.rarity)?.id;
+  const cat = item?.rarity === 'Rare' && item.flags?.unidentified && item.unidTier >= tierFrom2(from)[level] ? 'tiered' : CATS2.find((c) => !c.tiered && c.rarity === item?.rarity)?.id;
   return level && cat ? `${cat}:${level}` : null;
 }
-module.exports = { TIER_LEVEL2, kindOf2, quality2, QUALITY_LOOK2, PRICE_TIERS2, TIERS2, FEW2, LEVELS2, CATS2, KEYS2, MINS2, DEFAULT_MIN2, endgame2, mins2, keptTiers2, defaultLook2, lookOf2, baseRules2, priceTier2, priceTiers2 };
+module.exports = { TIER_LEVEL2, kindOf2, quality2, QUALITY_LOOK2, PRICE_TIERS2, TIERS2, FEW2, LEVELS2, CATS2, KEYS2, MINS2, FROMS2, tierFrom2, DEFAULT_MIN2, endgame2, mins2, keptTiers2, defaultLook2, lookOf2, baseRules2, priceTier2, priceTiers2 };

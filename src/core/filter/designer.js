@@ -261,8 +261,8 @@ function rareYellowLook(t, levels) {
   return look;
 }
 
-// PoE2 uniques have looks of their own (UNIQUE_LOOKS2 in services.js): a design never colours them
-const ownLooks = (view, type) => view.game === 'poe2' && /^uniques(->|$)/.test(type);
+// PoE2 uniques and chancing bases have looks of their own (UNIQUE_LOOKS2, CHANCE_LOOK2 in services.js): a design never colours them
+const ownLooks = (view, type) => view.game === 'poe2' && /^(uniques|chancing)(->|$)/.test(type);
 function targetsFor(view, groups = null) {
   const out = [];
   for (const t of view.types) {
