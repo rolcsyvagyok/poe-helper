@@ -25,7 +25,7 @@ const VERSION = require('../../package.json').version;
 
 const DEFAULT_SETTINGS = {
   leagueOverride: '',
-  uiTheme: 'midnight', // the app's look: 'midnight' (default), 'atlas', 'hideout', 'vaal' or 'dark'
+  uiTheme: 'midnight', // the app's look: 'midnight' (default), 'atlas', 'hideout', 'vaal', 'dark' or 'breach' (PoE2 only); kept per game
   accountName: '',
   collectAutoHours: 3, // My collection: tick new uniques from the Unique stash tab every N hours (0: only on the button)
   collectAutoAt: 0,
@@ -981,6 +981,10 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
       else if (k in DEFAULT_SETTINGS) settings.data[k] = structuredClone(DEFAULT_SETTINGS[k]);
       else delete settings.data[k];
     }
+    // each game remembers its own look; until you pick one there, the other game's stays on (Breach is PoE2 only)
+    const look = settings.data.uiTheme;
+    parked[from].uiTheme = look;
+    settings.data.uiTheme = back.uiTheme || (look === 'breach' ? 'midnight' : look);
     delete parked[to];
     settings.data.gameFilters = parked;
     settings.save();
@@ -1026,6 +1030,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     const ok = (k, v) => (k === 'chatMacros' || k === 'tradeSearches' || k === 'regexPresets' || k === 'regexFavMods' || k === 'filterPins' ? Array.isArray(v)
       : DEFAULT_SETTINGS[k] == null || v == null || typeof v === typeof DEFAULT_SETTINGS[k]);
     for (const k of APP_KEYS) if (k in data.settings && ok(k, data.settings[k])) { settings.data[k] = data.settings[k]; n++; }
+    if (settings.data.uiTheme === 'breach' && gameNow() !== 'poe2') settings.data.uiTheme = 'midnight'; // PoE2 only
     // chat macros type into your game chat: keep them to a key and one line of text each
     if (Array.isArray(settings.data.chatMacros)) settings.data.chatMacros = settings.data.chatMacros.slice(0, 12).map((m) => ({ key: String(m?.key || ''), text: String(m?.text || '').replace(/[\r\n]+/g, ' ').slice(0, 250), send: m?.send !== false })).filter((m) => m.key);
     settings.save();
@@ -4061,7 +4066,8 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   if (/^(wraeclast|vastiri)$/.test(settings.get('uiTheme') || '')) settings.set('uiTheme', 'midnight');
   {
     const parked = settings.get('gameFilters') || {};
-    if (Object.values(parked).some((p) => p && 'uiTheme' in p)) settings.set('gameFilters', Object.fromEntries(Object.entries(parked).map(([g, p]) => { const { uiTheme, ...rest } = p || {}; return [g, rest]; })));
+    const old = (p) => /^(wraeclast|vastiri)$/.test(p?.uiTheme || '');
+    if (Object.values(parked).some(old)) settings.set('gameFilters', Object.fromEntries(Object.entries(parked).map(([g, p]) => { if (!old(p)) return [g, p]; const { uiTheme, ...rest } = p; return [g, rest]; })));
   }
   // PoB2 in PoE2: the Path of Building setup is kept per game. Someone already in PoE2 mode has PoE1's setup live: park it as PoE1's
   if (!settings.get('pobPerGame')) {

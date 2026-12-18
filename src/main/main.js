@@ -6,6 +6,7 @@ app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 const path = require('path');
 const fs = require('fs');
 const { createServices } = require('./services');
+const { ICON_TINTS, tintBitmap } = require('../core/icon-tint');
 
 // ---------- poelab through Chromium ----------
 // poelab is behind Cloudflare, which turns some plain requests away (403), e.g. on a new network.
@@ -568,18 +569,34 @@ const ASSETS = path.join(__dirname, '..', '..', 'assets');
 const iconStyle = () => (services?.settings.get('appIconStyle') === 'classic' ? 'classic' : 'flask');
 const assetFile = (base, ext) => path.join(ASSETS, `${base}${iconStyle() === 'classic' ? '-classic' : ''}${ext}`);
 
+// the flask's liquid follows the theme; the classic icon and your own picture stay as they are
+const iconTint = () => (services && !services.settings.get('customAppIcon') && iconStyle() === 'flask' ? ICON_TINTS[services.settings.get('uiTheme')] : null);
+function flaskImage(file) {
+  const img = nativeImage.createFromBuffer(fs.readFileSync(path.join(ASSETS, file)));
+  const tint = iconTint();
+  if (!tint) return img;
+  const { width, height } = img.getSize();
+  return nativeImage.createFromBitmap(tintBitmap(img.toBitmap(), width, tint), { width, height });
+}
+
 /** Your own icon if you picked one (Settings → Tray and app icon), else the chosen built-in one. */
 function appIconImage() {
   if (services?.settings.get('customAppIcon')) {
     const img = nativeImage.createFromPath(customIconPath());
     if (!img.isEmpty()) return img;
   }
+  if (iconTint()) return flaskImage('icon.png');
   const img = nativeImage.createFromPath(assetFile('icon', '.png'));
   return img.isEmpty() ? nativeImage.createFromPath(DEFAULT_ICON) : img;
 }
 
 /** The tray gets its own close-cropped 16/32 px drawing (tray.png + tray@2x.png) unless you picked an icon. */
 function trayImage() {
+  if (iconTint()) {
+    const t = flaskImage('tray.png');
+    t.addRepresentation({ scaleFactor: 2, dataURL: flaskImage('tray@2x.png').toDataURL() });
+    return t;
+  }
   if (!services?.settings.get('customAppIcon')) {
     const t = nativeImage.createFromPath(assetFile('tray', '.png'));
     if (!t.isEmpty()) return t;
@@ -589,10 +606,11 @@ function trayImage() {
 
 // An .ico from any picture: a PNG entry for 256 px and classic 32-bit bitmaps for the small sizes, because
 // the taskbar and title bar can't always read PNG-compressed small icons (they show a blank square)
-function imageToIco(img) {
+// (small: a version drawn for the small sizes)
+function imageToIco(img, small = img) {
   const sizes = [256, 48, 32, 24, 16];
   const datas = sizes.map((s) => {
-    const im = img.resize({ width: s, height: s, quality: 'best' });
+    const im = (s >= 256 ? img : small).resize({ width: s, height: s, quality: 'best' });
     if (s >= 256) return im.toPNG();
     const bgra = im.toBitmap(); // top-down BGRA rows
     const row = s * 4;
@@ -632,6 +650,9 @@ function taskbarIcon() {
         iconPath = path.join(app.getPath('userData'), 'app-icon.ico');
         fs.writeFileSync(iconPath, imageToIco(img));
       }
+    } else if (iconTint()) {
+      iconPath = path.join(app.getPath('userData'), `app-icon-${services.settings.get('uiTheme')}.ico`);
+      fs.writeFileSync(iconPath, imageToIco(appIconImage(), flaskImage('icon-small.png')));
     } else if (iconStyle() === 'classic') {
       iconPath = path.join(app.getPath('userData'), 'app-icon-classic.ico');
       fs.writeFileSync(iconPath, fs.readFileSync(path.join(ASSETS, 'icon-classic.ico')));
@@ -651,7 +672,8 @@ function applyAppIcon() {
   const img = appIconImage();
   taskbarIcon();
   if (tray) tray.setImage(trayImage());
-  if (mainWin && !img.isEmpty() && services?.settings.get('customAppIcon')) mainWin.setIcon(img.resize({ width: 256, height: 256, quality: 'best' }));
+  if (iconTint() && process.platform === 'win32') return; // taskbarIcon set the window's icon too
+  if (mainWin && !img.isEmpty() && (iconTint() || services?.settings.get('customAppIcon'))) mainWin.setIcon(img.resize({ width: 256, height: 256, quality: 'best' }));
   else if (mainWin) mainWin.setIcon(assetFile('icon', process.platform === 'win32' ? '.ico' : '.png'));
 }
 
@@ -1320,6 +1342,7 @@ function registerIpc() {
     if ('clipboardMode' in clean || gameSwitched) startClipboardWatcher();
     if ('game' in clean) { const name = clean.game === 'poe2' ? 'PoE2 Helper' : 'PoE1 Helper'; try { mainWin?.setTitle(name); tray?.setToolTip(name); } catch { /* no window */ } }
     if ('uiTheme' in clean || gameSwitched) for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('uiTheme:changed', s.get('uiTheme')); } catch { /* closed */ } }
+    if ('uiTheme' in clean || gameSwitched) applyAppIcon();
     if ('startWithWindows' in clean) applyLoginItem();
     if ('autoSnapshotMin' in clean || 'clientLogPath' in clean) applyAutoSnapshot();
     if (gameSwitched || 'clientLogPath2' in clean) applyCampaignTail();
@@ -1359,8 +1382,8 @@ function registerIpc() {
   handle('trade:bulk', (args) => P().tradeBulk(args || {}));
   handle('poe2:leagues', () => services.poe2.leagues());
   handle('poe2:league', () => services.poe2.getLeague());
-  // the PoE2 Overview: the league and a Divine Orb in exalted (poe.ninja, cached an hour)
-  handle('poe2:divine', async () => { const league = await services.poe2.getLeague(); return { league, divineEx: await services.poe2.ninja2.divineInEx(league).catch(() => null) }; });
+  // the PoE2 Overview: the league, a Divine Orb and a Chaos Orb in exalted (one poe.ninja list, cached an hour)
+  handle('poe2:divine', async () => { const league = await services.poe2.getLeague(); const n2 = services.poe2.ninja2; return { league, divineEx: await n2.divineInEx(league).catch(() => null), chaosEx: await n2.chaosInEx(league) }; });
   handle('poe2:check', (text) => services.poe2.priceText(String(text || '').slice(0, 20000)));
 
   handle('networth:tabs', async (force) => services.ggg.stashTabs(await services.getLeague(), { force: !!force }));
@@ -1905,7 +1928,7 @@ function registerIpc() {
   // small pictures (the menu, Settings) use the version drawn for small sizes, so they don't turn muddy
   // 'mark': the flask alone, without its square, for the menu next to the app's name
   const smallIcon = (kind) => {
-    if (!s.get('customAppIcon') && iconStyle() === 'flask') { const i = nativeImage.createFromPath(path.join(ASSETS, kind === 'mark' ? 'icon-mark.png' : 'icon-small.png')); if (!i.isEmpty()) return i.toDataURL(); }
+    if (!s.get('customAppIcon') && iconStyle() === 'flask') { const i = flaskImage(kind === 'mark' ? 'icon-mark.png' : 'icon-small.png'); if (!i.isEmpty()) return i.toDataURL(); }
     return appIconImage().resize({ width: 64, height: 64, quality: 'best' }).toDataURL();
   };
   handle('appIcon:get', (kind) => smallIcon(kind));
@@ -1926,11 +1949,11 @@ function registerIpc() {
   const bgP2 = () => s.get('game') === 'poe2';
   const overviewBgPath = () => path.join(app.getPath('userData'), bgP2() ? 'overview-bg2.jpg' : 'overview-bg.jpg');
   const bgOffKey = () => (bgP2() ? 'overviewBgOff2' : 'overviewBgOff');
-  // yours if you picked one, else the one that comes with the app (unless you removed it)
+  // yours if you picked one, else the theme's painting (unless you removed it)
   const overviewBgData = () => {
     try {
       const own = overviewBgPath();
-      const shipped = path.join(ASSETS, bgP2() ? 'overview-bg2.jpg' : 'overview-bg.jpg');
+      const shipped = path.join(ASSETS, `overview-${s.get('uiTheme') || 'midnight'}.jpg`);
       const file = fs.existsSync(own) ? own : !s.get(bgOffKey()) && fs.existsSync(shipped) ? shipped : null;
       if (!file) return null;
       return { url: `data:image/jpeg;base64,${fs.readFileSync(file).toString('base64')}`, shipped: file === shipped, credit: null };
@@ -2037,6 +2060,7 @@ function registerIpc() {
     services.applySettings();
     hotkeysPaused = false; registerHotkeys();
     startClipboardWatcher();
+    applyAppIcon();
     for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('uiTheme:changed', s.get('uiTheme')); } catch { /* closed */ } }
   };
   handle('appShare:export', async () => {
@@ -2506,7 +2530,7 @@ app.whenReady().then(async () => {
   createMainWindow();
   createOverlay();
   createTray();
-  if (services.settings.get("customAppIcon") || services.settings.get("appIconStyle") === "classic") applyAppIcon();
+  if (iconTint() || services.settings.get("customAppIcon") || services.settings.get("appIconStyle") === "classic") applyAppIcon();
   // automatic updates from GitHub Releases (installed app only)
   updater = require('./updater').createUpdater({
     app,

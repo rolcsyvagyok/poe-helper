@@ -399,16 +399,21 @@ async function keepScroll(fn) {
 
 // ---------------- the app's look (Settings → Appearance); kept in localStorage too so windows open in it without a flash
 const UI_THEMES = [
-  { id: 'midnight', name: 'Midnight', note: 'Near black and modern (default)', sw: ['#09090b', '#141417', '#f4f4f5', '#3b82f6'] },
-  { id: 'atlas', name: 'Atlas', note: 'Night blue and silver', sw: ['#070a0f', '#0f1720', '#d9ecfb', '#2c6c9a'] },
-  { id: 'hideout', name: 'Hideout', note: 'Stone, bronze and gold', sw: ['#080706', '#15110d', '#e2c48e', '#6b4a1c'] },
-  { id: 'vaal', name: 'Vaal', note: 'Blood red and near black', sw: ['#090506', '#180d0e', '#f2aaa4', '#a31d24'] },
-  { id: 'dark', name: 'Dark', note: 'The quiet slate look', sw: ['#181a20', '#1e2027', '#ece9e2', '#9db8e8'] },
+  { id: 'midnight', name: 'Midnight', note: 'A full moon over dark pine hills (default)', sw: ['#09090b', '#141417', '#f4f4f5', '#3b82f6'] },
+  { id: 'atlas', name: 'Atlas', note: 'A star chart in night blue and silver', sw: ['#070a0f', '#0f1720', '#d9ecfb', '#2c6c9a'] },
+  { id: 'hideout', name: 'Hideout', note: 'Lanterns, a campfire and bronze', sw: ['#080706', '#15110d', '#e2c48e', '#6b4a1c'] },
+  { id: 'vaal', name: 'Vaal', note: 'Pyramids under a blood-red eclipse', sw: ['#090506', '#180d0e', '#f2aaa4', '#a31d24'] },
+  { id: 'breach', name: 'Breach', note: 'Twilight purple and pink, hands on the horizon (PoE2 only)', sw: ['#16071f', '#5a1c78', '#ffd3f1', '#e23fae'], game: 'poe2' },
+  { id: 'dark', name: 'Dark', note: 'Quiet slate mountains in the mist', sw: ['#181a20', '#1e2027', '#ece9e2', '#9db8e8'] },
 ];
 function applyTheme(t) {
   const id = UI_THEMES.some((x) => x.id === t) ? t : 'midnight';
-  if (id === 'dark') delete document.documentElement.dataset.uiTheme;
-  else document.documentElement.dataset.uiTheme = id;
+  const root = document.documentElement.dataset;
+  // the main window and Alt+E: every theme is a scene on top of Midnight's layout (looks.css); the rest only take its
+  // colours from styles.css (Breach has none there: Midnight's)
+  if (document.querySelector('#nav, #ov')) { root.uiTheme = 'midnight'; root.look = id; }
+  else if (id === 'dark') delete root.uiTheme;
+  else root.uiTheme = id === 'breach' ? 'midnight' : id;
   try { localStorage.setItem('uiTheme', id); } catch { /* no storage */ }
   return id;
 }

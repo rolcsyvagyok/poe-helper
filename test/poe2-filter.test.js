@@ -296,3 +296,37 @@ test('PoE2 exchange lists: listingCount is how many were sold, not their worth i
   const r = await n.rows('L', 'Idols');
   assert.deepEqual(r.map((x) => x.listingCount), [32, 1]);
 });
+
+test('PoE2 tier prices: a list shared by categories gives each only its own items', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-p2o-'));
+  const L = { Currency: ['Chaos Orb'], Fragments: ['Shattered Triskelion', 'Head of the King', 'Origin Core', 'Azmeri Reliquary Key'], Expedition: ['Void Flux', 'Thaumaturgic Flux (Level 20)', 'Expedition Logbook'], Abyss: ['Ancient Rib', "Kurgal's Gaze"] };
+  const fetchImpl = async (url) => {
+    const names = L[/type=(\w+)/.exec(url)?.[1]] || [];
+    const id = (n) => (n === 'Chaos Orb' ? 'chaos' : n);
+    return { ok: true, json: async () => ({ core: { primary: 'exalted' }, items: names.map((name) => ({ id: id(name), name })), lines: names.map((n) => ({ id: id(n), primaryValue: 10, volumePrimaryValue: 1000 })) }) };
+  };
+  const svc = createServices({ dataDir: dir, secrets: { encrypt: (x) => x, decrypt: () => null }, fetchImpl, log: () => {} });
+  svc.settings.set('game', 'poe2');
+  svc.settings.set('league2', 'L');
+  const of = async (type) => Object.values((await svc.poe2.tierPriceData(type)).data).flat().map((r) => r.name);
+  assert.deepEqual(await of('currency'), ['Chaos Orb', 'Void Flux', 'Thaumaturgic Flux (Level 20)', 'Ancient Rib', 'Shattered Triskelion']);
+  assert.deepEqual(await of('currency->omen'), ['Head of the King']);
+  assert.deepEqual(await of('sockets->general'), ["Kurgal's Gaze"]);
+  assert.ok((await of('fragments->generic')).includes('Origin Core'), 'fragments keep the whole list');
+});
+
+test('each game keeps its own theme, and Breach never shows in PoE1', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-look-'));
+  const svc = createServices({ dataDir: dir, secrets: { encrypt: (x) => x, decrypt: () => null }, log: () => {} });
+  const to = (from, g) => { svc.switchGameFilter(from, g); svc.settings.set('game', g); return svc.settings.get('uiTheme'); };
+  svc.settings.set('uiTheme', 'atlas');
+  assert.equal(to('poe1', 'poe2'), 'atlas', 'nothing picked there yet: the look stays');
+  svc.settings.set('uiTheme', 'breach');
+  assert.equal(to('poe2', 'poe1'), 'atlas');
+  assert.equal(to('poe1', 'poe2'), 'breach');
+  const shared = svc.exportAppSettings();
+  svc.settings.set('gameFilters', {});
+  assert.equal(to('poe2', 'poe1'), 'midnight', 'no PoE1 look known: the default, not Breach');
+  svc.importAppSettings(shared);
+  assert.equal(svc.settings.get('uiTheme'), 'midnight');
+});

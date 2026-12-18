@@ -5,6 +5,16 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.2 - 2026-12-18
+
+* [Settings] All themes are redrawn, each with its own scene, shapes and headings: Midnight (a full moon over pine hills), Atlas (a star chart), Hideout (lanterns and a campfire), Vaal (pyramids under a blood-red eclipse) and Dark (mountains in the mist).
+* [Settings] A new theme for PoE2: Breach, in twilight purple and pink. Each game remembers its own theme.
+* The Alt+E price check wears your theme too, the Overview has a painting for every theme, and the app icon takes the theme's colour.
+* [Loot filter] PoE2: what a Divine Orb and a Chaos Orb are worth right now, on the Overview and at the top of the Loot filter page.
+- Pages fade in with a soft glow in the theme's colour. It is off when Windows is set to show no animations.
+- A picture you picked for the Overview yourself stays.
+- PoE2 loot filter, Currency: items that belong to other categories no longer show up under "Everything else".
+
 ## 3.0.1 - 2026-12-18
 
 * [Auto-tiering] PoE2: new tier prices to start with: S 1 divine, A half a divine, B 0.3 divine, C 1 chaos, D 1 exalted. Prices you typed yourself stay.
