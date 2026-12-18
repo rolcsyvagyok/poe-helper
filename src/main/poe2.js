@@ -73,13 +73,12 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     const item = await readItem(text);
     if (!item) throw new Error('Not an item.');
     let stats = await ggg2.tradeStats();
-    const tol = settings.get('tradeTolerance') ?? 0.1;
-    let r = T2.prepareSearch2(stats, item, { tolerance: tol });
+    let r = T2.prepareSearch2(stats, item);
     // a mod the list doesn't know may be new: a list over a day old is fetched again (once an hour at most)
     if (r.mods.some((m) => m.unmatched) && Date.now() - statsRetryAt > 60 * 60 * 1000) {
       statsRetryAt = Date.now();
       const fresh = await ggg2.tradeStats({ maxAge: 24 * 60 * 60 * 1000 }).catch(() => stats);
-      if (fresh !== stats) { stats = fresh; r = T2.prepareSearch2(stats, item, { tolerance: tol }); }
+      if (fresh !== stats) { stats = fresh; r = T2.prepareSearch2(stats, item); }
     }
     for (const m of r.mods) if (m.unmatched) log(`poe2 ${m.group} not matched`, JSON.stringify(m.text));
     // an unidentified unique: which uniques its base can be (as in PoE1). One: that's it; more: you pick
@@ -91,7 +90,7 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
       } catch (e) { log('poe2 unique choices', e.message); }
     }
     const autoSearch = settings.get('tradeAutoSearch') !== false && item.rarity === 'Unique' && (!item.flags?.unidentified || !!r.props.uniqueName);
-    return { mods: r.mods, props: r.props, presets: r.presets, kind: r.kind, autoSearch, uniqueChoices, status: settings.get('tradeStatus') || 'securable', game: 'poe2' };
+    return { mods: r.mods, props: r.props, kind: r.kind, autoSearch, uniqueChoices, status: settings.get('tradeStatus') || 'securable', game: 'poe2' };
   }
   async function rates(league) {
     const divineEx = await ninja2.divineInEx(league).catch(() => null);

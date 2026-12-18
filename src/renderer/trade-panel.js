@@ -449,16 +449,9 @@ function renderPanel(box, prep, { text, divine, onFit }) {
         h('div', { class: 'small faint' }, 'Pick one to see its prices.'));
     })()
     : null;
-  // PoE2: three ways to search, as PoE Overlay II has them; each keeps its own ticks and values
-  const PRESETS = [['base', 'Crafting base', 'The same base and item level, with its fractured mods: what the item is worth to craft on'], ['quick', 'Quick price', 'The mods that set the price, at your own roll'], ['broad', 'Broad (−10%)', 'The same mods, 10% lower: more results for a rough price']];
-  const presetRow = prep.game === 'poe2' && prep.presets ? h('div', { class: 'tp-presets', role: 'group', 'aria-label': 'Search as' },
-    PRESETS.map(([k, label, tip]) => h('button', { class: 'sm' + (prep.presets.active === k ? ' on' : ''), 'aria-pressed': String(prep.presets.active === k), title: tip,
-      onclick: () => { if (prep.presets.active === k) return; prep.presets.active = k; prep.mods = prep.presets[k].mods; prep.props = prep.presets[k].props; mountAgain(); } },
-    prep.presets.active === k ? '◆ ' : '◇ ', label))) : null;
   mount(box,
     h('div', { class: 'tp' },
       which,
-      presetRow,
       // the results first: they are what you search for, seen without scrolling past the mods
       results,
       topRows.length ? h('div', { class: 'tp-group tp-top' }, topRows) : null,

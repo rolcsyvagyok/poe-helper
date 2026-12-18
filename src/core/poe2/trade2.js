@@ -263,30 +263,21 @@ function resistParts(line) {
 }
 
 /**
- * The search the popup starts with: every mod as a row (tick, min, max), totals, and the item's properties.
- * opts.tolerance: how much lower than the item's own roll the min starts (0.1 = 10%)
+ * The search the popup starts with: every mod as a row (tick, min, max) at the item's own value, totals, and the item's
+ * properties. A normal item is searched as a crafting base: the same base and item level.
  */
-/**
- * The price check's searches, as PoE Overlay II offers them: Quick price (your tolerance), Broad (10% lower mins) and
- * Crafting base (the same base and item level, fractured mods only). { mods, props, kind, presets } where mods and
- * props are the active preset's; presets is null for items with nothing to choose (uniques, currency, waystones).
- */
-function prepareSearch2(stats, item, { tolerance = 0.1 } = {}) {
-  const quick = searchAt(stats, item, tolerance);
+function prepareSearch2(stats, item) {
+  const r = searchAt(stats, item);
   const gear = !!item.category && (WEAPON.test(item.category) || /^armour|^accessory|^jewel|^flask/.test(item.category));
-  if (!gear || item.rarity === 'Unique' || !['Normal', 'Magic', 'Rare'].includes(item.rarity)) return { ...quick, presets: null };
-  const broad = searchAt(stats, item, Math.min(0.9, tolerance + 0.1));
-  const base = searchAt(stats, item, tolerance);
-  // its fractured mods and its open prefixes / suffixes: what it is worth to craft on
-  for (const m of base.mods) { m.enabled = !m.unmatched && (m.group === 'fractured' || /^pseudo\.pseudo_number_of_empty_/.test(m.id || '')); if (m.enabled) m.hidden = false; } // (no DPS here to fold it into)
-  if (base.props.base) base.props.base.on = true;
-  if (base.props.ilvl) base.props.ilvl.on = true;
-  if (base.props.quality) base.props.quality.on = (item.quality || 0) > 20;
-  if (base.props.dps) { base.props.dps.on = false; for (const k of Object.values(base.props.dps.kinds)) k.on = false; }
-  for (const d of base.props.defence || []) d.on = false;
-  const active = item.rarity === 'Normal' ? 'base' : 'quick';
-  const presets = { active, quick: { mods: quick.mods, props: quick.props }, broad: { mods: broad.mods, props: broad.props }, base: { mods: base.mods, props: base.props } };
-  return { mods: presets[active].mods, props: presets[active].props, kind: quick.kind, presets };
+  if (!gear || item.rarity !== 'Normal') return r;
+  for (const m of r.mods) { m.enabled = !m.unmatched && (m.group === 'fractured' || /^pseudo\.pseudo_number_of_empty_/.test(m.id || '')); if (m.enabled) m.hidden = false; }
+  const { props } = r;
+  if (props.base) props.base.on = true;
+  if (props.ilvl) props.ilvl.on = true;
+  if (props.quality) props.quality.on = (item.quality || 0) > 20;
+  if (props.dps) { props.dps.on = false; for (const k of Object.values(props.dps.kinds)) k.on = false; }
+  for (const d of props.defence || []) d.on = false;
+  return r;
 }
 
 let rareStats = null;
@@ -296,14 +287,14 @@ function statKey(text) {
     .replace(/[+-]?(\(-?[\d.]+--?[\d.]+\)|-?\d+(\.\d+)?|#)/g, '#').toLowerCase().trim();
 }
 
-function searchAt(stats, item, tolerance) {
+function searchAt(stats, item) {
   const idx = indexStats(stats);
   const unique = item.rarity === 'Unique';
   const gear = !!item.category && (WEAPON.test(item.category) || /^armour|^accessory|^jewel|^flask/.test(item.category));
   const weapon = WEAPON.test(item.category || '');
   const armour = ARMOUR.test(item.category || '');
   // whole numbers stay whole ("+3 to Level of…" starts at 2, not 2.7)
-  const cut = (v) => (Number.isInteger(v) ? (v < 0 ? Math.ceil(v * (1 - tolerance)) : Math.floor(v * (1 - tolerance))) : (v < 0 ? Math.ceil(v * (1 - tolerance) * 100) / 100 : Math.floor(v * (1 - tolerance) * 100) / 100));
+  const cut = (v) => Math.round(v * 100) / 100; // the item's own value
   const minOf = (v) => (v == null || v < 0 ? null : cut(v));
   const maxOf = (v) => (v == null || v >= 0 ? null : cut(v));
   const rows = [];
@@ -472,9 +463,9 @@ function searchAt(stats, item, tolerance) {
   if (dps && !unique) {
     const goodPhys = dps.pdps > 0, goodEle = dps.edps > 0;
     props.dps = { show: true, values: { phys: dps.pdps, ele: dps.edps, total: dps.dps }, kinds: {
-      ...(goodPhys ? { phys: { on: goodPhys && dps.pdps >= dps.edps, min: Math.floor(dps.pdps * (1 - tolerance)) } } : {}),
-      ...(goodEle ? { ele: { on: goodEle && dps.edps > dps.pdps, min: Math.floor(dps.edps * (1 - tolerance)) } } : {}),
-      total: { on: false, min: Math.floor(dps.dps * (1 - tolerance)) } } };
+      ...(goodPhys ? { phys: { on: goodPhys && dps.pdps >= dps.edps, min: Math.floor(dps.pdps) } } : {}),
+      ...(goodEle ? { ele: { on: goodEle && dps.edps > dps.pdps, min: Math.floor(dps.edps) } } : {}),
+      total: { on: false, min: Math.floor(dps.dps) } } };
     props.dps.on = Object.values(props.dps.kinds).some((k) => k.on);
     const best = maxPhys2(item, dps.pdps);
     if (best && best.pdps > dps.pdps + 0.5) {
@@ -495,7 +486,7 @@ function searchAt(stats, item, tolerance) {
     const n = (k) => Number(/(\d+)/.exec(p[k] || '')?.[1]) || 0;
     for (const [k, id, label] of [['Armour', 'ar', 'Armour'], ['Evasion Rating', 'ev', 'Evasion'], ['Energy Shield', 'es', 'Energy Shield']]) {
       const v = n(k);
-      if (v) d.push({ key: id, label, value: v, note: '', on: true, min: Math.floor(v * (1 - tolerance)) });
+      if (v) d.push({ key: id, label, value: v, note: '', on: true, min: Math.floor(v) });
     }
     // what each could be crafted to: searched only when ticked
     for (const x of [...d]) {

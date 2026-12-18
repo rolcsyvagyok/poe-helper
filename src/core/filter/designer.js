@@ -261,12 +261,14 @@ function rareYellowLook(t, levels) {
   return look;
 }
 
+// PoE2 uniques have looks of their own (UNIQUE_LOOKS2 in services.js): a design never colours them
+const ownLooks = (view, type) => view.game === 'poe2' && /^uniques(->|$)/.test(type);
 function targetsFor(view, groups = null) {
   const out = [];
   for (const t of view.types) {
     const g = t.type.split('->')[0];
     if (groups && !groups.includes(g)) continue;
-    if (NO_DESIGN.test(t.type)) continue;
+    if (NO_DESIGN.test(t.type) || ownLooks(view, t.type)) continue;
     for (const tier of t.tiers) {
       if (tier.generated) continue;
       const rl = rareLevel(t.type, tier.tier);
@@ -388,8 +390,6 @@ for (const p of PRESETS) { p.levels.giga = gigaLook(p.levels[1]); p.levels = ful
  * the level most of them have. Only colours change; size, sound, beam and icon stay.
  */
 const COLOUR_KEYS = ['text', 'border', 'background'];
-// PoE2's special unique rules (any unique ring, corrupted…) keep the filter's unique look: a design's Tier 3 isn't theirs
-const SPECIAL_UNIQUE = /^uniques\|(earlyleague|loreweaverecipe|corrupteduniques|vaaltypeuniques)$/;
 const near = (a, b) => (!a && !b) || (a && b && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= 40);
 function paletteColours(origView, styles, levels) {
   const targets = targetsFor(origView);
@@ -410,9 +410,9 @@ function paletteColours(origView, styles, levels) {
   const palette = [...votes.values()].filter((v) => v.n >= 3).map((v) => ({ style: v.style, level: Number(Object.entries(v.levels).sort((a, b) => b[1] - a[1])[0][0]) }));
   let n = 0;
   for (const t of origView.types) {
-    if (/->stacked/.test(t.type)) continue; // stackedColours does those
+    if (/->stacked/.test(t.type) || ownLooks(origView, t.type)) continue; // stackedColours does the stacked ones
     for (const x of t.tiers) {
-      if (SPECIAL_UNIQUE.test(x.key) || targetKeys.has(x.key) || x.generated || x.own || x.action !== 'Show' || x.off) continue;
+      if (targetKeys.has(x.key) || x.generated || x.own || x.action !== 'Show' || x.off) continue;
       const hit = palette.find((p) => COLOUR_KEYS.every((k) => near(p.style[k], x.style?.[k])));
       const look = hit && levels?.[hit.level];
       if (!look) continue;
@@ -465,4 +465,4 @@ function sampleItems(view) {
   return out;
 }
 
-module.exports = { sampleItems, currentLevels, clusterLooks, SIX_SOCKET_LOOK, isSixSockets, rareYellowStep, rareYellowLook, RARE_YELLOW, RARE_LEVELS, rareLevel, rareRank, lookFor, paletteColours, SPECIAL_UNIQUE, stackedColours, fullLook, fullLevels, FULL_SIZE, withLevelSound, LEVEL_SOUNDS, withFilterSound, randomTheme, paletteTheme, gameColour, gigaLook, PRESETS, LEVELS, TINK, TIER1_SOUND, tierLevel, lockTier1, targetsFor, applyDesign, tier1 };
+module.exports = { sampleItems, currentLevels, clusterLooks, SIX_SOCKET_LOOK, isSixSockets, rareYellowStep, rareYellowLook, RARE_YELLOW, RARE_LEVELS, rareLevel, rareRank, lookFor, paletteColours, stackedColours, fullLook, fullLevels, FULL_SIZE, withLevelSound, LEVEL_SOUNDS, withFilterSound, randomTheme, paletteTheme, gameColour, gigaLook, PRESETS, LEVELS, TINK, TIER1_SOUND, tierLevel, lockTier1, targetsFor, applyDesign, tier1 };
