@@ -80,6 +80,10 @@ code { font-family: Consolas, ui-monospace, monospace; font-size: 12.5px; backgr
 .section-head p { color: var(--muted); font-size: 13px; }
 .panel { background: var(--panel-bg, var(--surface)); box-shadow: var(--panel-shadow, none); border: 1px solid var(--panel-line, var(--line-soft)); border-radius: var(--r-panel); padding: 16px 18px; }
 .cols { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Settings: sections flow into two balanced columns, never split */
+.settings-cols { columns: 2; column-gap: 16px; margin-top: 28px; }
+.settings-cols > .section.section { break-inside: avoid; margin: 0 0 28px; display: flow-root; }
+@media (max-width: 900px) { .settings-cols { columns: 1; } }
 
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .stack { display: grid; gap: 12px; }

@@ -1554,7 +1554,7 @@ function updateBox() {
   };
   call('update:status').then(draw).catch(() => {});
   window.poe.on('update:status', draw);
-  return [h('span', {}, h('b', {}, `Version ${S.settings.version}`)), text, btns];
+  return [h('button', { class: 'quiet', title: 'Show the patch notes', onclick: () => document.getElementById('patch-notes')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, h('b', {}, `Version ${S.settings.version}`)), text, btns];
 }
 
 const SH_SOUNDS = ['ShDivine', 'ShMirror', 'ShExalted', 'ShChaos', 'ShVaal', 'ShRegal', 'ShFusing', 'ShAlchemy', 'ShBlessed', 'ShGeneral'];
@@ -1637,8 +1637,7 @@ async function renderSettingsNow() {
 
   mount(el,
     pageHead(p2 ? 'Settings (PoE2)' : 'Settings', p2 ? 'Only what Path of Exile 2 mode uses. Switch to PoE1 for the rest.' : undefined),
-    h('div', { class: 'cols', style: { alignItems: 'start' } },
-      h('div', {},
+    h('div', { class: 'settings-cols' },
         p2 ? section('Your account', 'Marks your own listings in trade searches.',
           h('div', { class: 'panel stack' },
             field('Account name', h('input', { value: st.accountName || '', placeholder: 'YourName#1234', onchange: set('accountName', (v) => v.trim()) }), 'Include the #number shown on pathofexile.com.'))) : section('Your account', 'Only needed for net worth.',
@@ -1656,7 +1655,7 @@ async function renderSettingsNow() {
                 renderSettings();
               } }, st.sessionSet ? 'Log in again on pathofexile.com' : 'Log in on pathofexile.com'),
               h('br'), 'Opens the official login page. Log in there yourself; once you see your account page, the app saves the session and closes the window. Or paste it: on pathofexile.com press F12, then Application, Cookies, POESESSID. It is stored encrypted and only sent to pathofexile.com for stash tabs. Never share it.')))),
-        section('Requests', 'How much the app may ask of GGG and poe.ninja.',
+        p2 ? null : section('Requests', 'How much the app may ask of GGG and poe.ninja.',
           h('div', { class: 'panel stack' },
             field('Speed', h('select', { onchange: set('rateSafety', Number) }, [[0.3, 'Gentle (a third of what GGG allows)'], [0.5, 'Normal (half of what GGG allows)'], [0.7, 'Faster (most of what GGG allows)']].map(([v, l]) => h('option', { value: v, selected: Number(st.rateSafety) === v }, l)))),
             p2 ? null : field('Keep prices for (minutes)', h('input', { type: 'number', min: 5, value: st.ninjaTtlMin, onchange: set('ninjaTtlMin', Number) }), 'poe.ninja updates about every 15 minutes, so lower values only add downloads.'),
@@ -1664,14 +1663,13 @@ async function renderSettingsNow() {
             p2 ? h('span', { class: 'help' }, 'PoE2 prices are fetched from poe.ninja at most once an hour.') : h('details', {}, h('summary', {}, 'Price server address'),
               h('div', { class: 'stack', style: { marginTop: '8px' } }, h('input', { value: st.ninjaBaseUrl, onchange: set('ninjaBaseUrl', (v) => v.trim()), 'aria-label': 'Price server address' }), h('span', { class: 'help' }, 'Change only if you run your own caching proxy for poe.ninja.'))))),
         section('Updates', 'PoE Helper checks GitHub for a new version at start and every 4 hours, downloads it in the background, and installs it when you restart.',
-          h('div', { class: 'panel row', style: { gap: '14px' } }, updateBox()))),
-      h('div', {},
+          h('div', { class: 'panel row', style: { gap: '14px' } }, updateBox())),
         section('Appearance', 'How PoE Helper looks. Items keep the colours your filter gives them. You can also switch with the dots at the bottom of the menu.',
           h('div', { class: 'panel' }, themePicker())),
         section('Price check', null,
           h('div', { class: 'panel stack' },
             p2 ? field('League', h('select', { onchange: set('league2') }, h('option', { value: '' }, 'Follow the current league (automatic)'), leagues.map((l) => h('option', { value: l.id, selected: st.league2 === l.id }, l.text || l.id))), 'Path of Exile 2 league for prices and trade searches.') : field('League', h('select', { onchange: set('leagueOverride') }, h('option', { value: '' }, `Follow the current league (${st.leagueOverride ? 'automatic' : S.league || 'automatic'})`), leagues.map((l) => h('option', { value: l.id, selected: st.leagueOverride === l.id }, l.name || l.id)))),
-            hotkeyField('hotkeyPrice', 'Price check hotkey', st, st.keySender ? 'Hover an item in game and press it. The price check pops up next to the item.' : 'Press Ctrl+C on the item first, then this hotkey.', 'Alt+E'),
+            p2 ? h('span', { class: 'help' }, st.keySender ? 'Hover an item in game and press Alt+E.' : 'Press Ctrl+C on an item in game, then Alt+E.') : [hotkeyField('hotkeyPrice', 'Price check hotkey', st, st.keySender ? 'Hover an item in game and press it. The price check pops up next to the item.' : 'Press Ctrl+C on the item first, then this hotkey.', 'Alt+E'),
             toggle(st.pobCompareOn !== false, (v) => call('settings:set', { pobCompareOn: v }).then(() => { toast(v ? 'The price check compares with your build' : 'The price check only prices'); renderSettings(); }), 'Show what the item does to my build in the price check (like the item tester). Off: Path of Building isn\'t run, so the price check is a little faster'),
             hotkeyField('hotkeyAltClick', 'Alt + left click', st, 'Press it in game: one Alt + left click where your mouse is. Only while Path of Exile is in front.', ''),
             hotkeyField('hotkeyClick', 'Left click', st, 'Press it in game: one left click where your mouse is. One click per press, as GGG allows.', ''),
@@ -1691,7 +1689,7 @@ async function renderSettingsNow() {
               h('span', { class: 'small', style: { flex: 1 } }, st.labelFontPath ? `Using ${st.labelFontPath.split(/[\\/]/).pop()}` : 'Using the bundled look-alike (Marcellus SC)'),
               h('button', { class: 'sm', onclick: async () => { const n = await call('font:pick'); if (n) { await window.UI.loadUserFont(); toast(`Item labels now use ${n}`); renderSettings(); } } }, 'Choose font file'),
               st.labelFontPath ? h('button', { class: 'quiet sm', onclick: async () => { await call('font:clear'); toast('Back to the bundled font. Restart the app to see it everywhere.'); renderSettings(); } }, 'Reset') : null),
-              'The game uses Fontin SmallCaps. It is free from exljbris.com but can\'t be shipped with this app; download it and pick the .otf file here for an exact match.'))),
+              'The game uses Fontin SmallCaps. It is free from exljbris.com but can\'t be shipped with this app; download it and pick the .otf file here for an exact match.')])),
         p2 ? section('Currency Exchange', 'Reads the Currency Exchange window when it is open (Windows OCR, found by its title). Off: no reading and no poe.ninja requests for it.',
           h('div', { class: 'panel stack' },
             h('div', { class: 'row', style: { flexWrap: 'nowrap' } },
@@ -1715,7 +1713,7 @@ async function renderSettingsNow() {
             field('Client.txt', h('input', { value: st.clientLogPath2 || '', placeholder: 'Found by itself in the usual install folders', onchange: set('clientLogPath2', (v) => v.trim()) }), 'Path of Exile 2 writes the zones you enter here: …\\Path of Exile 2\\logs\\Client.txt. Leave it empty if the game is in the usual folder.'))) : section('Net worth', null,
           h('div', { class: 'panel stack' },
             field('Client.txt', h('input', { value: st.clientLogPath || '', placeholder: '…\\Path of Exile\\logs\\Client.txt', onchange: set('clientLogPath', (v) => v.trim()) }), 'Automatic snapshots pause when this file goes quiet for 15 minutes, which means you stopped playing.'),
-            field('Skip stacks worth less than (chaos)', h('input', { type: 'number', min: 0, value: st.minItemChaos, onchange: set('minItemChaos', Number) })))))),
+            field('Skip stacks worth less than (chaos)', h('input', { type: 'number', min: 0, value: st.minItemChaos, onchange: set('minItemChaos', Number) }))))),
     section('Starting the app', null,
       h('div', { class: 'panel stack' },
         toggle(!!st.startWithWindows, (v) => call('settings:set', { startWithWindows: v }).then(() => toast(v ? 'PoE Helper starts with Windows, in the tray' : 'PoE Helper no longer starts with Windows')), 'Start PoE Helper with Windows (it waits in the tray)'),
@@ -1726,7 +1724,7 @@ async function renderSettingsNow() {
         field('Closing the window (X)', h('select', { onchange: (e) => call('settings:set', { closeAction: e.target.value }).then(() => toast('Saved')) },
           [['ask', 'Ask each time'], ['tray', 'Keep running in the tray'], ['quit', 'Quit PoE Helper']].map(([v, l]) => h('option', { value: v, selected: (st.closeAction || 'ask') === v }, l)))))),
     section('Loot filter file', p2 ? 'Your Path of Exile 2 filter PoE Helper builds on, and where your version of it is written.' : 'The FilterBlade filter PoE Helper builds on, and where your version of it is written.', filterFileBox(filterInfo, st, renderSettings)),
-    section('Filter chat and Claude', 'The Loot filter chat knows set phrases on its own. With Claude Code on this PC, signed in with your Claude subscription, it understands any wording. Claude only ever writes those phrases: it can change your filter, never the app.', chatSetupBox()),
+    p2 ? null : section('Filter chat and Claude', 'The Loot filter chat knows set phrases on its own. With Claude Code on this PC, signed in with your Claude subscription, it understands any wording. Claude only ever writes those phrases: it can change your filter, never the app.', chatSetupBox()),
     section('Share your loot filter settings', 'Everything you set up for the filter in PoE Helper (tiers and looks, base ranks, my bases, clusters, your rules, category prices, the tier designer, your own sounds) in one file. Someone else imports it and gets your setup; their account, league and filter file stay theirs.',
       h('div', { class: 'panel row', style: { gap: '10px' } },
         h('button', { class: 'primary', onclick: async () => { const p = await call('filterShare:export'); if (p) toast(`Saved to ${p.split(/[\\/]/).pop()}`); } }, 'Export…'),
@@ -1735,7 +1733,7 @@ async function renderSettingsNow() {
           try { const r = await call('filterShare:import'); if (r) { toast(`Imported${r.from ? ` (made with PoE Helper ${r.from})` : ''}. Your filter is rewritten; zone or reload it in game.`); renderSettings(); } } catch { /* toast */ }
         } }, 'Import…'),
         shareUndo ? h('button', { class: 'quiet', onclick: async () => { await call('filterShare:undo'); toast('Your own settings are back'); renderSettings(); } }, 'Undo import') : null)),
-    section('Share your app settings', 'Your hotkeys, chat macros, price check and overlay choices, the Regex page, saved trade searches and the lab overlay, in one file. Your account, login, league, folders, history and net worth are never in it.',
+    section('Share your app settings', p2 ? 'Your hotkeys, chat macros, price check and overlay choices, in one file. Your account, login, league, folders and history are never in it.' : 'Your hotkeys, chat macros, price check and overlay choices, the Regex page, saved trade searches and the lab overlay, in one file. Your account, login, league, folders, history and net worth are never in it.',
       h('div', { class: 'panel row', style: { gap: '10px' } },
         h('button', { class: 'primary', onclick: async () => { const p = await call('appShare:export'); if (p) toast(`Saved to ${p.split(/[\\/]/).pop()}`); } }, 'Export…'),
         h('button', { onclick: async () => {

@@ -1317,7 +1317,7 @@ function registerIpc() {
     s.patch(clean);
     services.applySettings();
     if (gameSwitched || 'hotkeyPrice' in clean || 'hotkeyLab' in clean || 'hotkeyCampaign' in clean || 'hotkeySnapshot' in clean || 'hotkeyPobTest' in clean || 'hotkeyAltClick' in clean || 'hotkeyClick' in clean || 'pobCompareOn' in clean || 'chatMacros' in clean || 'chatMacrosOn' in clean) { hotkeysPaused = false; registerHotkeys(); }
-    if ('clipboardMode' in clean) startClipboardWatcher();
+    if ('clipboardMode' in clean || gameSwitched) startClipboardWatcher();
     if ('game' in clean) { const name = clean.game === 'poe2' ? 'PoE2 Helper' : 'PoE1 Helper'; try { mainWin?.setTitle(name); tray?.setToolTip(name); } catch { /* no window */ } }
     if ('uiTheme' in clean || gameSwitched) for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('uiTheme:changed', s.get('uiTheme')); } catch { /* closed */ } }
     if ('startWithWindows' in clean) applyLoginItem();

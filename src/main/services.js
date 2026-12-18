@@ -169,8 +169,13 @@ const DEFAULT_SETTINGS = {
   history: [],
 };
 
+const POE2_DEFAULT_KEYS = ['hotkeyPrice', 'pobCompareOn', 'hotkeyAltClick', 'hotkeyClick', 'overlayCloseOnMouseAway', 'clipboardMode', 'restoreClipboard', 'tradeStatus', 'tradeTolerance', 'tradeFetchListings', 'tradeAutoSearch', 'labelFontPath', 'rateSafety', 'contact'];
+
 function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = console.log, labBrowser = null }) {
   const settings = new JsonStore(path.join(dataDir, 'settings.json'), DEFAULT_SETTINGS);
+  // PoE2 mode hides these price check settings, so it always uses their defaults (PoE1 keeps your own)
+  const getRaw = settings.get.bind(settings);
+  settings.get = (k) => (POE2_DEFAULT_KEYS.includes(k) && getRaw('game') === 'poe2' ? DEFAULT_SETTINGS[k] : getRaw(k));
   // 1.0.15: map warnings are gone; drop their saved list
   if ('mapRules' in settings.data) { delete settings.data.mapRules; settings.save(); }
   const snapshots = new JsonStore(path.join(dataDir, 'networth.json'), { snapshots: [] });
