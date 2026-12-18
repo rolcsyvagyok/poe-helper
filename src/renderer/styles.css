@@ -636,11 +636,13 @@ body.overlay { background: transparent; padding: 8px; overflow: hidden; user-sel
 .ph-btn { white-space: nowrap; }
 .farm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 8px; }
 #page-farm h2 { margin-top: 22px; }
-.farm-card { border: 1px solid var(--line-soft); border-radius: var(--r-panel); background: var(--surface); padding: 12px 14px; display: grid; gap: 6px; align-content: start; }
+.farm-card { border: 1px solid var(--line-soft); border-radius: var(--r-panel); background: var(--surface); padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; min-width: 0; }
 .farm-card-head { display: flex; align-items: center; gap: 10px; }
 .farm-card-name { font-weight: 600; color: var(--text); }
 .farm-sub { margin-top: 4px; text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
-.farm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.farm-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.farm-item .p, .farm-item .trend, .farm-card-head .trend { flex: none; }
+.farm-card-head .farm-card-name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .farm-item { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 4px; cursor: pointer; font-size: 13px; }
 .farm-item:hover { background: var(--raised); }
 .farm-item .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
