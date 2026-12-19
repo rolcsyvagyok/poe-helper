@@ -5,6 +5,14 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.8 - 2026-12-19
+
+* [Auto-tiering] PoE2: the Conquerors league items (hides, golds, irons, bloodvials and more) are priced from poe.ninja and sorted by price like currency.
+* [Loot filter] PoE2: you can move items into an empty tier again, such as S for Conquerors, Catalysts or Essences.
+- PoE2: the price check also gets poe.ninja's price for the Conquerors league items. Mark of Silas has no price there yet, so auto-tiering leaves it where it is.
+- Auto-tiering also fills a tier FilterBlade left empty, when the tier has a price set. In PoE2, cheap items can now go to D, with the D look. A tier you switched off yourself is left alone.
+- PoE2: if you made your own tier called "S tier" for the Conquerors items, its items and its look move to the real S tier, and your own tier is removed. This happens once. From then on those items move with their price.
+
 ## 3.0.7 - 2026-12-19
 
 * Price check (Alt+E): moving the mouse away no longer closes it.

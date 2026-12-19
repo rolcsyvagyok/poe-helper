@@ -3421,7 +3421,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // PoE2: the pages FilterBlade tiers by price (coin icon). Not FilterBlade's prices (S from 300 ex would put a
   // Divine Orb in B): DEFAULT_THRESHOLDS2 until you type your own.
   const PRICED2_TYPES = require('../renderer/sidebar2').PRICED2; // the same rule the Loot filter page shows its price buttons by
-  const DEFAULT_REVIEW_TYPES2 = ['currency', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence', 'sockets->general', 'fragments->generic', 'uniques'];
+  const DEFAULT_REVIEW_TYPES2 = ['currency', 'currency->emotions', 'currency->catalysts', 'currency->omen', 'currency->essence', 'sockets->general', 'fragments->generic', 'uniques', 'xenotiering'];
   // PoE2 prices a category starts with until you type your own (the owner's own setup)
   const DEFAULT_THRESHOLDS2 = { s: '1 div', a: '0.5 div', b: '0.3 div', c: '1c', d: '1 ex' };
   // NeverSink's PoE2 unique tiers: t1 (S), t2 (A), t3 (B), hideable (C); the boss drops (t3boss) aren't priced
@@ -3959,6 +3959,25 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
         if (p !== patch) savePatch(p);
       }
     } catch (e) { log('stacked deck stacks', e.message); }
+  }
+  // 3.0.8: PoE2's empty S tier took no items, so an own "S tier" was made for the Conquerors items: into the real S, with its look; once
+  if (!settings.get('xenoStierV1')) {
+    try {
+      const patch = settings.get('tierPatch') || {};
+      const type = 'xenotiering', own = 'poehelper-stier';
+      const s = filters.basePath() && tierViewNow()?.types.find((t) => t.type === type)?.tiers.find((x) => x.tier === 's' && x.hasBaseList);
+      if (s) {
+        if ((patch.newTiers || []).some((x) => x.type === type && x.tier === own)) {
+          const p = tiers.withoutNewTier(patch, type, own);
+          for (const [k, to] of Object.entries(patch.moves || {})) if (to === own && k.startsWith(`${type}\t`)) p.moves[k] = 's';
+          const look = patch.styles?.[`${type}|${own}`];
+          if (look) p.styles[`${type}|s`] = look;
+          delete p.actions[`${type}|s`]; // shown, as your own tier was
+          savePatch(p);
+        }
+        settings.set('xenoStierV1', true);
+      }
+    } catch (e) { log('conquerors S tier', e.message); }
   }
   // 1.0.132: cluster jewel tiers (by enchantment) in your design's Tier 1 / Tier 2 looks; once
   if (!settings.get('clusterDesignV1')) {

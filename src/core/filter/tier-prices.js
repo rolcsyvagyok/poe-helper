@@ -204,9 +204,10 @@ function autoTierPlan(typeView, index, cfg = {}) {
   const userOf = (t) => (user[t.tier] !== '' && user[t.tier] != null && Number.isFinite(+user[t.tier]) ? +user[t.tier] : null);
   // Single-item tiers (NeverSink's "twisdom", "scrollfragments", ...) are purpose-built, not price bands,
   // unless the tier has a price set: moves can leave a price tier with one item or none, and it's still filled.
-  // Switched-off tiers are skipped too: an item moved there would fall through to later rules.
+  // Switched-off tiers are skipped too (an item moved there would fall through to later rules), unless they're
+  // only off because they're empty (fillable).
   // Your own tiers ("Giga") are yours: never filled by prices, and what you put there stays.
-  const eligible = typeView.tiers.filter((t) => t.hasBaseList && !t.special && !t.generated && !t.own && !t.off && !NOT_TARGET.test(t.tier) && (t.bases.length > 1 || userOf(t) != null));
+  const eligible = typeView.tiers.filter((t) => t.hasBaseList && !t.special && !t.generated && !t.own && (!t.off || t.fillable) && !NOT_TARGET.test(t.tier) && (t.bases.length > 1 || userOf(t) != null));
   // examples: the tier's priciest items now, so you can see what each tier holds
   const examplesOf = (t) => t.bases.filter((b) => a.prices[b]).sort((x, y) => a.prices[y].chaos - a.prices[x].chaos).slice(0, 6).map((b) => hoverOf(b, a.prices[b]));
   const rows = eligible.map((t) => ({ tier: t.tier, key: t.key, action: t.action, median: a.tiers[t.key]?.median ?? null, user: userOf(t), included: include[t.tier] !== false, examples: examplesOf(t) }));

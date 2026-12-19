@@ -64,8 +64,8 @@ test('sidebar2: waystone hide marks the tier rules under the chosen tier', () =>
 });
 
 test('sidebar2: priced categories are the ones the price review prices', () => {
-  for (const t of ['currency', 'currency->omen', 'currency->catalysts', 'sockets->general', 'fragments->generic', 'uniques']) assert.ok(PRICED2.test(t), t);
-  for (const t of ['xenotiering', 'verisium', 'currency->splinter', 'legacytemp', 'waystones']) assert.ok(!PRICED2.test(t), t);
+  for (const t of ['currency', 'currency->omen', 'currency->catalysts', 'sockets->general', 'fragments->generic', 'uniques', 'xenotiering']) assert.ok(PRICED2.test(t), t);
+  for (const t of ['verisium', 'currency->splinter', 'legacytemp', 'waystones']) assert.ok(!PRICED2.test(t), t);
 });
 
 test('sidebar2: Chancing bases is under Bases', () => {
