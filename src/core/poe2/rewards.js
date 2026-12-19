@@ -273,6 +273,9 @@ function exchangeLayout(t) {
     // the number under "Market Ratio", and the one between the amounts in the item row
     ratio: box(-0.26, 0.26, 0.19, 0.36),
     rowRatio: box(-0.22, 0.22, 0.39, 0.55),
+    // the text of the item boxes, without their icons (a bright gem icon throws the reader off in the big read)
+    wantName: box(-1.35, -0.56, 0.35, 0.61),
+    haveName: box(0.77, 1.58, 0.35, 0.61),
   };
 }
 /** The item (left box) and payment (right box) names from the header's lines (same pixel space as the title): a long
@@ -292,6 +295,15 @@ function readExchangeNames(lines, title) {
     .join(' ').replace(/\s+/g, ' ').trim();
   return { want: pick(-1), have: pick(1) };
 }
+/** A name from the OCR lines of a crop of one item box: its lines top to bottom, without amounts, labels and the
+    placeholder shown before anything is picked ("Click to Select"). '' when there is none. */
+function boxName(lines) {
+  const t = (lines || []).filter((l) => (String(l.text || '').match(/[a-z]/gi) || []).length >= 2 && !isLabel(l.text))
+    .sort((a, b) => a.y - b.y)
+    .map((l) => String(l.text).split(/\s+/).filter((w) => !/^[\d.,:;]+$/.test(w)).join(' '))
+    .join(' ').replace(/\s+/g, ' ').trim();
+  return /click to select|select currency/i.test(t) ? '' : t;
+}
 /** "a : b" from the OCR lines of a small crop round a ratio (the "Market Ratio" label may be in it too). */
 function readRatio(lines) {
   for (const l of lines || []) {
@@ -303,6 +315,32 @@ function readRatio(lines) {
   }
   return null;
 }
+/** One key per item, however OCR read its name this time: "Uncut Skill Gem (Level 20)", "Uncut Skill Gem (Leve1 2O)"
+    and "Uncut Skil Gem Level 20" are the same item. The name snaps to the closest of `known` (names already seen, and
+    the saved poe.ninja names, normalized): small misreads are allowed, but the numbers must be the same (a Level 19
+    gem is another item), and a name read without its numbers stays apart from the ones with numbers. */
+function itemKey(name, known = [], recent = []) {
+  // digits OCR reads as letters, inside numbers: "2O" -> "20", "1O" -> "10"
+  const n = norm(String(name || '').replace(/(?<=\d)[Oo]|[Oo](?=\d)/g, '0'));
+  if (!n) return '';
+  // the item's numbers are the words that are all digits ("Leve1" is a misread word, not a number)
+  const digits = (k) => k.split(' ').filter((w) => /^\d+$/.test(w)).join(' ');
+  const d = digits(n);
+  const same = [...new Set(known)].filter((k) => k && digits(k) === d);
+  if (same.includes(n)) return n;
+  const hit = closest(n, same, 0.8);
+  if (hit) return hit;
+  // read without its numbers ("Uncut Skill Gem (Level"): the item just looked at with the same words (recent: keys,
+  // newest first), as it can be any level otherwise
+  if (!d) {
+    const words = (k) => k.split(' ').filter((w) => !/^\d+$/.test(w)).join(' ');
+    const r = recent.find((k) => k && (words(k) === n || closest(n, [words(k)], 0.85)));
+    if (r) return r;
+  }
+  return n;
+}
+/** The same name without its numbers, for merging a deal first read without them. */
+const itemWords = (key) => String(key || '').split(' ').filter((w) => !/^\d+$/.test(w)).join(' ');
 /** A row's price for one of the item. Buying (an orb under "I Have"): { mode: 'buy', item: want, unit, per: b / a },
     what one costs. Selling (an orb under "I Want", the item under "I Have"): { mode: 'sell', item: have, unit,
     per: a / b }, what one brings. Orb for orb counts as buying. null when neither side is Exalted, Chaos or Divine. */
@@ -498,4 +536,4 @@ function rumourRows(lines, rumours) {
   return rows;
 }
 
-module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, exchangeWindow, exchangePicker, imageTable, imageFor, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, exchangeLayout, readExchangeNames, readRatio, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };
+module.exports = { REWARD_LISTS, TITLES, STRICT, findList, findTitle, exchangeWindow, exchangePicker, imageTable, imageFor, panelSpot, exchangeRates, fmtRate, leagueTag, payUnit, exNum, readExchangeRow, itemKey, itemWords, boxName, exchangeLayout, readExchangeNames, readRatio, rowPrice, payCompare, norm, priceTable, rowPitch, currencyIcons, parseRow, gemKey, runeGem, levenshtein, closest, fmt, priceRows, parseRumourCsv, rumourRows, withGuide, RUMOUR_GUIDE };
