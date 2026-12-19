@@ -286,10 +286,10 @@ function parseItem(rawText) {
   if (item.rarity === 'Unique') {
     for (let i = modSections.length - 1; i >= 0; i--) if (/^["“]/.test(modSections[i][0] || '')) modSections.splice(i, 1);
   }
-  // Uniques carry flavour text as the last mod-like section; it never contains digits.
+  // Uniques carry flavour text as the last mod-like section; it never contains digits (one under a { header } is a mod).
   if (item.rarity === 'Unique' && modSections.length > 1) {
     const last = modSections[modSections.length - 1];
-    if (last.every((l) => !/\d/.test(l) && !/\((implicit|crafted|enchant)\)$/.test(l))) modSections.pop();
+    if (last.every((l) => !isAdvancedHeader(l) && !/\d/.test(l) && !/\((implicit|crafted|enchant)\)$/.test(l))) modSections.pop();
   }
 
   // Gems: these sections are the skill's description and stats, not affixes. Pricing a gem only

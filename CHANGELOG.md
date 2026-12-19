@@ -5,6 +5,12 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.9 - 2026-12-19
+
+* [Settings] PoE2: a new Ritual switch makes the game use your loot filter in the Ritual reward window. Rewards your filter hides are darkened.
+* PoE2 price check (Alt+E): unique tablets whose only mod has no number, such as Mastered Domain, keep that mod and are searched by it.
+- The Ritual switch is in Settings, under your loot filter file. It changes the game's own option, which is only in its config file. Close the game before you switch it: while Path of Exile runs, PoE Helper leaves the option alone and tells you so.
+
 ## 3.0.8 - 2026-12-19
 
 * [Auto-tiering] PoE2: the Conquerors league items (hides, golds, irons, bloodvials and more) are priced from poe.ninja and sorted by price like currency.

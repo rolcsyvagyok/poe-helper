@@ -1652,6 +1652,7 @@ async function renderSettingsNow() {
   const appShareUndo = await call('appShare:canUndo').catch(() => false);
   await refreshState();
   const st = S.settings;
+  const ritual = st.game === 'poe2' ? await call('ritual2:filter').catch(() => null) : null;
   const el = $('page-settings');
   // Path of Exile 2: only what PoE2 mode uses (no net worth, Path of Building, lab or PoE1 price server)
   const p2 = st.game === 'poe2';
@@ -1750,6 +1751,10 @@ async function renderSettingsNow() {
         field('Closing the window (X)', h('select', { onchange: (e) => call('settings:set', { closeAction: e.target.value }).then(() => toast('Saved')) },
           [['ask', 'Ask each time'], ['tray', 'Keep running in the tray'], ['quit', 'Quit PoE Helper']].map(([v, l]) => h('option', { value: v, selected: (st.closeAction || 'ask') === v }, l)))))),
     section('Loot filter file', p2 ? 'Your Path of Exile 2 filter PoE Helper builds on, and where your version of it is written.' : 'The FilterBlade filter PoE Helper builds on, and where your version of it is written.', filterFileBox(filterInfo, st, renderSettings)),
+    p2 ? section('Ritual', 'A Path of Exile 2 option that is only in the game\'s config file. Close the game before you switch it.',
+      h('div', { class: 'panel stack' },
+        toggle(ritual === true, (v) => call('ritual2:filter', v).then(() => toast(v ? 'Your loot filter works in the Ritual window' : 'The Ritual window ignores your loot filter')).catch(() => {}).finally(renderSettings),
+          'Use my loot filter in the Ritual reward window: rewards your filter hides are darkened'))) : null,
     p2 ? null : section('Filter chat and Claude', 'The Loot filter chat knows set phrases on its own. With Claude Code on this PC, signed in with your Claude subscription, it understands any wording. Claude only ever writes those phrases: it can change your filter, never the app.', chatSetupBox()),
     section('Share your loot filter settings', 'Everything you set up for the filter in PoE Helper (tiers and looks, base ranks, my bases, clusters, your rules, category prices, the tier designer, your own sounds) in one file. Someone else imports it and gets your setup; their account, league and filter file stay theirs.',
       h('div', { class: 'panel row', style: { gap: '10px' } },

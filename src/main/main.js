@@ -2122,6 +2122,17 @@ function registerIpc() {
     return { file, files: files.map((f) => f.name) };
   });
   handle('rewards2:set', (patch) => rewards2.set(patch));
+  // no argument: how it is now; true / false: switch it (the game saves its own config over ours when it closes)
+  handle('ritual2:filter', async (on) => {
+    const R = require('../core/poe2/ritual-filter');
+    const dir = require('../core/filter/manager').detectFilterDir('poe2');
+    if (typeof on !== 'boolean') return R.ritualFilter(dir);
+    if (process.platform === 'win32') { // shortcut: no check on Linux, add one when players there ask for it
+      const { stdout } = await require('util').promisify(require('child_process').execFile)('tasklist', ['/FI', 'IMAGENAME eq PathOfExile*', '/FO', 'CSV', '/NH'], { windowsHide: true, timeout: 10000 });
+      if (/PathOfExile/i.test(stdout)) throw new Error('Close Path of Exile first, then switch this. The game would undo the change.');
+    }
+    return R.setRitualFilter(dir, on);
+  });
   handle('lab:get', (a) => services.labLayout(a || {}));
   handle('lab:show', (diff) => { toggleLab(services.LAB_DIFFS.some((d) => d.id === diff) ? diff : services.settings.get('labLast') || 'uber'); return true; });
   handle('lab:hide', () => { labWin?.hide(); return true; });
