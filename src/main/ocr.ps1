@@ -63,6 +63,25 @@ while ($null -ne ($req = [Console]::In.ReadLine())) {
       $g.DrawImage($src, 0, 0, $bmp.Width, $bmp.Height)
       $g.Dispose(); $src.Dispose()
     } else { $bmp = $src }
+    # "invert": black text on white, in grey with more contrast (light game text on a busy dark background reads
+    # better this way for small crops). Any failure keeps the picture as it was.
+    if ($r.PSObject.Properties.Name -contains 'invert' -and [bool]$r.invert) {
+      try {
+        $k = 1.5
+        $cm = New-Object System.Drawing.Imaging.ColorMatrix
+        $cm.Matrix00 = -0.299 * $k; $cm.Matrix01 = -0.299 * $k; $cm.Matrix02 = -0.299 * $k
+        $cm.Matrix10 = -0.587 * $k; $cm.Matrix11 = -0.587 * $k; $cm.Matrix12 = -0.587 * $k
+        $cm.Matrix20 = -0.114 * $k; $cm.Matrix21 = -0.114 * $k; $cm.Matrix22 = -0.114 * $k
+        $cm.Matrix33 = 1
+        $cm.Matrix40 = 1.25; $cm.Matrix41 = 1.25; $cm.Matrix42 = 1.25; $cm.Matrix44 = 1
+        $ia = New-Object System.Drawing.Imaging.ImageAttributes
+        $ia.SetColorMatrix($cm)
+        $inv = New-Object System.Drawing.Bitmap($bmp.Width, $bmp.Height)
+        $gi = [System.Drawing.Graphics]::FromImage($inv)
+        $gi.DrawImage($bmp, (New-Object System.Drawing.Rectangle 0, 0, $bmp.Width, $bmp.Height), 0, 0, $bmp.Width, $bmp.Height, [System.Drawing.GraphicsUnit]::Pixel, $ia)
+        $gi.Dispose(); $ia.Dispose(); $bmp.Dispose(); $bmp = $inv
+      } catch { }
+    }
     $sb = $null
     if ($direct) { try { $sb = Get-Direct $bmp } catch { $direct = $false; $sb = $null } }
     if ($null -eq $sb) { $sb = Get-ViaBmp $bmp }

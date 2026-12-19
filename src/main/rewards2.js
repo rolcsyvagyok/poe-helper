@@ -61,7 +61,7 @@ function createRewards2({ services, log = () => {} }) {
       const t = setTimeout(() => { log('rewards2 ocr', 'timed out'); p.kill(); }, 15000);
       // an error answers with no lines, and says so on the list (lines.error)
       L.waiting.push((j) => { clearTimeout(t); const out = j.lines || []; if (j.error) out.error = j.error; resolve(out); });
-      p.stdin.write(`${JSON.stringify({ x: area.x, y: area.y, w: area.w, h: area.h, scale: area.scale || (area.h < 120 ? 3 : 2), words: !!area.words })}\n`);
+      p.stdin.write(`${JSON.stringify({ x: area.x, y: area.y, w: area.w, h: area.h, scale: area.scale || (area.h < 120 ? 3 : 2), words: !!area.words, invert: !!area.invert })}\n`);
     });
   }
   const killOcr = () => { for (const L of Object.values(lanes)) L.ps?.kill(); };
@@ -353,23 +353,43 @@ function createRewards2({ services, log = () => {} }) {
   // picture), else the row's.
   async function exchangeRow(lines, f, rect) {
     const whole = R.readExchangeRow(lines.filter((l) => l !== f));
-    const names = whole ? { want: whole.want, have: whole.have } : R.readExchangeNames(lines, f);
+    const blank = (t) => (/click to select|select currency/i.test(t || '') ? '' : (t || ''));
+    const read = whole ? { want: whole.want, have: whole.have } : R.readExchangeNames(lines, f);
+    const names = { want: blank(read.want), have: blank(read.have) };
+    const L = R.exchangeLayout(exTitle);
+    const crop = (b, scale = 4, invert = false) => {
+      const x0 = Math.max(rect.x, b.x); const y0 = Math.max(rect.y, b.y);
+      return { x: x0, y: y0, w: Math.min(rect.x + rect.width, b.x + b.w) - x0, h: Math.min(rect.y + rect.height, b.y + b.h) - y0, scale, invert };
+    };
+    // a name the big read missed (a bright gem icon beside it throws the reader off): its box read up close
+    const seen = [];
+    for (const side of ['want', 'have']) {
+      if (names[side]) continue;
+      const got = await ocr(crop(side === 'want' ? L.wantName : L.haveName, 3));
+      seen.push(`${side}: ${JSON.stringify(got.map((l) => l.text))}`);
+      names[side] = R.boxName(got);
+    }
     // an orb on one side: buying the item with it, or selling the item for it
-    if (!names.want || !names.have || !(R.payUnit(names.have) || R.payUnit(names.want))) return null;
+    if (!names.want || !names.have || !(R.payUnit(names.have) || R.payUnit(names.want))) {
+      if (seen.length) logOnce('names', 'rewards2 exchange names not read', JSON.stringify(names), seen.join(' '));
+      return null;
+    }
     const inBox = (l, b) => { const mx = l.x + l.w / 2; const my = l.y + (l.h || 0) / 2; return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h; };
     let r = R.readRatio(lines.filter((l) => inBox(l, R.exchangeLayout(f).ratio)));
-    const L = R.exchangeLayout(exTitle);
-    const crop = (b) => {
-      const x0 = Math.max(rect.x, b.x); const y0 = Math.max(rect.y, b.y);
-      return { x: x0, y: y0, w: Math.min(rect.x + rect.width, b.x + b.w) - x0, h: Math.min(rect.y + rect.height, b.y + b.h) - y0, scale: 4 };
-    };
     // the same pair read in the last 3 s: its ratio again, without the extra crop reads (each a whole OCR pass)
     const same = lastRatio && lastRatio.want === names.want && lastRatio.have === names.have && Date.now() - lastRatio.at < RATIO_KEEP;
     if (!r && same) return { ...names, a: lastRatio.a, b: lastRatio.b };
-    if (!r) r = R.readRatio(await ocr(crop(L.ratio)));
-    if (!r && whole) r = { a: whole.a, b: whole.b };
-    if (!r) r = R.readRatio(await ocr(crop(L.rowRatio)));
-    if (!r) { logOnce('ratio', 'rewards2 exchange ratio not read', names.want, names.have); return null; }
+    // the Market Ratio up close; if that reads nothing, once more in black on white with more contrast; then the
+    // row's ratio (the amounts you typed) the same two ways
+    const tries = [];
+    for (const [box, inv] of [[L.ratio, false], [L.ratio, true], [null, null], [L.rowRatio, false], [L.rowRatio, true]]) {
+      if (r) break;
+      if (!box) { if (whole) r = { a: whole.a, b: whole.b }; continue; }
+      const got = await ocr(crop(box, 4, inv));
+      tries.push(JSON.stringify(got.map((l) => l.text)));
+      r = R.readRatio(got);
+    }
+    if (!r) { logOnce('ratio', 'rewards2 exchange ratio not read', names.want, names.have, tries.join(' ')); return null; }
     lastRatio = { ...names, a: r.a, b: r.b, at: Date.now() };
     return { ...names, a: r.a, b: r.b };
   }
@@ -377,11 +397,22 @@ function createRewards2({ services, log = () => {} }) {
   // what one of each item cost in each payment seen (kept 15 minutes), and the orbs' own rates seen in the exchange
   // (Chaos for Exalted and so on), which beat poe.ninja's for the comparison
   const DEAL_KEEP = 15 * 60 * 1000; const deals = new Map(); const live = new Map();
-  function notePrice(row) {
+  function notePrice(row, table) {
     const p = R.rowPrice(row);
     if (!p) return null;
-    // buying and selling the same item are kept apart
-    const key = `${p.mode}:${R.norm(p.item)}`;
+    // buying and selling the same item are kept apart; the name read this time snaps to the item it is (OCR reads a
+    // name a little differently from second to second, and each currency's price must land on the same item)
+    const pre = `${p.mode}:`;
+    const mine = [...deals.entries()].filter(([k]) => k.startsWith(pre));
+    const seen = mine.map(([k]) => k.slice(pre.length));
+    // newest first: the item you are looking at
+    const recent = mine.sort((a, b) => Math.max(...Object.values(b[1].units).map((u) => u.at)) - Math.max(...Object.values(a[1].units).map((u) => u.at))).map(([k]) => k.slice(pre.length));
+    const key = `${pre}${R.itemKey(p.item, [...seen, ...(table ? table.keys() : [])], recent)}`;
+    // a deal first read without the item's numbers joins it once the full name is read
+    if (!deals.has(key) && /\d/.test(key)) {
+      const short = `${pre}${R.itemWords(key.slice(pre.length))}`;
+      if (short !== key && deals.has(short)) { deals.set(key, deals.get(short)); deals.delete(short); }
+    }
     const d = deals.get(key) || { name: p.item, mode: p.mode, units: {} };
     d.units[p.unit] = { per: p.per, at: Date.now() }; d.name = p.item; deals.set(key, d);
     const wantUnit = R.payUnit(row.want);
@@ -419,7 +450,7 @@ function createRewards2({ services, log = () => {} }) {
     const rates = R.exchangeRates(table, divineEx);
     if (!rates.length) return null;
     // the item picked and what it costs in the payment picked; with the others seen for it, which is cheapest
-    const deal = row ? dealOf(notePrice(row), table) : null;
+    const deal = row ? dealOf(notePrice(row, table), table) : null;
     const league = tableLeague;
     const saved = league ? services.poe2.ninja2.savedExchange(league, 'Currency') : null;
     freshCurrency(league, saved?.savedAt || 0);
