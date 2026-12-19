@@ -347,20 +347,29 @@ test('PoE2 tier prices: a list shared by categories gives each only its own item
   assert.ok((await of('fragments->generic')).includes('Origin Core'), 'fragments keep the whole list');
 });
 
-test('each game keeps its own theme, and Breach never shows in PoE1', () => {
+test('each game keeps its own theme, and Breach and Conquerors never show in PoE1, nor the removed Atlas', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-look-'));
   const svc = createServices({ dataDir: dir, secrets: { encrypt: (x) => x, decrypt: () => null }, log: () => {} });
   const to = (from, g) => { svc.switchGameFilter(from, g); svc.settings.set('game', g); return svc.settings.get('uiTheme'); };
-  svc.settings.set('uiTheme', 'atlas');
-  assert.equal(to('poe1', 'poe2'), 'atlas', 'nothing picked there yet: the look stays');
+  svc.settings.set('uiTheme', 'abyss');
+  assert.equal(to('poe1', 'poe2'), 'abyss', 'nothing picked there yet: the look stays');
   svc.settings.set('uiTheme', 'breach');
-  assert.equal(to('poe2', 'poe1'), 'atlas');
+  assert.equal(to('poe2', 'poe1'), 'abyss');
   assert.equal(to('poe1', 'poe2'), 'breach');
   const shared = svc.exportAppSettings();
   svc.settings.set('gameFilters', {});
   assert.equal(to('poe2', 'poe1'), 'midnight', 'no PoE1 look known: the default, not Breach');
   svc.importAppSettings(shared);
   assert.equal(svc.settings.get('uiTheme'), 'midnight');
+  svc.settings.set('gameFilters', {});
+  svc.settings.set('game', 'poe2');
+  svc.settings.set('uiTheme', 'conquerors');
+  assert.equal(to('poe2', 'poe1'), 'midnight');
+  svc.settings.set('uiTheme', 'atlas');
+  svc.settings.set('gameFilters', { poe2: { uiTheme: 'atlas' } });
+  const again = createServices({ dataDir: dir, secrets: { encrypt: (x) => x, decrypt: () => null }, log: () => {} });
+  assert.equal(again.settings.get('uiTheme'), 'midnight');
+  assert.equal(again.settings.get('gameFilters').poe2.uiTheme, undefined);
 });
 
 test('PoE2 chancing bases: green once, the two belts in by default, and above Base ranks when white', () => {

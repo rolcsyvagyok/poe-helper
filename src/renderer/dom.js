@@ -398,13 +398,18 @@ async function keepScroll(fn) {
 }
 
 // ---------------- the app's look (Settings → Appearance); kept in localStorage too so windows open in it without a flash
+// the ids stay what they were, so nobody's pick is lost: midnight is Ritual, hideout Expedition, vaal Incursion, dark Delirium.
+// Every theme is a league mechanic (the owner's rule)
+// each one's button is the game's own league icon, loaded from poe2db (no game art in the app); offline its two colours show
+const ATLAS_ICON = 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/InGame/AtlasScreen/AtlasIconContent/AtlasIconContent';
 const UI_THEMES = [
-  { id: 'midnight', name: 'Midnight', note: 'A full moon over dark pine hills (default)', sw: ['#09090b', '#141417', '#f4f4f5', '#3b82f6'] },
-  { id: 'atlas', name: 'Atlas', note: 'A star chart in night blue and silver', sw: ['#070a0f', '#0f1720', '#d9ecfb', '#2c6c9a'] },
-  { id: 'hideout', name: 'Hideout', note: 'Lanterns, a campfire and bronze', sw: ['#080706', '#15110d', '#e2c48e', '#6b4a1c'] },
-  { id: 'vaal', name: 'Vaal', note: 'Pyramids under a blood-red eclipse', sw: ['#090506', '#180d0e', '#f2aaa4', '#a31d24'] },
-  { id: 'breach', name: 'Breach', note: 'Twilight purple and pink, hands on the horizon (PoE2 only)', sw: ['#16071f', '#5a1c78', '#ffd3f1', '#e23fae'], game: 'poe2' },
-  { id: 'dark', name: 'Dark', note: 'Quiet slate mountains in the mist', sw: ['#181a20', '#1e2027', '#ece9e2', '#9db8e8'] },
+  { id: 'midnight', name: 'Ritual', icon: ATLAS_ICON + 'Ritual.webp', note: 'A moonlit wood with something antlered in it (default)', sw: ['#0a0c12', '#274a8d', '#dfe9ff', '#8fb8ff'] },
+  { id: 'hideout', name: 'Expedition', icon: ATLAS_ICON + 'Expedition.webp', note: 'A dig camp at dusk: a longship, powder kegs, lanterns', sw: ['#080706', '#15110d', '#e2c48e', '#6b4a1c'] },
+  { id: 'vaal', name: 'Incursion', icon: ATLAS_ICON + 'Incursion.webp', note: 'Vaal pyramids under a blood-red eclipse', sw: ['#090506', '#180d0e', '#f2aaa4', '#a31d24'] },
+  { id: 'breach', name: 'Breach', icon: ATLAS_ICON + 'Breach.webp', note: 'Twilight purple and pink, hands on the horizon (PoE2 only)', sw: ['#16071f', '#5a1c78', '#ffd3f1', '#e23fae'], game: 'poe2' },
+  { id: 'conquerors', name: 'Conquerors', icon: ATLAS_ICON + 'AttackBlue.webp', red: true, /* its castle attack; poe2db has no red one, so styles.css turns it red */ note: 'A lake of blood, stakes and torn banners (PoE2 only)', sw: ['#0a0204', '#7a0613', '#f4dfe1', '#e0284a'], game: 'poe2' },
+  { id: 'abyss', name: 'Abyss', icon: ATLAS_ICON + 'Abyss.webp', note: 'A glowing chasm between claws of rock, jade and bone', sw: ['#040d0c', '#0f4a3d', '#dff5e2', '#2fd3a0'] },
+  { id: 'dark', name: 'Delirium', icon: ATLAS_ICON + 'Delirium.webp', note: 'A dead wood in the fog, hung with splinters of mirror', sw: ['#0c0f1e', '#6650c4', '#b9f1fa', '#9be4f5'] },
 ];
 function applyTheme(t) {
   const id = UI_THEMES.some((x) => x.id === t) ? t : 'midnight';

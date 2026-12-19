@@ -1,12 +1,13 @@
 'use strict';
 
 // The app icon's flask takes the theme's colour: [hue at the top, hue at the bottom, saturation, brightness].
-// Midnight (the default) and Vaal keep the red the flask is drawn in.
+// Ritual (id midnight, the default) and Incursion (id vaal) keep the red the flask is drawn in.
 const ICON_TINTS = {
-  atlas: [198, 214, 0.85, 1.15],
   hideout: [46, 34, 1, 1.15],
-  dark: [218, 222, 0.4, 1.2],
+  dark: [190, 256, 0.65, 1.25],
   breach: [326, 278, 0.85, 1.25],
+  conquerors: [357, 352, 1, 0.5], // dried blood: well darker than Incursion's
+  abyss: [154, 168, 0.85, 1.15],
 };
 
 /** Recolours the red pixels (the liquid and its glow) of a BGRA bitmap; the brass and the greys stay. */

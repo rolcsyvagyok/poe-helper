@@ -175,7 +175,7 @@ async function refreshState() {
   if (!S.ver) {
     S.ver = await call('app:version').catch(() => null);
     if (S.ver) {
-      mount($('sideFoot').lastChild, versionLine());
+      $('sideFoot').lastChild.replaceWith(versionLine());
       // just updated: point at the patch notes once
       if (S.ver.justUpdated && !S.ver.notesShown) whatsNewBanner();
     }
@@ -276,17 +276,18 @@ async function setUiTheme(id) {
   document.querySelectorAll('[data-theme-id]').forEach((b) => b.classList.toggle('on', b.dataset.themeId === S.settings.uiTheme));
 }
 const themesHere = () => window.UI.UI_THEMES.filter((t) => !t.game || t.game === gameOf());
+const leagueIcon = (t) => ({ backgroundImage: `${t.red ? `linear-gradient(#ff000073, #ff000073), linear-gradient(#a00010, #a00010), url("${t.icon}"), ` : ''}url("${t.icon}"), linear-gradient(135deg, ${t.sw[1]} 50%, ${t.sw[2]} 50%)` });
 function themeDots() {
   const cur = S.settings.uiTheme || 'midnight';
-  return h('div', { class: 'theme-dots', role: 'group', 'aria-label': 'Look' }, h('span', { class: 'faint' }, 'Look'), themesHere().map((t) => h('button', {
-    class: t.id === cur ? 'on' : '', 'data-theme-id': t.id, title: `${t.name} look`, 'aria-label': `${t.name} look`,
-    style: { background: `linear-gradient(135deg, ${t.sw[1]} 50%, ${t.sw[2]} 50%)` }, onclick: () => setUiTheme(t.id),
+  return h('div', { class: 'theme-dots', role: 'group', 'aria-label': 'Look', style: { width: `${Math.ceil(themesHere().length / 2) * 46 - 6}px` } }, themesHere().map((t) => h('button', {
+    class: 'league-ic' + (t.red ? ' red' : '') + (t.id === cur ? ' on' : ''), 'data-theme-id': t.id, title: t.name, 'aria-label': t.name,
+    style: leagueIcon(t), onclick: () => setUiTheme(t.id),
   })));
 }
 function themePicker() {
   const cur = S.settings.uiTheme || 'midnight';
   return h('div', { class: 'theme-pick' }, themesHere().map((t) => h('button', { class: 'tp' + (t.id === cur ? ' on' : ''), 'data-theme-id': t.id, onclick: () => setUiTheme(t.id) },
-    h('div', { class: 'tp-sw', 'data-look': t.id }, h('i'), h('b', {}, t.name)),
+    h('div', { class: 'tp-sw', 'data-look': t.id }, h('i'), h('b', {}, t.name), h('span', { class: 'league-ic' + (t.red ? ' red' : ''), style: leagueIcon(t) })),
     h('span', { class: 'help' }, t.note))));
 }
 
@@ -294,10 +295,12 @@ function themePicker() {
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
 function versionLine() {
   const v = S.ver;
-  return h('button', { class: 'version-line', title: 'Read the patch notes', onclick: () => openNotes() },
-    h('div', {}, `Version ${v?.version || S.settings.version}`),
-    v?.releasedAt ? h('div', { class: 'faint' }, `Released ${fmtDate(v.releasedAt)}`) : null,
-    v?.updatedAt ? h('div', { class: 'faint' }, v.updatedFrom ? `Updated from ${v.updatedFrom} on ${fmtDate(v.updatedAt)}` : `Installed ${fmtDate(v.updatedAt)}`) : null);
+  const dates = [
+    v?.releasedAt ? `Released ${fmtDate(v.releasedAt)}` : '',
+    v?.updatedAt ? (v.updatedFrom ? `Updated from ${v.updatedFrom} on ${fmtDate(v.updatedAt)}` : `Installed ${fmtDate(v.updatedAt)}`) : '',
+  ].filter(Boolean).join('\n');
+  return h('button', { class: 'version-line', title: dates || 'Read the patch notes', onclick: () => openNotes() },
+    h('span', {}, `v${v?.version || S.settings.version}`), h('span', { class: 'vl-new' }, "What's new"));
 }
 function openNotes() {
   go('settings');
@@ -446,7 +449,7 @@ async function renderMacros() {
       h('input', { type: 'checkbox', checked: m.send !== false, onchange: (e) => { m.send = e.target.checked; save('Saved'); } }), h('span', {}, 'Send')));
   mount(page,
     pageHead(p2 ? 'Chat macros (PoE2)' : 'Chat macros', (p2 ? 'Path of Exile 2 has its own macros: switching the game swaps them. ' : '') + 'Press a key in game: PoE Helper presses Enter, types your text and presses Enter again, just like typing it yourself. One key press sends one message. The keys only work while Path of Exile is the active window, so F1 to F5 still do their normal thing in every other app.'),
-    h('div', { class: 'panel stack', style: { maxWidth: '760px' } },
+    h('div', { class: 'panel stack' },
       toggle(st.chatMacrosOn !== false, async (v) => { await call('settings:set', { chatMacrosOn: v }); toast(v ? 'Chat macros on' : 'Chat macros off'); renderMacros(); }, 'Use chat macros'),
       st.chatMacrosOn !== false ? [ideas, ...list.map(row),
         h('label', { class: 'check small', title: 'After Enter the macro presses Backspace twice before typing, so a waiting ^ (or another accent key) doesn\'t end up in front of the text.' },
@@ -667,11 +670,9 @@ async function renderOverviewNow() {
     h('div', { class: 'ov-shortcuts', style: { marginTop: '28px' } },
       [['pob', 'Snapshot my build', 'Path of Building: DPS, tree, upgrades'], ['trade', 'Trade searches', 'Saved searches and price watch'], ['lab', "Today's lab", 'The layout from poelab'], ['regex', 'Map regex', 'Copy a search for your stash'], ['farm', 'What to farm', 'What pays best right now'], ['filters', 'Loot filter', 'Your tiers and price changes']]
         .map(([page, title, note]) => h('button', { class: 'ov-card', onclick: () => go(page) }, h('b', {}, title), h('span', { class: 'small muted' }, note)))),
-    h('div', { class: 'cols', style: { marginTop: '28px', alignItems: 'start' } },
-      h('div', {},
-        h('div', { class: 'section-head' }, h('h2', {}, 'Recent price checks'), h('span', { class: 'spacer' }), h('span', { class: 'small muted' }, `${window.Hotkey ? window.Hotkey.label(S.settings.hotkeyPrice) : S.settings.hotkeyPrice} over an item`)),
-        historyList(S.history.slice(0, 10))),
-      null));
+    h('div', { style: { marginTop: '28px' } },
+      h('div', { class: 'section-head' }, h('h2', {}, 'Recent price checks'), h('span', { class: 'spacer' }), h('span', { class: 'small muted' }, `${window.Hotkey ? window.Hotkey.label(S.settings.hotkeyPrice) : S.settings.hotkeyPrice} over an item`)),
+      historyList(S.history.slice(0, 10))));
 }
 
 // PoE2: the three rates everyone trades by, one orb on the left and what it is worth on the right
@@ -716,7 +717,7 @@ async function renderOverview2() {
     h('div', { class: 'ov-shortcuts', style: { marginTop: '28px' } },
       [['poe2', 'Price check', `Hover an item in game and press ${hk}`], ['filters', 'Loot filter', filterName ? `${filterName}: tiers, looks and strictness` : 'Pick your PoE2 filter'], ['designer', 'Tier designer', 'One look for every tier'], ['farm', 'What to farm', 'League mechanics by poe.ninja prices'], ['macros', 'Chat macros', 'F1 to F5 in game']]
         .map(([page, title, note]) => h('button', { class: 'ov-card', onclick: () => go(page) }, h('b', {}, title), h('span', { class: 'small muted' }, note)))),
-    h('div', { style: { marginTop: '28px', maxWidth: '760px' } },
+    h('div', { style: { marginTop: '28px' } },
       h('div', { class: 'section-head' }, h('h2', {}, 'Recent price checks'), h('span', { class: 'spacer' }), h('button', { class: 'quiet sm', onclick: () => go('poe2') }, 'Open Price check')),
       !hist.length ? h('div', { class: 'panel empty' }, `Hover an item in game and press ${hk}. Checks show up here.`)
         : h('div', { class: 'panel', style: { padding: '6px 18px' } }, h('table', {}, h('tbody', {}, hist.slice(0, 10).map((r, i) => h('tr', {},
