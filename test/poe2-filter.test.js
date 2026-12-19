@@ -391,3 +391,18 @@ test('PoE2 chancing bases: green once, the two belts in by default, and above Ba
   assert.match(hit('Normal').comment, /chancing/);
   assert.match(hit('Rare').comment, /Base ranks: rare/);
 });
+
+test('poe2: the Ritual option switches its own line in the game config and nothing else', () => {
+  const { CONFIG, ritualFilter, setRitualFilter } = require('../src/core/poe2/ritual-filter');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ritual-'));
+  assert.equal(ritualFilter(null), null);
+  assert.equal(ritualFilter(dir), null);
+  assert.throws(() => setRitualFilter(dir, true), /Start the game once/);
+  const ini = (v) => Buffer.from(`\ufeff[UI]\r\nitem_filter=Szűrő.filter\r\napply_item_filter_to_ritual=${v}\r\nx=1\r\n`, 'utf8');
+  fs.writeFileSync(path.join(dir, CONFIG), ini(false));
+  assert.equal(ritualFilter(dir), false);
+  setRitualFilter(dir, true);
+  assert.deepEqual(fs.readFileSync(path.join(dir, CONFIG)), ini(true));
+  assert.equal(ritualFilter(dir), true);
+  fs.rmSync(dir, { recursive: true });
+});

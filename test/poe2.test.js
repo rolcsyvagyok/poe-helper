@@ -357,6 +357,17 @@ test('poe2: a tablet ticks its uses left; a unique tablet ticks its own mods', (
   assert.equal(on['Empowers the Map Boss of a Map'], false);
 });
 
+test('poe2: a unique tablet whose only mod has no number keeps it, and searches by it', () => {
+  const it = T2.parseItem2(['Item Class: Tablet', 'Rarity: Unique', 'Mastered Domain', 'Irradiated Tablet', '--------', 'Item Level: 80', '--------',
+    '{ Implicit Modifier }', 'Adds Irradiated to a Map', '1 use remaining', '--------',
+    '{ Unique Modifier }', 'Map also counts as a Grass Map — Unscalable Value', '--------',
+    'For a brief shining time, the Precursors', 'could resculpt the world as they saw fit.', '--------',
+    'Can be used in a personal Map Device to add modifiers to a Map.'].join('\n'));
+  assert.deepEqual(it.mods.explicit, ['Map also counts as a Grass Map']);
+  const { mods } = T2.prepareSearch2({ result: [{ id: 'explicit', entries: [E('explicit.stat_grass', 'Map also counts as a Grass Map')] }] }, it);
+  assert.equal(mods.find((m) => m.id === 'explicit.stat_grass')?.enabled, true);
+});
+
 test('a mod section with "Grants Skill: …" under Ctrl+Alt+C headers is read as mods, not properties', () => {
   const it = T2.parseItem2(fx('belt-grants-skill'));
   assert.deepEqual(it.mods.fractured, ['Grants Skill: Purity of Ice']);
