@@ -7,7 +7,7 @@ const BASE = 'https://poe.ninja/poe2/api/economy';
 const TTL = 60 * 60 * 1000;
 
 // the exchange lists (currency and other stackables) and the item lists (uniques)
-const EXCHANGE_TYPES = ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium'];
+const EXCHANGE_TYPES = ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium', 'Forgemarks'];
 const UNIQUE_TYPES = ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueFlasks', 'UniqueCharms', 'UniqueJewels', 'UniqueSanctumRelics', 'UniqueTablets', 'PrecursorTablets'];
 
 // which exchange list an item class is on (the rest: tried in this order)
@@ -25,7 +25,7 @@ function exchangeTypesFor(item) {
   if (/support gem|lineage/i.test(c) || /lineage/i.test(n)) return ['LineageSupportGems'];
   if (/fragment|splinter|key|crest|simulacrum|tablet/i.test(c + ' ' + n)) return ['Fragments', 'Breach', 'Abyss', 'Currency'];
   if (/expedition|artifact|logbook|exotic coinage|broken circle|sun artifact|order artifact|black scythe/i.test(n)) return ['Expedition', 'Currency'];
-  return ['Currency', 'Fragments', 'Abyss', 'Ritual', 'Breach', 'Delirium', 'Essences', 'Runes', 'SoulCores', 'Idols', 'Expedition', 'Verisium'];
+  return ['Currency', 'Fragments', 'Abyss', 'Ritual', 'Breach', 'Delirium', 'Essences', 'Runes', 'SoulCores', 'Idols', 'Expedition', 'Verisium', 'Forgemarks'];
 }
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ').trim();
@@ -245,6 +245,7 @@ function listsForType2(type) {
   if (g === 'gems') return sub === 'uncut' ? ['UncutGems'] : sub === 'lineage' ? ['LineageSupportGems'] : [];
   if (g === 'sockets') return ['Runes', 'SoulCores', 'Idols', 'Abyss']; // Abyss: the Abyssal Gazes
   if (g === 'verisium') return ['Verisium'];
+  if (g === 'xenotiering') return ['Forgemarks']; // the Conquerors league's items (forgemarks and bloodmarks)
   if (g === 'expedition') return ['Expedition'];
   return [];
 }

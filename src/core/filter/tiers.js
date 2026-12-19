@@ -134,6 +134,7 @@ function extractTiers(doc) {
 }
 
 const TYPE_NAMES = {
+  xenotiering: 'Conquerors league items',
   '6l': 'Six-links', gold: 'Gold', rareid: 'Rares worth identifying', magicid: 'Magic items worth identifying',
   exoticbases: 'Exotic bases', exoticbaseslower: 'Exotic bases (lower)', exoticmods: 'Exotic mods', hidelayer: 'Hide layer',
   decorators: 'Decorators', endgameflasks: 'Endgame flasks', endgametinctures: 'Endgame tinctures', jewels: 'Jewels',
@@ -286,14 +287,14 @@ function applyTierPatch(text, patch = {}) {
 
   // ---- tiers FilterBlade emptied ----
   // An emptied tier (Tier 1 of essences with nothing in it, say) comes without a BaseType line, which
-  // would make it catch everything once switched on. It gets an empty base list instead, so you can
+  // would make it catch everything once switched on (t1, t2… in PoE1; s, a-e in PoE2). It gets an empty base list instead, so you can
   // put items into it, and it stays out of the game until something is in it.
   const condOnly = (b) => b.lines.filter((l) => l.keyword && l.keyword !== 'BaseType' && !STYLE_SET.has(l.keyword) && l.keyword !== 'Continue');
   for (const typeBlocks of byType.values()) {
     if (!typeBlocks.some((b) => baseLines(b).length)) continue; // a category without base lists
     for (const b of typeBlocks) {
       // only tiers FilterBlade switched off: a switched-on tier without bases is a catch-all ("any Heist gear")
-      if (!b.disabled || baseLines(b).length || !/^t\d+[a-z]*$/i.test(b._tags.tier)) continue;
+      if (!b.disabled || baseLines(b).length || !/^(t\d+[a-z]*|[sa-e])$/i.test(b._tags.tier)) continue;
       if (condOnly(b).some((l) => !/^(Class|Rarity)$/.test(l.keyword))) continue; // a special case, not a tier
       const ind = indentOf(b);
       const cr = crOf(b.lines.find((l) => l.keyword)?.raw || '');
@@ -519,7 +520,9 @@ function tierView(text, patch = {}) {
   // what FilterBlade had for each tier, so switching back removes the change instead of stacking it
   const stateOf = (tier) => (tier.off ? 'Off' : tier.action);
   const orig = new Map(original.flatMap((t) => t.tiers.map((x) => [x.key, stateOf(x)])));
-  for (const t of patched) for (const x of t.tiers) { x.state = stateOf(x); x.origState = orig.get(x.key) || x.state; }
+  for (const t of patched) for (const x of t.tiers) { x.state = stateOf(x); x.origState = orig.get(x.key) || x.state;
+    // off only because FilterBlade left it empty: the first item moved in switches it on, so prices may fill it
+    x.fillable = !!x.off && x.action === 'Show' && x.hasBaseList && !x.bases.length && patch.actions?.[x.key] !== 'Off'; }
   for (const nt of patch.newTiers || []) {
     const x = patched.find((t) => t.type === nt.type)?.tiers.find((y) => y.tier === nt.tier);
     if (x) { x.customName = nt.name; x.mine = true; x.copyFrom = nt.copyFrom; }

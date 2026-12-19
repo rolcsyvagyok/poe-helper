@@ -627,6 +627,17 @@ test('moving a base into a tier FilterBlade left empty switches that tier on', (
   assert.match(off, /^#Show # \$type->currency->ducats \$tier->t2/m);
 });
 
+test('PoE2: an empty S tier takes items, by hand and by price', () => {
+  const { autoTierPlan } = require('../src/core/filter/tier-prices');
+  const src = ['#Show # $type->xenotiering $tier->s', '#\tSetFontSize 45', '', 'Show # $type->xenotiering $tier->a', '\tBaseType == "Undying Hide" "Mark of Silas"', '\tSetFontSize 40', ''].join('\n');
+  const key = 'xenotiering\tUndying Hide';
+  assert.match(T.applyTierPatch(src, { moves: { [key]: 's' } }), /^Show # \$type->xenotiering \$tier->s\n\tBaseType == "Undying Hide"\n/m);
+  assert.match(T.applyTierPatch(src, {}), /^#Show # \$type->xenotiering \$tier->s/m); // empty: stays out of the game
+  const plan = (patch) => autoTierPlan(T.tierView(src, patch).types[0], new Map([['undying hide', { chaos: 80, listings: 50 }]]), { thresholds: { s: 20, a: 10 } }).moves;
+  assert.deepEqual(plan({}).map((m) => [m.base, m.to]), [['Undying Hide', 's']]);
+  assert.deepEqual(plan({ actions: { 'xenotiering|s': 'Off' } }), []); // switched off by you: left alone
+});
+
 test('the price review never fills your own tiers', () => {
   const { autoTierPlan } = require('../src/core/filter/tier-prices');
   const [p, tid] = T.withNewTier({}, { type: 'uniques', name: 'Giga', copyFrom: 't1', before: 't1' });

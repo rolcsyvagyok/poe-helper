@@ -137,11 +137,11 @@
   LEAVES2.forEach((l, i) => { l.key = l.re || l.names ? `${l.type}#fb${i}` : l.type; });
   const LEAF2 = new Map(LEAVES2.map((l) => [l.key, l]));
 
-  // PoE2: a picture beside each league mechanic's heading (Conquerors' items aren't on poe.ninja: a line icon)
+  // PoE2: a picture beside each league mechanic's heading
   const SECTION_ART2 = { Delirium: 'Simulacrum Splinter', Breach: "Xoph's Catalyst", Ritual: 'Omen of Whittling', Essences: 'Perfect Essence of Ruin', Expedition: 'Perfect Flux', Abyss: 'Ancient Collarbone', Temple: 'Vaal Cultivation Orb', Conquerors: 'Sanguar Resin' };
 
   // the categories the price review prices (poe.ninja has lists for them); the page shows its price buttons on these
-  const PRICED2 = /^(currency(->(emotions|catalysts|omen|essence))?|sockets->general|fragments->generic|uniques)$/;
+  const PRICED2 = /^(currency(->(emotions|catalysts|omen|essence))?|sockets->general|fragments->generic|uniques|xenotiering)$/;
 
   /** Leaves that show some items of a type (Expedition's fluxes in Currency): the same tiers, only those items,
    *  taken off the type's own page. A view only: a move is still a move inside the type's tiers.
