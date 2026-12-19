@@ -128,8 +128,7 @@ const PRESETS = [
  */
 function withFilterSound(st) {
   if (!st) return st;
-  const own = st.customSound && !/^poehelper-sounds\//.test(st.customSound);
-  if (own) return st;
+  if (st.customSound) return st; // a sound you picked (your own file or a PoE Helper tink) stays
   const { sound: _s, customSound: _c, customVolume: _v, ...rest } = st;
   return { ...rest, keepSound: true };
 }

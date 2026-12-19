@@ -994,3 +994,30 @@ test('auto-tier in PoE2: an item in a hidden price tier shows again when its pri
   assert.deepEqual(autoTierPlan(view, idx, { ...cfg, showRisen: true }).moves.map((m) => `${m.base}>${m.to}`), ['Risen>d'], 'not the cheap one, the few sold one or the one you hid');
   assert.deepEqual(autoTierPlan(view, idx, cfg).moves, [], 'PoE1: hidden stays hidden');
 });
+
+test('designer: a sound you picked for a tier reaches the filter (your own file, or one of the app\'s tinks)', () => {
+  const D = require('../src/core/filter/designer');
+  const { applyTierPatch } = require('../src/core/filter/tiers');
+  // sounds you add are saved as poehelper-sounds/my-<name>.<ext>, the app's tinks as poehelper-sounds/<name>.mp3
+  const mine = { fontSize: 45, text: [255, 240, 200, 255], customSound: 'poehelper-sounds/my-meowl-louder-1.mp3', customVolume: 250 };
+  const tink = { fontSize: 42, customSound: 'poehelper-sounds/chime.mp3' };
+  assert.equal(D.withLevelSound(mine, 2), mine);
+  assert.equal(D.withLevelSound(tink, 3), tink);
+  assert.equal(D.withFilterSound(mine), mine);
+  // a tier with no sound of its own still gets the theme's game sound; "No sound" stays silent
+  assert.deepEqual(D.withLevelSound({ fontSize: 38, keepSound: true }, 4).sound, { id: 2, volume: 300 });
+  assert.equal(D.withLevelSound({ noSound: true }, 4).sound, undefined);
+  // through the whole design to the filter text (a PoE2 filter: tiers S, A, B...)
+  const view = { types: [{ type: 'currency', tiers: [{ key: 'currency|a', tier: 'a' }, { key: 'currency|b', tier: 'b' }] }] };
+  const levels = D.lockTier1({ ...D.PRESETS[0].levels, 2: { ...D.PRESETS[0].levels[2], ...mine } });
+  const r = D.applyDesign(view, {}, levels);
+  assert.equal(r.patch.styles['currency|a'].customSound, 'poehelper-sounds/my-meowl-louder-1.mp3');
+  const base = ['Show # $type->currency $tier->a', '\tBaseType == "Orb of Annulment"', '\tSetFontSize 40', '\tPlayAlertSound 1 300', '',
+    'Show # $type->currency $tier->b', '\tBaseType == "Chaos Orb"', '\tSetFontSize 38', '\tPlayAlertSound 2 300', ''].join('\n');
+  const out = applyTierPatch(base, r.patch);
+  const tierA = out.split(/\n(?=Show)/).find((b) => /\$tier->a\b/.test(b));
+  assert.match(tierA, /CustomAlertSound "poehelper-sounds\/my-meowl-louder-1\.mp3" 250/);
+  assert.doesNotMatch(tierA, /PlayAlertSound/);
+  // tier B had no sound picked: the theme's game sound 2
+  assert.match(out.split(/\n(?=Show)/).find((b) => /\$tier->b\b/.test(b)), /PlayAlertSound 2 300/);
+});

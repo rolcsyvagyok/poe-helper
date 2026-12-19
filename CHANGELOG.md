@@ -5,6 +5,14 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.10 - 2026-12-20
+
+* [Loot filter] Unique tiers you hide yourself, such as D, stay hidden. Before, ticking uniques under My collection brought back every unique you didn't own.
+* Currency Exchange: the cheaper-currency line now also shows for items like Uncut Skill Gem (Level 20).
+- My collection still shows uniques you don't have yet from the filter's own hidden tiers, but not from tiers you unticked.
+- Currency Exchange: item names are read again from their own box when the first read misses them (gem icons often threw it off), and the Market Ratio is read a second way when the first finds no numbers. An item read with and without its level counts as one item, so its prices meet.
+- Reload the filter in the game's options to see the change.
+
 ## 3.0.9 - 2026-12-19
 
 * [Settings] PoE2: a new Ritual switch makes the game use your loot filter in the Ritual reward window. Rewards your filter hides are darkened.
