@@ -1171,7 +1171,7 @@ function renderTiers(body, view) {
       max.addEventListener('change', async () => { const r = await call('collection:set', { max: max.value }); S.settings.collectHideBelow = r.max; S.settings.collectedHideBases = r.hidden; toast(`${r.hidden.length} collected bases hidden`); drawList(); });
       out.push(h('div', { class: 'panel row small', style: { gap: '10px', marginBottom: '12px' } },
         h('b', {}, 'My collection'),
-        h('span', { class: 'muted' }, have ? `${have} unique${have === 1 ? '' : 's'} ticked` : 'Price check a unique and tick the ones you own.'),
+        h('span', { class: 'muted', title: 'With uniques ticked, a base with a unique you don\'t have yet shows even from the filter\'s hidden tiers. Tiers you untick yourself stay hidden.' }, have ? `${have} unique${have === 1 ? '' : 's'} ticked` : 'Price check a unique and tick the ones you own.'),
         h('span', { class: 'spacer' }),
         h('span', {}, 'Hide a base when I have every unique on it and none is worth more than'), max, h('span', {}, 'c'),
         h('span', { class: 'faint', title: hiddenB.join('\n') }, hiddenB.length ? `${hiddenB.length} base${hiddenB.length === 1 ? '' : 's'} hidden now` : 'none hidden yet')));

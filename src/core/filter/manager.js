@@ -886,14 +886,19 @@ function voicesTop(text) {
  * Unique collection: FilterBlade hides cheap unique tiers by base ("hideable2: Elegant Sword…"). A base with a
  * unique you don't have yet is taken out of those Hide blocks and shown with the same look, right before them.
  */
-function showMissingUniques(text, bases = []) {
+/** the tiers you set to Hide yourself ("uniques|hideable") */
+const ownHides = (patch) => new Set(Object.entries(patch?.actions || {}).filter(([, a]) => a === 'Hide').map(([k]) => k));
+
+function showMissingUniques(text, bases = [], ownHides = new Set()) {
   if (!bases.length) return text;
   const want = new Set(bases);
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const lines = text.split(/\r?\n/);
   const out = [];
   for (let i = 0; i < lines.length;) {
-    if (!/^Hide\b.*\$type->uniques\b/.test(lines[i]) || /poehelper/.test(lines[i])) { out.push(lines[i]); i++; continue; }
+    // a tier you hid yourself (unticked on the Uniques page) stays hidden: only the filter's own hides are reopened
+    const tier = (lines[i].match(/\$tier->(\S+)/) || [])[1];
+    if (!/^Hide\b.*\$type->uniques\b/.test(lines[i]) || /poehelper/.test(lines[i]) || ownHides.has(`uniques|${tier}`)) { out.push(lines[i]); i++; continue; }
     let j = i + 1;
     while (j < lines.length && /^\s+\S/.test(lines[j])) j++;
     const block = lines.slice(i, j);
@@ -1313,7 +1318,7 @@ class FilterManager {
     // Tier designer → Text size: bigger or smaller for everything, or one category, on top of the theme
     out = voicesTop(out);
     out = idModsFirst(out);
-    out = showMissingUniques(out, this.store.get('collectMissingBases') || []);
+    out = showMissingUniques(out, this.store.get('collectMissingBases') || [], ownHides(patch0));
     if ((this.store.get('rareStyle') || 'yellow') === 'yellow') out = magicBlue(out);
     const sizes = this.store.get('sizeAdjust');
     if (sizes && Object.values(sizes).some((v) => Number(v))) out = adjustSizes(out, sizes);
@@ -1364,7 +1369,7 @@ class FilterManager {
     if (this.lastDropped.length && droppedKey !== this.lastDroppedLogged) this.log('left out unknown item names', this.lastDropped.join(', '));
     this.lastDroppedLogged = droppedKey;
     let out = finalCheck(buildHelperFilter({ baseText: text, overrides, economy: [], header: { baseName: onlineFilterName(base) || path.basename(base) } }), fix, this.log);
-    out = showMissingUniques(out, this.store.get('collectMissingBases') || []);
+    out = showMissingUniques(out, this.store.get('collectMissingBases') || [], ownHides(patch0));
     const sizes = this.store.get('sizeAdjust');
     if (sizes && Object.values(sizes).some((v) => Number(v))) out = adjustSizes(out, sizes);
     const target = helperPathFor(base);

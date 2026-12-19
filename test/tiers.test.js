@@ -793,6 +793,8 @@ test('a base with a unique you don\'t have is shown out of FilterBlade\'s hidden
   assert.equal(Mg.showMissingUniques(src, []), src);
   // every base missing: the Hide block is switched off
   assert.match(Mg.showMissingUniques(src, ['Elegant Sword', 'Elegant Ringmail']), /#Hide # %H3/);
+  // a tier you hid yourself stays hidden, missing uniques or not
+  assert.equal(Mg.showMissingUniques(src, ['Elegant Sword'], new Set(['uniques|hideable2'])), src);
 });
 
 test('Voices (the only unique Large Cluster Jewel) goes to the top unique tier', () => {
