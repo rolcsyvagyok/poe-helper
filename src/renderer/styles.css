@@ -615,8 +615,9 @@ body.overlay { background: transparent; padding: 8px; overflow: hidden; user-sel
 .fb-newtier-btn { display: flex; justify-content: flex-end; margin: -4px 0 8px; }
 .update-banner { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 12px 30px #000a; font-size: 13.5px; }
 /* version + patch notes */
-.version-line { all: unset; cursor: pointer; display: block; font-size: 12px; line-height: 1.45; color: var(--muted); border-radius: 4px; }
-.version-line:hover { color: var(--text); }
+.version-line, html[data-ui-theme] .version-line:hover { all: unset; cursor: pointer; display: flex; justify-content: space-between; border-top: 1px solid var(--line-soft); padding-top: 8px; font-size: 12px; color: var(--muted); }
+.version-line .vl-new { color: var(--accent); }
+html[data-ui-theme] .version-line:hover .vl-new { text-decoration: underline; text-underline-offset: 3px; }
 .version-line:focus-visible { outline: 2px solid var(--accent); }
 .notes-entry { border-top: 1px solid var(--line-soft); padding: 8px 0; }
 .notes-entry:first-child { border-top: 0; }
@@ -1002,8 +1003,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 .fb-check:focus-visible { outline: 2px solid var(--accent); }
 
 /* ================= UI themes (Settings → Appearance). Dark above stays the default. =================
-   Hideout: near-black stone, bronze trim, gold headings. Atlas: night blue, silver-blue trim.
-   Both use the game font for headings and buttons and square, bevelled panels. Item labels keep their filter colours. */
+   Hideout (shown as Expedition): near-black stone, bronze trim, gold headings.
+   They use the game font for headings and buttons and square, bevelled panels. Item labels keep their filter colours. */
 html[data-ui-theme="hideout"] {
   --ink: #0e0c0a; --surface: #15110d; --raised: #211a12; --line: #5a4529; --line-soft: #3a2d1d;
   --text: #d8cfb9; --muted: #9a8e76; --faint: #6f6553; --accent: #e2c48e; --accent-ink: #1a1006;
@@ -1012,18 +1013,6 @@ html[data-ui-theme="hideout"] {
   --pri-bg: linear-gradient(#6b4a1c, #3e2a10); --pri-hover-bg: linear-gradient(#7d5722, #4a3213); --pri-line: #c79a4b; --pri-text: #fff0cc;
   --nav-on-a: #2a2013; --nav-on-b: #14100b; --nav-bar: #c79a4b; --nav-on-line: #4a3a22; --nav-on-text: #f0d9a8;
   --pill-bg: #3a1d12; --pill-text: #e09a6a; --pill-line: #6a3420;
-  --btn-font: 400 14px var(--item); --btn-track: .02em; --btn-shadow: inset 0 1px 0 #ffffff12;
-  --panel-bg: linear-gradient(var(--surface), var(--ink) 220%); --panel-line: var(--line); --panel-shadow: inset 0 0 0 1px #000, inset 0 1px 0 var(--panel-hi); --r-card: 2px;
-  --r-panel: 2px; --r-ctl: 3px;
-}
-html[data-ui-theme="atlas"] {
-  --ink: #0a0e14; --surface: #0f1720; --raised: #15212e; --line: #2c4a66; --line-soft: #1e3247;
-  --text: #d3dbe4; --muted: #8496a8; --faint: #5d6e80; --accent: #7cc4f0; --accent-ink: #06131f;
-  --head: #d9ecfb; --rail: #070a0f; --panel-hi: #1d3044;
-  --btn-bg: linear-gradient(#1c2c3e, #111c28); --btn-line: #3d6a92; --btn-text: #d9ecfb; --btn-hover-bg: linear-gradient(#24384e, #152333); --btn-hover-line: #7cc4f0;
-  --pri-bg: linear-gradient(#2c6c9a, #174463); --pri-hover-bg: linear-gradient(#3479ab, #1b4f72); --pri-line: #7cc4f0; --pri-text: #ffffff;
-  --nav-on-a: #14263a; --nav-on-b: #0b121b; --nav-bar: #6fb7e6; --nav-on-line: #284866; --nav-on-text: #e7f3ff;
-  --pill-bg: #1d2c3e; --pill-text: #9fd2f5; --pill-line: #2f5376;
   --btn-font: 400 14px var(--item); --btn-track: .02em; --btn-shadow: inset 0 1px 0 #ffffff12;
   --panel-bg: linear-gradient(var(--surface), var(--ink) 220%); --panel-line: var(--line); --panel-shadow: inset 0 0 0 1px #000, inset 0 1px 0 var(--panel-hi); --r-card: 2px;
   --r-panel: 2px; --r-ctl: 3px;
@@ -1041,12 +1030,39 @@ html[data-ui-theme="vaal"] {
   --panel-bg: linear-gradient(var(--surface), var(--ink) 220%); --panel-line: var(--line); --panel-shadow: inset 0 0 0 1px #000, inset 0 1px 0 var(--panel-hi); --r-card: 2px;
   --r-panel: 2px; --r-ctl: 3px;
 }
+/* Conquerors: crimson on black, ivory headings. */
+html[data-ui-theme="conquerors"] {
+  --ink: #0c0307; --surface: #190810; --raised: #2a101b; --line: #642338; --line-soft: #3f1625;
+  --text: #f6eaec; --muted: #c8a5ae; --faint: #a27c87; --accent: #ff7088; --accent-ink: #2a0410;
+  --head: #f4dfe1; --rail: #080104; --panel-hi: #371423;
+  --btn-bg: linear-gradient(#331320, #220b15); --btn-line: #7a2c44; --btn-text: #f8e6e9; --btn-hover-bg: linear-gradient(#45192b, #2e101d); --btn-hover-line: #e6d9dd;
+  --pri-bg: linear-gradient(#b0142f, #6d0a1f); --pri-hover-bg: linear-gradient(#c71b39, #800e26); --pri-line: #e6d9dd; --pri-text: #ffffff;
+  --nav-on-a: #4a0f20; --nav-on-b: #16060d; --nav-bar: #e0284a; --nav-on-line: #562034; --nav-on-text: #ffecef;
+  --pill-bg: #3a1220; --pill-text: #f7c6cf; --pill-line: #7a2c44;
+  --btn-font: 400 14px var(--item); --btn-track: .02em; --btn-shadow: inset 0 1px 0 #ffffff12;
+  --panel-bg: linear-gradient(var(--surface), var(--ink) 220%); --panel-line: var(--line); --panel-shadow: inset 0 0 0 1px #000, inset 0 1px 0 var(--panel-hi); --r-card: 2px;
+  --r-panel: 2px; --r-ctl: 3px;
+}
+html[data-ui-theme="conquerors"] body { background: radial-gradient(circle at 75% -10%, #320b19, #0c0307 65%) fixed; }
+/* Abyss: jade light on near black, bone headings. */
+html[data-ui-theme="abyss"] {
+  --ink: #040d0c; --surface: #0a1a18; --raised: #122a26; --line: #2a5a4f; --line-soft: #193b35;
+  --text: #e6f2ea; --muted: #a0bdb0; --faint: #78998c; --accent: #5fe8b8; --accent-ink: #03201a;
+  --head: #dff5e2; --rail: #030a09; --panel-hi: #173831;
+  --btn-bg: linear-gradient(#17332e, #0e221f); --btn-line: #34695c; --btn-text: #e0f5ea; --btn-hover-bg: linear-gradient(#1f443c, #14302a); --btn-hover-line: #5fe8b8;
+  --pri-bg: linear-gradient(#137a60, #0c5646); --pri-hover-bg: linear-gradient(#17866a, #0f6652); --pri-line: #6ff0c2; --pri-text: #ffffff;
+  --nav-on-a: #12382f; --nav-on-b: #071412; --nav-bar: #5fe8b8; --nav-on-line: #24504a; --nav-on-text: #e6fff4;
+  --pill-bg: #14332d; --pill-text: #b9ecd6; --pill-line: #34695c;
+  --btn-font: 400 14px var(--item); --btn-track: .02em; --btn-shadow: inset 0 1px 0 #ffffff12;
+  --panel-bg: linear-gradient(var(--surface), var(--ink) 220%); --panel-line: var(--line); --panel-shadow: inset 0 0 0 1px #000, inset 0 1px 0 var(--panel-hi); --r-card: 2px;
+  --r-panel: 2px; --r-ctl: 3px;
+}
+html[data-ui-theme="abyss"] body { background: radial-gradient(circle at 75% -10%, #0e2a25, #040d0c 65%) fixed; }
 html[data-ui-theme="vaal"] body { background: radial-gradient(circle at 75% -10%, #2a0f12, #0e0809 65%) fixed; }
 html[data-ui-theme="hideout"] body {
   background-color: var(--ink);
   background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="%230e0c0a"/><rect width="1" height="1" fill="%23151210"/></svg>');
 }
-html[data-ui-theme="atlas"] body { background: radial-gradient(circle at 75% -10%, #16202c, #0a0e14 65%) fixed; }
 html[data-ui-theme] .rail .name { font: 22px/1.2 var(--item); color: var(--head); letter-spacing: .02em; text-shadow: 0 1px 0 #000; }
 html[data-ui-theme] .rail nav button { color: var(--muted); }
 html[data-ui-theme] .rail nav button:hover { color: var(--text); background: var(--raised); }
@@ -1074,8 +1090,14 @@ html[data-ui-theme] .fb-sec.card > .fb-sec-h { font-family: var(--item); font-si
 .tp-sw b { display: grid; align-content: center; gap: 5px; padding: 0 8px; font: 13px var(--item); }
 .tp-sw b span { height: 7px; width: 60%; border-radius: 1px; }
 .tp-name { font-size: 13px; font-weight: 600; }
-.rail .theme-dots { display: flex; gap: 6px; margin-top: 4px; }
-.rail .theme-dots button { all: unset; cursor: pointer; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); }
+.rail .theme-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px -8px 12px -2px; } /* two rows, the shorter one centred: app.js sets the width */
+.rail .theme-dots button { cursor: pointer; flex: none; width: 40px; height: 40px; padding: 0; border: 0; }
+/* the game's round league icons: the picture has an empty edge, so it is drawn larger than the button */
+.league-ic { border-radius: 50%; background-color: transparent; background-position: center !important; background-repeat: no-repeat !important; background-size: 146%, cover !important; } /* !important: a button's hover background would reset them */
+button.league-ic:hover { filter: brightness(1.25); }
+/* a blue picture turned blood red and darker (its layers: leagueIcon in app.js); it has no frame of its own */
+.league-ic.red, .rail .theme-dots .league-ic.red { background-size: cover, cover, 104%, 104%, cover !important; background-blend-mode: saturation, hue, overlay, normal, normal; box-shadow: inset 0 0 0 1.5px #8b8373, inset 0 0 0 2.5px #17120e; }
+.tp-sw .league-ic { position: absolute; right: 10px; bottom: 10px; width: 46px; height: 46px; }
 .rail .theme-dots button.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* ---------- category list folded down to its icons ---------- */
@@ -1368,13 +1390,11 @@ body.pob-tree-fullscreen { overflow: hidden; }
 .rail .name .brand-icon { width: 30px; height: 30px; flex: none; object-fit: contain; filter: drop-shadow(0 0 6px #c0241066); }
 .rail .name .brand-icon.boxed { border-radius: 7px; filter: none; box-shadow: 0 1px 3px #0008; }
 .rail .theme-dots { align-items: center; }
-.rail .theme-dots > span { font-size: 11.5px; margin-right: 2px; }
 /* the game font stays on normal buttons; small and quiet ones (long labels, links) use the plain UI font so they don't shout */
 html[data-ui-theme] button.sm, html[data-ui-theme] button.quiet, html[data-ui-theme] button.danger { font: 550 12.5px var(--ui); letter-spacing: normal; }
 
 /* overview shortcuts */
-.ov-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 900px) { .ov-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ov-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .ov-card { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: var(--r-ctl); background: var(--panel, #ffffff06); }
 .ov-card:hover { border-color: var(--accent); background: var(--raised); }
 .ov-card:focus-visible { outline: 2px solid var(--accent); }
@@ -1390,6 +1410,8 @@ html[data-ui-theme] .ov-card b { font: 400 15px var(--item); letter-spacing: .02
 
 /* menu groups: Loot, Wealth, Tools */
 .rail .nav-group { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 10px 2px 4px; margin: 6px 12px 0; border-top: 1px solid var(--line-soft); }
+/* a 1080p screen: a tighter menu, so PoE1's whole list and the theme icons show without scrolling */
+@media (max-height: 1170px) { .rail nav button { padding-block: 5px; } .rail .nav-group { padding-top: 6px; margin-top: 3px; } .rail .nav-sep { margin-block: 5px; } }
 html[data-ui-theme] .rail .nav-group { font: 400 12.5px var(--item); text-transform: none; letter-spacing: .06em; color: var(--muted); }
 
 /* price check: Path of Building's comparison */
@@ -1421,7 +1443,7 @@ html[data-ui-theme] .rail .nav-group { font: 400 12.5px var(--item); text-transf
 
 /* overview: the top banner, with your background picture when you picked one */
 .ov-hero { position: relative; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(135deg, var(--raised), var(--surface)); padding: 34px 32px 28px; overflow: hidden; min-height: 210px; display: flex; flex-direction: column; justify-content: flex-end; }
-.ov-hero.with-bg { min-height: 340px; background-size: cover; background-position: 70% 12%; border-color: #ffffff14; box-shadow: 0 18px 40px -24px #000; }
+.ov-hero.with-bg { min-height: clamp(340px, 22vw, 48vh); background-size: cover; background-position: 70% 12%; border-color: #ffffff14; box-shadow: 0 18px 40px -24px #000; }
 .ov-hero.with-bg::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0b0c10f0 0%, #0b0c10b8 38%, #0b0c1033 68%, #0b0c1000 100%), linear-gradient(0deg, #0b0c10cc 0%, #0b0c1000 55%); pointer-events: none; }
 .ov-hero-in { position: relative; max-width: 640px; }
 .ov-hero h1 { margin: 0 0 4px; font-size: 34px; letter-spacing: .02em; }
@@ -1705,7 +1727,7 @@ button.fb-cat-main, .rail nav button, .nw-cat, .nw-sort, .col-card, .col-tile, .
 .section-head .info-tip, .nw-ph .info-tip { align-self: center; }
 
 /* Midnight: the shared rhythm */
-html[data-ui-theme="midnight"] .page { max-width: 1480px; padding: var(--sp-5) var(--sp-6) 56px; }
+html[data-ui-theme="midnight"] .page { max-width: none; padding: var(--sp-5) var(--sp-6) 56px; }
 html[data-ui-theme="midnight"] .page-head { align-items: center; margin-bottom: var(--sp-5); }
 html[data-ui-theme="midnight"] .section { margin-top: var(--sp-5); }
 html[data-ui-theme="midnight"] .section-head { align-items: center; margin-bottom: var(--sp-3); }

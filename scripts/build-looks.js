@@ -64,73 +64,60 @@ mid.push([20, 1000]); W.push(2);
 const tear = (k) => 'M' + mid.map((p, i) => `${n(p[0] - W[i] * k)} ${n(p[1])}`).join('L') + 'L' + mid.map((p, i) => `${n(p[0] + W[i] * k)} ${n(p[1] + 6)}`).reverse().join('L') + 'Z';
 const rift = svg(40, 1000, P(tear(1.7), '#6d1c8f') + P(tear(1), '#e23fae') + P(tear(0.35), '#ffd0f1'), "preserveAspectRatio='none'");
 
-// ---------- Midnight: a full moon over pine hills ----------
+// ---------- Ritual (id midnight): a moonlit wood, something antlered on the hill (the standing stones are in the Overview picture) ----------
+// plain rune-like marks, each in a 10 x 16 box
+const RUNES = ['M2 0V16M2 2L9 7L2 11', 'M5 0V16M0 5L5 0L10 5', 'M2 0V16M2 4L9 0M2 10L9 6', 'M0 0L10 16M10 0L0 16', 'M5 0V16M0 11L5 16L10 11M1 6H9', 'M2 16V0L9 6L2 9L9 16'];
+const runes = (x, y, s, list, gap = 22) => `<g transform='translate(${x} ${y}) scale(${s})'>${list.map((k, i) => `<path d='${RUNES[k]}' transform='translate(0 ${i * gap})'/>`).join('')}</g>`;
 function pine(x, y, h) {
   let d = '';
   for (let i = 0; i < 4; i++) { const t = i / 4, w = h * (0.1 + 0.16 * t), top = y - h + h * 0.8 * t; d += `M${n(x)} ${n(top)}L${n(x + w)} ${n(top + h * 0.34)}L${n(x - w)} ${n(top + h * 0.34)}Z`; }
   return d;
 }
-const pines = (args, count, lo, hi) => { let d = ''; for (let i = 0; i < count; i++) { const x = R(0, 1600); d += pine(x, hillY(...args, x) + 4, R(lo, hi)); } return d; };
-const mBack = [300, 26, 230, 1.1], mMid = [345, 20, 180, 3.6], mFront = [382, 12, 140, 0.4];
-const midnightLand = land(`<radialGradient id='g'><stop offset='.45' stop-color='#9fb6e0' stop-opacity='.5'/><stop offset='1' stop-color='#9fb6e0' stop-opacity='0'/></radialGradient><circle cx='1240' cy='190' r='188' fill='url(#g)'/>`
-  + `<circle cx='1240' cy='190' r='92' fill='#dbe5f7'/><g fill='#b9c6de'><circle cx='1208' cy='160' r='20'/><circle cx='1262' cy='204' r='27'/><circle cx='1222' cy='226' r='11'/><circle cx='1280' cy='146' r='10'/><circle cx='1180' cy='204' r='9'/></g>`
-  + `<g fill='#8fa3c8' opacity='.22'><rect x='980' y='206' width='420' height='7' rx='3'/><rect x='1130' y='228' width='380' height='10' rx='5'/><rect x='1060' y='176' width='200' height='5' rx='2'/></g>`
-  + P(hill(...mBack), '#1b2333') + P(pines(mBack, 60, 16, 34), '#1b2333') + P(hill(...mMid), '#111722') + P(pines(mMid, 46, 34, 62), '#111722')
-  + P(hill(...mFront), '#07090e') + P(pines(mFront, 26, 60, 120), '#07090e'));
-const midnightSky = stars(1000, 600, 60, '#dfe8fb', 1.4);
-
-// ---------- Atlas: a star chart ----------
-const ring = (cx, cy, r, w, o, dash) => `<circle cx='${cx}' cy='${cy}' r='${r}' stroke-width='${w}' opacity='${o}'${dash ? ` stroke-dasharray='${dash}'` : ''}/>`;
-function ticks(cx, cy, r, count, len, big) {
-  let d = '';
-  for (let i = 0; i < count; i++) { const a = i / count * Math.PI * 2, l = i % big ? len : len * 2.2; d += `M${n(cx + Math.cos(a) * r)} ${n(cy + Math.sin(a) * r)}L${n(cx + Math.cos(a) * (r - l))} ${n(cy + Math.sin(a) * (r - l))}`; }
-  return `<path d='${d}'/>`;
-}
-function rose(cx, cy, r) {
-  let a = '', b = '';
-  for (let i = 0; i < 8; i++) {
-    const t = i * Math.PI / 4 - Math.PI / 2, l = i % 2 ? r * 0.55 : r, q = r * 0.13;
-    const at = (ang, len) => `${n(cx + Math.cos(ang) * len)} ${n(cy + Math.sin(ang) * len)}`;
-    a += `M${cx} ${cy}L${at(t, l)}L${at(t + Math.PI / 4, q)}Z`;
-    b += `M${cx} ${cy}L${at(t, l)}L${at(t - Math.PI / 4, q)}Z`;
+/** Pines along a hill; none between clear[0] and clear[1]. */
+const pines = (args, count, lo, hi, clear = [0, 0]) => { let d = ''; for (let i = 0; i < count; i++) { const x = R(0, 1600), h = R(lo, hi); if (x < clear[0] || x > clear[1]) d += pine(x, hillY(...args, x) + 4, h); } return d; };
+/** A rough standing stone, broken at the top. */
+const stone = (x, base, w, h, lean) => `M${n(x - w / 2)} ${base}L${n(x - w * 0.46 + lean * 0.6)} ${n(base - h * 0.6)}L${n(x - w * 0.36 + lean)} ${n(base - h * 0.93)}L${n(x + lean)} ${n(base - h)}L${n(x + w * 0.4 + lean)} ${n(base - h * 0.86)}L${n(x + w * 0.47 + lean * 0.5)} ${n(base - h * 0.45)}L${n(x + w / 2)} ${base}Z`;
+const stones = (list) => list.map((s) => stone(...s)).join('');
+/** The antlered one: a long cloak, a narrow head, branching antlers. */
+function king(x, y, h) {
+  let d = `M${n(x - h * 0.2)} ${y}Q${n(x - h * 0.1)} ${n(y - h * 0.3)} ${n(x - h * 0.1)} ${n(y - h * 0.42)}Q${n(x - h * 0.07)} ${n(y - h * 0.5)} ${n(x - h * 0.02)} ${n(y - h * 0.5)}L${n(x - h * 0.035)} ${n(y - h * 0.57)}L${x} ${n(y - h * 0.62)}L${n(x + h * 0.035)} ${n(y - h * 0.57)}L${n(x + h * 0.02)} ${n(y - h * 0.5)}Q${n(x + h * 0.07)} ${n(y - h * 0.5)} ${n(x + h * 0.1)} ${n(y - h * 0.42)}Q${n(x + h * 0.1)} ${n(y - h * 0.3)} ${n(x + h * 0.2)} ${y}Z`;
+  for (const s of [-1, 1]) {
+    const at = (a, b) => [x + s * h * a, y - h * b];
+    d += taper([at(0.015, 0.6), at(0.07, 0.67), at(0.15, 0.7), at(0.2, 0.78), at(0.2, 0.9), at(0.16, 1)], h * 0.028, 1);
+    for (const t of [[[0.07, 0.67], [0.07, 0.75], [0.05, 0.82]], [[0.15, 0.7], [0.13, 0.79], [0.1, 0.87]], [[0.2, 0.78], [0.26, 0.83], [0.28, 0.91]], [[0.15, 0.7], [0.22, 0.7], [0.27, 0.74]]]) d += taper(t.map((p) => at(...p)), h * 0.018, 0.8);
   }
-  return P(a, '#9bd6f7', "opacity='.75'") + P(b, '#2f6f9c', "opacity='.9'");
+  return d;
 }
-function atlasChart() {
-  const cx = 1230, cy = 330, nodes = [];
-  let d = '', dots = '';
-  for (let i = 0; i < 20; i++) nodes.push([60 + i * 46 + R(-14, 14), 300 - Math.sin(i / 3.2) * 46 + R(-26, 26)]);
-  nodes.forEach(([x, y], i) => {
-    if (i) d += `M${n(nodes[i - 1][0])} ${n(nodes[i - 1][1])}L${n(x)} ${n(y)}`;
-    if (i % 4 === 2) { const b = [x + R(20, 50), y + R(36, 66)]; d += `M${n(x)} ${n(y)}L${n(b[0])} ${n(b[1])}`; dots += `<circle cx='${n(b[0])}' cy='${n(b[1])}' r='4'/>`; }
-    dots += i % 5 === 3 ? `<path d='M${n(x)} ${n(y - 9)}l8 9l-8 9l-8 -9Z'/>` : `<circle cx='${n(x)}' cy='${n(y)}' r='${n(R(3.5, 6))}'/>`;
-  });
-  const orbit = (deg, o) => `<ellipse cx='${cx}' cy='${cy}' rx='262' ry='92' opacity='${o}' transform='rotate(${deg} ${cx} ${cy})'/>`;
-  const planet = (r, a, size, fill) => `<circle cx='${n(cx + r * Math.cos(a))}' cy='${n(cy + r * Math.sin(a))}' r='${size}' fill='${fill}'/>`;
-  return land(`<g fill='none' stroke='#6fb7e6'>${ring(cx, cy, 285, 1.5, 0.55)}${ring(cx, cy, 262, 1, 0.4)}${ring(cx, cy, 190, 1, 0.45, '3 7')}${ring(cx, cy, 120, 1.5, 0.5)}`
-    + `<g opacity='.5'>${ticks(cx, cy, 285, 144, 8, 6)}${ticks(cx, cy, 120, 48, 5, 4)}</g>${orbit(-24, 0.35)}${orbit(38, 0.3)}<path d='${d}' stroke-width='1.5' stroke-dasharray='5 6' opacity='.6'/></g>`
-    + `${rose(cx, cy, 104)}<g fill='#0d1a28' stroke='#9bd6f7' stroke-width='1.6' opacity='.85'>${dots}</g>${planet(190, -2.2, 9, '#d9ecfb')}${planet(285, -1.1, 6, '#9bd6f7')}`);
-}
-function atlasSky() {
-  const signs = [[[90, 120], [150, 90], [214, 118], [262, 80], [330, 104]], [[560, 250], [604, 190], [672, 214], [650, 290], [560, 250]], [[820, 70], [876, 112], [930, 92], [980, 150], [940, 210]], [[300, 400], [366, 440], [430, 410], [470, 470]]];
-  let s = signs.flat().map((p) => `<circle cx='${p[0]}' cy='${p[1]}' r='2.6'/>`).join('');
-  for (let i = 0; i < 60; i++) s += `<circle cx='${n(R(0, 1100))}' cy='${n(R(0, 560))}' r='${n(R(0.5, 1.3))}' opacity='${n(R(0.3, 0.7))}'/>`;
-  return tile(1100, 560, `<path d='${signs.map((c) => 'M' + c.map((p) => p.join(' ')).join('L')).join('')}' fill='none' stroke='#6fb7e6' opacity='.3'/><g fill='#cfe9fb'>${s}</g>`);
-}
-const atlasLine = tile(32, 120, "<path d='M16 0V120' stroke='#6fb7e6' stroke-width='2' stroke-dasharray='4 6'/><path d='M16 48l9 12l-9 12l-9 -12Z' fill='#0b1622' stroke='#9bd6f7' stroke-width='2'/><circle cx='16' cy='60' r='2.5' fill='#d9ecfb'/><circle cx='16' cy='0' r='4' fill='#6fb7e6'/><circle cx='16' cy='120' r='4' fill='#6fb7e6'/>");
+const mBack = [300, 26, 230, 1.1], mMid = [345, 20, 180, 3.6], mFront = [388, 8, 140, 0.4];
+const ritualLand = land(`<radialGradient id='g'><stop offset='.4' stop-color='#9fb6e0' stop-opacity='.45'/><stop offset='1' stop-color='#9fb6e0' stop-opacity='0'/></radialGradient><radialGradient id='r'><stop offset='0' stop-color='#a9c8ff' stop-opacity='.75'/><stop offset='1' stop-color='#6f9cf0' stop-opacity='0'/></radialGradient><linearGradient id='p' x1='0' y1='1' x2='0' y2='0'><stop offset='0' stop-color='#b9d2ff' stop-opacity='.6'/><stop offset='1' stop-color='#8fb8ff' stop-opacity='0'/></linearGradient>`
+  + `<g transform='translate(-40)'><circle cx='1330' cy='130' r='130' fill='url(#g)'/><circle cx='1330' cy='130' r='66' fill='#d5e0f3'/><g fill='#b3c1da' opacity='.55'><path d='M1296 96q30 -14 44 8q-6 26 -30 22q-22 -8 -14 -30Z'/><path d='M1334 142q26 -8 38 12q-8 24 -30 20q-18 -12 -8 -32Z'/><circle cx='1300' cy='152' r='8'/></g></g>`
+  + P(hill(...mBack), '#1b2333') + P(pines(mBack, 60, 16, 34), '#1b2333') + P(hill(...mMid), '#111722') + P(pines(mMid, 46, 34, 62, [930, 1430]), '#111722')
+  + `<ellipse cx='1180' cy='352' rx='330' ry='70' fill='url(#r)' opacity='.55'/>` + P(king(1290, 366, 218), '#06090f', "stroke='#8fb8ff' stroke-opacity='.35' stroke-width='1.500'") + `<g fill='#e6f0ff'><circle cx='1284' cy='247' r='2.600'/><circle cx='1296' cy='247' r='2.600'/></g>`
+  + `<g fill='none' stroke='#a9c8ff' stroke-width='2'>${[[980, 352, 0], [1068, 362, 3], [1500, 356, 5]].map(([x, y, k]) => runes(x - 5, y - 52, 1, [k])).join('')}</g>`
+  + P(hill(...mFront), '#07090e') + P(pines(mFront, 30, 60, 120, [900, 1460]), '#07090e'));
+const ritualSky = stars(1000, 600, 60, '#dfe8fb', 1.4);
+const runeLine = tile(32, 144, `<path d='M16 0V44M16 72V116M16 140V144' stroke='#8fb8ff' stroke-width='2' opacity='.75'/><g fill='none' stroke='#dfe9ff' stroke-width='2.200'>${runes(11, 50, 1, [0])}${runes(11, 120, 1, [2])}</g>`);
 
-// ---------- Hideout: lanterns and a campfire ----------
+// ---------- Expedition (id hideout): a dig camp at dusk ----------
 const lantern = (x, len, s) => `<path d='M${x} 0V${len}' stroke='#3d2c18' stroke-width='3' stroke-dasharray='7 3'/><g transform='translate(${x} ${len}) scale(${s})'><circle cy='26' r='120' fill='url(#l)'/><path d='M-11 8h22l5 34h-32Z' fill='#ffcf7a'/><path d='M-3 36q-6 -12 3 -22q9 10 3 22Z' fill='#fff3d0'/><path d='M-14 8l14 -13l14 13ZM-19 42h38v6h-38ZM-1.5 8h3v34h-3Z' fill='#2a1c0e'/></g>`;
 const lamps = svg(1600, 300, `<radialGradient id='l'><stop offset='0' stop-color='#ffb34d' stop-opacity='.55'/><stop offset='1' stop-color='#ffb34d' stop-opacity='0'/></radialGradient>${lantern(560, 40, 1)}${lantern(1010, 78, 1.25)}${lantern(1490, 52, 1.1)}`, "preserveAspectRatio='xMidYMin slice'");
 const crate = (x, y, s) => `<path d='M${x} ${y - s}h${s}v${s}h${-s}Z' fill='#33210f'/><path d='M${x + 4} ${y - s + 4}h${s - 8}v${s - 8}h${8 - s}ZL${x + s - 4} ${y - 4}M${x + s - 4} ${y - s + 4}L${x + 4} ${y - 4}' fill='none' stroke='#6b4a24' stroke-width='3'/>`;
-const barrel = (x, y, s) => `<path d='M${x} ${n(y - s * 1.3)}q${s / 2} -7 ${s} 0q${n(s * 0.18)} ${n(s * 0.65)} 0 ${n(s * 1.3)}h${-s}q${n(-s * 0.18)} ${n(-s * 0.65)} 0 ${n(-s * 1.3)}Z' fill='#33210f'/><path d='M${x - 4} ${n(y - s * 0.95)}h${s + 8}M${x - 4} ${n(y - s * 0.35)}h${s + 8}' stroke='#8a6330' stroke-width='3'/>`;
+/** A powder keg with a burning fuse. */
+const keg = (x, y, s) => `<path d='M${x} ${n(y - s * 1.3)}q${s / 2} -7 ${s} 0q${n(s * 0.18)} ${n(s * 0.65)} 0 ${n(s * 1.3)}h${-s}q${n(-s * 0.18)} ${n(-s * 0.65)} 0 ${n(-s * 1.3)}Z' fill='#4a2a10'/><path d='M${x - 4} ${n(y - s * 1.02)}h${s + 8}M${x - 4} ${n(y - s * 0.28)}h${s + 8}' stroke='#c08a3e' stroke-width='3'/><path d='M${n(x + s * 0.32)} ${n(y - s * 0.82)}l${n(s * 0.36)} ${n(s * 0.34)}m0 ${n(-s * 0.34)}l${n(-s * 0.36)} ${n(s * 0.34)}' stroke='#ffc163' stroke-width='3'/><path d='M${x + s / 2} ${n(y - s * 1.38)}q2 -14 14 -15' fill='none' stroke='#c9b48a' stroke-width='2.500'/><circle cx='${x + s / 2 + 15}' cy='${n(y - s * 1.38 - 15)}' r='13' fill='url(#f)'/><circle cx='${x + s / 2 + 15}' cy='${n(y - s * 1.38 - 15)}' r='3' fill='#fff0c0'/>`;
+/** A pole with a torn pennant, marking where to blow the ground up. */
+const marker = (x, y, h) => `<path d='M${x} ${y}V${y - h}' stroke='#20150b' stroke-width='4'/><path d='M${x} ${y - h}l34 7l-12 7l10 8l-32 4Z' fill='#c8742a'/>`;
 const tent = (x, y, w, h) => P(`M${x} ${y}L${x + w * 0.5} ${y - h}L${x + w} ${y}Z`, '#20150b') + P(`M${n(x + w * 0.36)} ${y}L${x + w * 0.5} ${y - h}L${n(x + w * 0.6)} ${y}Z`, '#5c3712') + `<path d='M${x + w * 0.5} ${y - h}l-6 -14M${x + w * 0.5} ${y - h}l8 -14' stroke='#20150b' stroke-width='4'/>`;
 const fire = (x, y) => `<g transform='translate(${x} ${y})'><circle cy='-20' r='230' fill='url(#f)'/><path d='M-30 0q-14 -34 8 -56q2 18 12 20q-6 -34 16 -60q0 32 16 44q8 -8 6 -22q22 34 4 74Z' fill='#e8731c'/><path d='M-18 0q-6 -24 12 -42q4 14 10 12q16 14 8 30Z' fill='#ffd06a'/><path d='M-46 -4l88 12M46 -4l-88 12' stroke='#2a1a0b' stroke-width='11' stroke-linecap='round'/></g>`;
-const hideoutLand = land(`<radialGradient id='f'><stop offset='0' stop-color='#ff9a3d' stop-opacity='.65'/><stop offset='1' stop-color='#ff7a1d' stop-opacity='0'/></radialGradient>${P(hill(318, 10, 210, 2), '#1a120a')}${tent(1370, 356, 210, 138)}${tent(330, 350, 170, 106)}${fire(1180, 362)}${P(hill(370, 5, 160, 1), '#100b06')}${crate(930, 372, 46)}${crate(982, 374, 34)}${crate(946, 326, 30)}${barrel(1300, 378, 36)}${barrel(600, 376, 34)}${crate(650, 376, 40)}`);
+// the ship that brought them, drawn up on the shore (the rune stone is in the Overview picture)
+const ship = `<circle cx='1130' cy='250' r='190' fill='url(#f)' opacity='.5'/><path d='M1130 330V96' stroke='#191007' stroke-width='9'/>${P('M1006 118H1254Q1236 190 1250 262Q1130 288 1010 262Q1024 190 1006 118Z', '#7a4416')}${P('M1047 118Q1058 190 1050 270L1090 275Q1098 190 1088 118ZM1170 118Q1162 190 1168 275L1208 270Q1202 190 1212 118Z', '#4a260c')}<path d='M996 116H1264' stroke='#191007' stroke-width='7' stroke-linecap='round'/><path d='M1130 98L918 314M1130 98L1344 314' stroke='#191007' stroke-width='2'/>`
+  + P('M884 246Q868 222 890 208Q912 202 914 222Q908 214 900 218Q892 228 908 246Q930 300 990 312H1270Q1330 300 1352 246Q1360 222 1378 214Q1376 236 1370 262Q1352 340 1290 372H970Q908 342 884 246Z', '#1d120a') + `<path d='M916 286Q940 322 990 332H1270Q1322 322 1346 286M934 318Q956 346 1000 352H1262Q1306 346 1328 318' fill='none' stroke='#8a6330' stroke-width='2' opacity='.7'/>` + [960, 1015, 1070, 1125, 1180, 1235, 1290].map((x, i) => `<circle cx='${x}' cy='${n(318 - Math.abs(i - 3) * -1 - (i % 6 ? 0 : 8))}' r='19' fill='${i % 2 ? '#a85f20' : '#5c3712'}' stroke='#191007' stroke-width='3'/><circle cx='${x}' cy='${n(318 - Math.abs(i - 3) * -1 - (i % 6 ? 0 : 8))}' r='5' fill='#c79a4b'/>`).join('');
+const expeditionLand = land(`<radialGradient id='f'><stop offset='0' stop-color='#ff9a3d' stop-opacity='.65'/><stop offset='1' stop-color='#ff7a1d' stop-opacity='0'/></radialGradient>${P(hill(318, 10, 210, 2), '#1a120a')}${tent(1440, 356, 210, 138)}${tent(330, 350, 170, 106)}${marker(760, 352, 92)}${marker(560, 350, 70)}${ship}${fire(1460, 372)}${P(hill(374, 5, 160, 1), '#100b06')}${keg(1282, 386, 36)}${keg(1052, 386, 34)}${keg(700, 378, 34)}${crate(640, 380, 42)}${keg(1006, 388, 30)}`);
 const embers = stars(700, 620, 34, '#ffb45c', 1.8);
 const chain = tile(32, 48, "<g fill='none' stroke='#9a773f' stroke-width='3.4'><ellipse cx='16' cy='24' rx='6' ry='13'/><path d='M16 0V14M16 34V48' stroke='#d0a455' stroke-width='5' stroke-linecap='round'/><path d='M11.5 19q1 -6 4.500 -6' stroke='#f0d49a' stroke-width='1.500'/></g>");
 
-// ---------- Vaal: pyramids under a blood eclipse ----------
+// ---------- Incursion (id vaal): pyramids under a blood eclipse ----------
+// (its own seed, so changing the scenes above leaves the rest as they are)
+seed = 2059346912;
 function pyramid(x, base, w, h, steps, fill, light) {
   let d = '';
   for (let i = 0; i < steps; i++) { const half = w / 2 * (1 - i / steps * 0.82); d += `M${n(x - half)} ${base}V${n(base - h * (i + 1) / steps)}H${n(x + half)}V${base}Z`; }
@@ -153,28 +140,82 @@ const vaalLand = land(`<radialGradient id='c'><stop offset='.48' stop-color='#ff
 const ash = stars(800, 600, 40, '#ff8a70', 1.5);
 const glyph = tile(32, 64, "<path d='M4 0V64M28 0V64' stroke='#6a1a1e' stroke-width='2'/><path d='M10 0V12H22V24H14V32M22 32V44H10V64' fill='none' stroke='#f04a3e' stroke-width='3'/><path d='M14 32H22' stroke='#f04a3e' stroke-width='3'/>");
 
-// ---------- Dark: slate mountains in mist and rain ----------
-function mountains(base, hi, step) {
-  let p = `M0 400L0 ${base}`, caps = '', x = 0;
-  while (x < 1640) {
-    const w = R(step * 0.7, step * 1.4), h = R(hi * 0.5, hi), px = x + w * R(0.4, 0.6);
-    p += `L${n(px)} ${n(base - h)}L${n(x + w)} ${n(base - R(0, hi * 0.18))}`;
-    const L = (px - x) * 0.24, Rr = (x + w - px) * 0.2, cy = h * 0.2;
-    caps += `M${n(px)} ${n(base - h)}l${n(Rr)} ${n(cy)}l${n(-Rr * 0.5)} ${n(-cy * 0.2)}l${n(-Rr * 0.5)} ${n(cy * 0.5)}l${n(-L * 0.5)} ${n(-cy * 0.4)}l${n(-L * 0.45)} ${n(cy * 0.3)}Z`;
-    x += w;
-  }
-  return [`${p}L1640 400Z`, caps];
+// ---------- Delirium (id dark): a dead wood in the fog, hung with splinters of mirror ----------
+/** A splinter of mirror: a shimmering face (gradient s0, s1 or s2) and a dark one. */
+function splinter(x, y, s, turn, k = 0) {
+  return `<g transform='translate(${n(x)} ${n(y)}) rotate(${n(turn)}) scale(${n(s)})'><path d='M0 -10L5 -1L1 11L-4 2Z' fill='#3b4468'/><path d='M0 -10L5 -1L-4 2Z' fill='url(#s${k})'/></g>`;
 }
-function darkLand() {
-  const [a, snow] = mountains(290, 210, 330), [b] = mountains(330, 130, 240), [c] = mountains(376, 80, 170);
+const shimmer = [['#f4fdff', '#7fe0ee'], ['#f5f0ff', '#a48cf5'], ['#dffcff', '#8f9bf7']].map(([a, b], i) => `<linearGradient id='s${i}' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient>`).join('');
+function deliriumLand() {
+  seed = 2084806829;
   const mist = (y, h, o) => `<path d='M0 ${y}H1600V${y + h}H0Z' fill='url(#m)' opacity='${o}'/>`;
-  return land(`<linearGradient id='m' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#aab6c8' stop-opacity='0'/><stop offset='1' stop-color='#aab6c8' stop-opacity='.3'/></linearGradient>${P(a, '#3a4250')}${P(snow, '#8d99ab', "opacity='.7'")}${mist(160, 240, 1)}${P(b, '#2b313c')}${mist(240, 160, 0.8)}${P(c, '#1d2129')}${mist(330, 70, 0.4)}`);
+  const bare = (x, y, h, dir) => { // a bare tree: a trunk and crooked branches
+    let d = taper([[x, y], [x + dir * h * 0.06, y - h * 0.4], [x - dir * h * 0.02, y - h * 0.72], [x + dir * h * 0.08, y - h]], h * 0.085, 1);
+    for (const [t, l, up] of [[0.4, 0.42, 0.28], [0.52, -0.36, 0.26], [0.66, 0.3, 0.22], [0.76, -0.24, 0.2], [0.86, 0.16, 0.1]]) { const bx = x + dir * h * 0.03, by = y - h * t; d += taper([[bx, by], [bx + dir * l * h * 0.5, by - up * h * 0.3], [bx + dir * l * h * 0.75, by - up * h * 0.9], [bx + dir * l * h, by - up * h]], h * 0.035, 0.8); }
+    return d;
+  };
+  const ghost = (x, y, h) => `M${n(x - h * 0.15)} ${y}L${n(x - h * 0.13)} ${n(y - h * 0.62)}Q${n(x - h * 0.11)} ${n(y - h * 0.78)} ${n(x - h * 0.05)} ${n(y - h * 0.8)}Q${n(x - h * 0.09)} ${n(y - h)} ${x} ${y - h}Q${n(x + h * 0.09)} ${n(y - h)} ${n(x + h * 0.05)} ${n(y - h * 0.8)}Q${n(x + h * 0.11)} ${n(y - h * 0.78)} ${n(x + h * 0.13)} ${n(y - h * 0.62)}L${n(x + h * 0.15)} ${y}Z`;
+  const ghosts = [[1010, 338, 100], [1090, 332, 76], [1300, 338, 112], [1390, 332, 78], [700, 338, 92], [430, 336, 74]];
+  const eyes = ghosts.map(([x, y, h]) => `<circle cx='${n(x - h * 0.03)}' cy='${n(y - h * 0.9)}' r='${n(h * 0.018)}'/><circle cx='${n(x + h * 0.03)}' cy='${n(y - h * 0.9)}' r='${n(h * 0.018)}'/>`).join('');
+  let bits = '';
+  for (let i = 0; i < 34; i++) bits += splinter(R(700, 1590), R(40, 300), R(0.5, 2.2), R(0, 360), i % 3);
+  // the big ones stand in the ground
+  const stuck = [[880, 398, 7.5, 14], [936, 400, 4.6, -22], [1190, 402, 9.5, -10], [1252, 402, 5.6, 24], [1476, 400, 8, 12], [560, 400, 5.4, -14]].map(([x, y, s, a], i) => splinter(x, y - s * 6, s, a, i % 3)).join('');
+  return land(`${shimmer}<linearGradient id='m' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#b9c3f2' stop-opacity='0'/><stop offset='1' stop-color='#b9c3f2' stop-opacity='.34'/></linearGradient><radialGradient id='h'><stop offset='0' stop-color='#c9f4ff' stop-opacity='.75'/><stop offset='.4' stop-color='#8f9bf7' stop-opacity='.35'/><stop offset='1' stop-color='#8f7bf0' stop-opacity='0'/></radialGradient>`
+    + `<ellipse cx='1180' cy='290' rx='560' ry='285' fill='url(#h)'/>`
+    + P(hill(304, 16, 260, 0.6), '#39426a') + P(bare(820, 312, 190, 1) + bare(1190, 306, 230, -1) + bare(1500, 306, 210, -1) + bare(560, 306, 170, 1) + bare(330, 306, 150, -1), '#39426a') + mist(150, 250, 1)
+    + P(ghosts.map((g) => ghost(...g)).join(''), '#222945') + `<g fill='#dffcff'>${eyes}</g>` + P(hill(336, 10, 190, 2.2), '#222945') + mist(250, 150, 0.8) + bits
+    + P(bare(960, 388, 270, 1) + bare(1560, 396, 300, -1) + bare(90, 400, 220, 1), '#10142a') + P(hill(376, 8, 150, 1.4), '#10142a') + stuck + mist(340, 60, 0.35));
 }
-function rain() {
-  let d = '';
-  for (let i = 0; i < 46; i++) { const l = R(14, 34); d += `M${n(R(0, 600))} ${n(R(0, 600))}l${n(-l * 0.22)} ${n(l)}`; }
-  return tile(600, 600, `<path d='${d}' stroke='#b7c3d6' stroke-width='1' opacity='.22'/>`);
+function shardSky() {
+  let s = '';
+  for (let i = 0; i < 22; i++) s += splinter(R(20, 880), R(20, 680), R(0.25, 0.7), R(0, 360), i % 3);
+  return tile(900, 700, `${shimmer}<g opacity='.5'>${s}</g>`);
 }
+const crackLine = tile(32, 180, "<linearGradient id='c' x1='0' y1='0' x2='0' y2='180' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='#8fe6f2'/><stop offset='.5' stop-color='#b9a5ff'/><stop offset='1' stop-color='#8fe6f2'/></linearGradient><g fill='none' stroke-linejoin='bevel'><path d='M16 0L13 22L19 40L11 66L20 88L15 110L21 132L12 156L16 180M19 40L29 52M11 66L2 76M20 88L30 94M15 110L4 122M21 132L28 146' stroke='#10142a' stroke-width='5'/><path d='M16 0L13 22L19 40L11 66L20 88L15 110L21 132L12 156L16 180' stroke='url(#c)' stroke-width='2.400'/><path d='M19 40L29 52M11 66L2 76M20 88L30 94M15 110L4 122M21 132L28 146' stroke='url(#c)' stroke-width='1.300' opacity='.75'/></g>");
+
+// ---------- Abyss: a glowing chasm between claws of rock ----------
+/** A claw of rock that bends over towards its tip. */
+function claw(x, base, h, bend, w) {
+  const p = [];
+  for (let i = 0; i <= 7; i++) { const t = i / 7; p.push([x + bend * t * t, base - h * Math.sin(t * 1.45)]); }
+  return taper(p, w, 1);
+}
+/** A crack in the ground, winding from far (narrow) to near (wide). */
+function crack(x0, y0, x1, y1, w, steps) {
+  const l = [], r = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, y = y0 + (y1 - y0) * t * t, x = x0 + (x1 - x0) * t + (i ? R(-0.12, 0.12) * w * t : 0), half = w / 2 * (0.04 + t * t);
+    l.push([x - half * R(0.8, 1.2), y]); r.unshift([x + half * R(0.8, 1.2), y]);
+  }
+  return 'M' + [...l, ...r].map((p) => `${n(p[0])} ${n(p[1])}`).join('L') + 'Z';
+}
+function abyssLand() {
+  seed = 2016045003;
+  const claws = (list) => list.map((c) => claw(...c)).join('');
+  const main = crack(1120, 322, 1090, 402, 330, 14);
+  const side = crack(720, 346, 560, 402, 70, 7) + crack(1390, 344, 1500, 402, 80, 7) + crack(300, 356, 220, 402, 44, 6);
+  const eyes = [[842, 300], [905, 312], [1268, 298], [1322, 310], [452, 316], [1545, 306]].map(([x, y]) => `<path d='M${x} ${y}l9 5l-6 1ZM${x + 23} ${y}l-9 5l6 1Z'/>`).join('');
+  return land(`<radialGradient id='a'><stop offset='0' stop-color='#5dffc0' stop-opacity='.6'/><stop offset='.4' stop-color='#1fae86' stop-opacity='.28'/><stop offset='1' stop-color='#1fae86' stop-opacity='0'/></radialGradient>`
+    + `<linearGradient id='b' x1='0' y1='1' x2='0' y2='0'><stop offset='0' stop-color='#7dffcf' stop-opacity='.5'/><stop offset='.8' stop-color='#2fd3a0' stop-opacity='0'/></linearGradient>`
+    + `<linearGradient id='d' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#e4fff3'/><stop offset='.45' stop-color='#4ff0b4'/><stop offset='1' stop-color='#0c6b52'/></linearGradient>`
+    + `<ellipse cx='1120' cy='330' rx='520' ry='250' fill='url(#a)'/>`
+    + P('M1096 330L1010 20H1070L1112 330ZM1112 330L1100 0H1160L1126 330ZM1128 330L1200 40H1270L1144 330Z', 'url(#b)')
+    + P(claws([[250, 340, 120, 40, 34], [520, 340, 90, -34, 28], [700, 335, 150, 60, 40], [1420, 335, 170, -70, 44], [1560, 340, 110, -40, 32]]), '#0f3f36', "opacity='.8'") + P(ridge(322, 24, 44), '#0f3f36')
+    + P(claws([[905, 350, 250, 130, 46], [850, 352, 160, 90, 34], [1330, 350, 230, -120, 46], [1392, 352, 140, -74, 32], [420, 356, 130, 56, 34], [80, 356, 170, 70, 42]]), '#071d1a') + P(ridge(336, 9, 36), '#071d1a')
+    + `<g fill='#8dffd6'>${eyes}</g>` + P(main + side, 'url(#d)', "stroke='#2fd3a0' stroke-width='5' stroke-opacity='.4' stroke-linejoin='round'")
+    + P(claws([[960, 408, 120, 60, 44], [1262, 408, 135, -64, 46], [640, 410, 90, -40, 36], [1580, 410, 130, -50, 48]]), '#030c0b'));
+}
+const maw = tile(32, 36, "<path d='M16 0V36' stroke='#0a2a23' stroke-width='13'/><path d='M16 0V36' stroke='#3fe0ac' stroke-width='3'/><path d='M2 1Q17 2 21 12Q12 9 2 12ZM30 19Q15 20 11 30Q20 27 30 30Z' fill='#c9d8c4' stroke='#071d1a' stroke-width='1.500'/><path d='M2 0V36M30 0V36' stroke='#0f3f36' stroke-width='4'/>");
+
+// ---------- Conquerors (PoE2): a lake of blood, painted by scripts/overview-art ----------
+// black wrought iron with blood running down its groove; every so often a pointed boss holds a drop of it like a jewel, and leaks
+const iron = tile(32, 176, "<defs><linearGradient id='i' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#080405'/><stop offset='.22' stop-color='#59474a'/><stop offset='.4' stop-color='#1d1214'/><stop offset='.75' stop-color='#120a0c'/><stop offset='1' stop-color='#30211f'/></linearGradient><linearGradient id='b' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#2c0006'/><stop offset='.4' stop-color='#a00a1b'/><stop offset='1' stop-color='#3a0008'/></linearGradient><radialGradient id='j' cx='.38' cy='.3' r='.8'><stop offset='0' stop-color='#d61b30'/><stop offset='.5' stop-color='#7a0412'/><stop offset='1' stop-color='#240005'/></radialGradient></defs>"
+  + "<path d='M11 0H21V176H11Z' fill='url(#i)'/><path d='M14.300 0H17.700V176H14.300Z' fill='url(#b)'/>"
+  + "<path d='M16 42Q18.500 76 30 88Q18.500 100 16 134Q13.500 100 2 88Q13.500 76 16 42Z' fill='#0d0708' stroke='#6a5053' stroke-width='1'/><path d='M16 60Q17.500 80 24.500 88Q17.500 96 16 116Q14.500 96 7.500 88Q14.500 80 16 60Z' fill='none' stroke='#3a2729' stroke-width='1'/>"
+  + "<path d='M16 72Q21.500 82 21.500 90A5.500 6.500 0 0 1 10.500 90Q10.500 82 16 72Z' fill='url(#j)' stroke='#080304' stroke-width='1'/><path d='M13.300 88Q13.300 84 15 81' fill='none' stroke='#ff9aa0' stroke-width='1.100' stroke-linecap='round'/>"
+  + "<path d='M14.600 96Q14.800 118 14.500 140Q13 146 13.600 149A2.600 2.600 0 0 0 18.600 149Q19 146 17.500 140Q17 118 17.400 96Z' fill='#8c0717'/><path d='M15.200 104V146' stroke='#e0525c' stroke-width='.7' stroke-linecap='round'/>"
+  + "<path d='M8 0H24L21 5H11ZM8 176H24L21 171H11Z' fill='#231719' stroke='#59474a' stroke-width='.8'/>");
 
 // ---------- the themes ----------
 const LOOKS = {
@@ -184,21 +225,10 @@ const LOOKS = {
     'pri-bg': 'linear-gradient(#3561b3, #274a8d)', 'pri-hover-bg': 'linear-gradient(#3f6fc9, #2e56a2)', 'pri-line': '#8fb8ff', 'pri-text': '#ffffff',
     'pill-bg': '#1f2635', 'pill-text': '#cfdaf0', 'pill-line': '#394357', 'panel-bg': 'linear-gradient(#141822f5, #10131bf5)', 'panel-line': '#272e3d', 'panel-shadow': 'inset 0 1px 0 #cfdcff1f, 0 10px 30px #00000059',
     'r-panel': '14px', 'r-ctl': '9px', 'rail-bg': 'linear-gradient(#07080df2, #0a0d15f2)', 'nav-on': 'linear-gradient(90deg, #2b4a86, #1c2b49)', 'nav-glow': '0 0 16px #8fb8ff26, inset 0 0 0 1px #8fb8ff40', 'nav-r': '9px',
-    'h-font': '650 25px/1.2 var(--ui)', 'h-space': '-.01em', 'h-fill': 'linear-gradient(90deg, #ffffff, #b9cdf5)', 'name-glow': '0 0 16px #8fb8ff66',
-    divider: 'linear-gradient(transparent, #dfe9ff 30%, #8fb8ff 70%, transparent) center / 2px 100% no-repeat', 'divider-glow': '0 0 7px #8fb8ff', thumb: 'linear-gradient(#56648a, #2f3a55)', glow: '#8fb8ff',
-    land: midnightLand, sky: 'linear-gradient(#07080d, #0c111d 45%, #1a2740)',
-    backdrop: `var(--land) bottom center / 100% 52% no-repeat, ${midnightSky} top left, var(--sky)`,
-  },
-  atlas: {
-    'pic-y': '68%', ink: '#08111b', surface: '#0f1d2b', raised: '#18303f', line: '#2f5a7c', 'line-soft': '#1f3d56', text: '#e4eff8', muted: '#9db8cc', faint: '#7595ab', accent: '#7cd0f5', 'accent-ink': '#06202e', head: '#d9f0fd',
-    'btn-bg': 'linear-gradient(#173248, #102437)', 'btn-hover-bg': 'linear-gradient(#1f435f, #163049)', 'btn-line': '#34678c', 'btn-hover-line': '#9bd6f7', 'btn-text': '#def1fd',
-    'pri-bg': 'linear-gradient(#1b729d, #14587c)', 'pri-hover-bg': 'linear-gradient(#2080b0, #196a94)', 'pri-line': '#9bd6f7', 'pri-text': '#ffffff',
-    'pill-bg': '#153048', 'pill-text': '#bfe4f9', 'pill-line': '#34678c', 'panel-bg': 'linear-gradient(#0f2031f5, #0b1826f5)', 'panel-line': '#2a5271', 'panel-shadow': 'inset 0 0 0 3px #0b1826, inset 0 0 0 4px #6fb7e626, 0 10px 28px #00060d66',
-    'r-panel': '4px', 'r-ctl': '3px', 'rail-bg': 'linear-gradient(#060d15f2, #091726f2)', 'nav-on': 'linear-gradient(90deg, #1d6e98, #123a55)', 'nav-glow': 'inset 0 0 0 1px #9bd6f780, inset 0 0 0 3px #0b182680', 'nav-r': '3px',
-    'h-font': '400 29px/1.2 var(--item)', 'h-space': '.05em', 'h-fill': 'linear-gradient(90deg, #f2fbff, #7cd0f5)', 'name-glow': '0 0 14px #6fb7e699',
-    divider: `${atlasLine} top center / 32px 120px repeat-y`, 'divider-glow': '0 0 4px #6fb7e6', thumb: 'linear-gradient(#9bd6f7, #2c6c9a)', glow: '#6fb7e6',
-    land: atlasChart(), sky: 'linear-gradient(#071019, #0b1c2d 50%, #143b57)',
-    backdrop: `var(--land) bottom center / 100% 56% no-repeat, ${atlasSky()} top left, linear-gradient(#ffffff05 1px, transparent 1px) 0 0 / 100% 70px, linear-gradient(90deg, #ffffff05 1px, transparent 1px) 0 0 / 70px 100%, var(--sky)`,
+    'h-font': '400 29px/1.2 var(--item)', 'h-space': '.03em', 'h-fill': 'linear-gradient(90deg, #ffffff, #b9cdf5)', 'name-glow': '0 0 16px #8fb8ff66',
+    divider: `${runeLine} top center / 32px 144px repeat-y`, 'divider-glow': '0 0 7px #8fb8ff', thumb: 'linear-gradient(#56648a, #2f3a55)', glow: '#8fb8ff',
+    land: ritualLand, sky: 'linear-gradient(#07080d, #0c111d 45%, #1a2740)',
+    backdrop: `var(--land) bottom center / 100% 52% no-repeat, ${ritualSky} top left, var(--sky)`,
   },
   hideout: {
     'pic-y': '92%', ink: '#0f0a06', surface: '#1b130b', raised: '#2c1f12', line: '#6b4d2a', 'line-soft': '#43301b', text: '#f1e6d0', muted: '#bfa982', faint: '#998360', accent: '#ffc163', 'accent-ink': '#241302', head: '#f7d694',
@@ -208,7 +238,7 @@ const LOOKS = {
     'r-panel': '7px', 'r-ctl': '6px', 'rail-bg': 'linear-gradient(#0b0704f2, #1a1008f2)', 'nav-on': 'linear-gradient(90deg, #8a5416, #4a2e10)', 'nav-glow': 'inset 0 1px 0 #ffd48a66, 0 0 16px #ff9a3d33', 'nav-r': '6px',
     'h-font': '700 28px/1.2 "Palatino Linotype", "Book Antiqua", Georgia, serif', 'h-space': '0', 'h-fill': 'linear-gradient(#ffe9bd, #d99a45)', 'name-glow': '0 0 16px #ff9a3d88',
     divider: `${chain} top center / 32px 48px repeat-y`, 'divider-glow': '0 2px 2px #000', thumb: 'linear-gradient(#c79a4b, #6b4a1c)', glow: '#ffa23d',
-    land: hideoutLand, sky: 'linear-gradient(#150d07, #24160b 55%, #3a210e)',
+    land: expeditionLand, sky: 'linear-gradient(#150d07, #24160b 55%, #3a210e)',
     backdrop: `${lamps} top center / 100% 34% no-repeat, var(--land) bottom center / 100% 54% no-repeat, ${embers} bottom right, radial-gradient(70% 55% at 74% 100%, #a8521a99, transparent), repeating-linear-gradient(90deg, #00000000 0 118px, #00000038 118px 121px), var(--sky)`,
   },
   vaal: {
@@ -234,15 +264,37 @@ const LOOKS = {
     backdrop: `var(--land) bottom center / 100% 46% no-repeat, ${breachSky} top left, var(--sky)`,
   },
   dark: {
-    'pic-y': '50%', ink: '#14171d', surface: '#1f242d', raised: '#2b323e', line: '#454f60', 'line-soft': '#333b48', text: '#eceff4', muted: '#a9b3c2', faint: '#8691a2', accent: '#a9c4ee', 'accent-ink': '#12203a', head: '#e6ecf5',
-    'btn-bg': '#2d3541', 'btn-hover-bg': '#38424f', 'btn-line': '#4a5566', 'btn-hover-line': '#a9c4ee', 'btn-text': '#eceff4',
-    'pri-bg': '#4a6690', 'pri-hover-bg': '#5675a4', 'pri-line': '#a9c4ee', 'pri-text': '#ffffff',
-    'pill-bg': '#303947', 'pill-text': '#d3dceb', 'pill-line': '#4a5566', 'panel-bg': '#1f242df5', 'panel-line': '#394250', 'panel-shadow': '0 8px 24px #0000004d',
-    'r-panel': '10px', 'r-ctl': '7px', 'rail-bg': '#171a20f2', 'nav-on': '#364154', 'nav-glow': 'inset 3px 0 0 #a9c4ee', 'nav-r': '7px',
-    'h-font': '400 27px/1.2 Bahnschrift, "Segoe UI Variable Display", "Segoe UI", sans-serif', 'h-space': '.01em', 'h-fill': 'linear-gradient(#f3f6fb, #c2cede)', 'name-glow': '0 1px 0 #000',
-    divider: 'linear-gradient(#6b788c, #6b788c) 13px 0 / 1px 100% no-repeat, linear-gradient(#454f60, #454f60) 17px 0 / 1px 100% no-repeat', 'divider-glow': '0 0 0 transparent', thumb: '#566276', glow: '#a9c4ee',
-    land: darkLand(), sky: 'linear-gradient(#171b22, #262d38 50%, #4a5566)',
-    backdrop: `${rain()} top left, var(--land) bottom center / 100% 56% no-repeat, var(--sky)`,
+    'pic-y': '30%', ink: '#0c0f1e', surface: '#171b30', raised: '#242a47', line: '#4a5386', 'line-soft': '#2f3659', text: '#f0f3ff', muted: '#b1b9dc', faint: '#8a93bb', accent: '#9be4f5', 'accent-ink': '#0c1a30', head: '#e9edff',
+    'btn-bg': 'linear-gradient(#2a3153, #1d223c)', 'btn-hover-bg': 'linear-gradient(#383f6b, #272d4e)', 'btn-line': '#545e96', 'btn-hover-line': '#9be4f5', 'btn-text': '#f0f3ff',
+    'pri-bg': 'linear-gradient(100deg, #24698c, #6650c4)', 'pri-hover-bg': 'linear-gradient(100deg, #2b7aa2, #755ed6)', 'pri-line': '#b9ecfa', 'pri-text': '#ffffff',
+    'pill-bg': '#2b3156', 'pill-text': '#d6dcff', 'pill-line': '#545e96', 'panel-bg': 'linear-gradient(#1a1f37f5, #13172af5)', 'panel-line': '#3d4674', 'panel-shadow': 'inset 0 1px 0 #cdefff40, 0 10px 28px #05071466',
+    'r-panel': '12px 3px 12px 3px', 'r-ctl': '6px', 'rail-bg': 'linear-gradient(#090b17f2, #121630f2 60%, #202650f2)', 'nav-on': 'linear-gradient(90deg, #24698c, #5b48b4)', 'nav-glow': 'inset 0 0 0 1px #b9ecfa4d, 0 0 16px #8f7bf040', 'nav-r': '10px 2px 10px 2px',
+    'h-font': '400 29px/1.2 var(--item)', 'h-space': '.03em', 'h-fill': 'linear-gradient(90deg, #f2fdff, #8fe6f2 45%, #b9a5ff)', 'name-glow': '0 0 16px #9f8bffaa',
+    divider: `${crackLine} top center / 32px 180px repeat-y`, 'divider-glow': '0 0 6px #9f8bff', thumb: 'linear-gradient(#7fd6ea, #6a56c8)', glow: '#a5a0ff',
+    land: deliriumLand(), sky: 'linear-gradient(#0a0c18, #171c38 45%, #39406f 85%, #5a61a0)',
+    backdrop: `${shardSky()} top left, var(--land) bottom center / 100% 60% no-repeat, var(--sky)`,
+  },
+  abyss: {
+    'pic-y': '28%', ink: '#040d0c', surface: '#0a1a18', raised: '#122a26', line: '#2a5a4f', 'line-soft': '#193b35', text: '#e6f2ea', muted: '#a0bdb0', faint: '#78998c', accent: '#5fe8b8', 'accent-ink': '#03201a', head: '#dff5e2',
+    'btn-bg': 'linear-gradient(#17332e, #0e221f)', 'btn-hover-bg': 'linear-gradient(#1f443c, #14302a)', 'btn-line': '#34695c', 'btn-hover-line': '#5fe8b8', 'btn-text': '#e0f5ea',
+    'pri-bg': 'linear-gradient(#137a60, #0c5646)', 'pri-hover-bg': 'linear-gradient(#17866a, #0f6652)', 'pri-line': '#6ff0c2', 'pri-text': '#ffffff',
+    'pill-bg': '#14332d', 'pill-text': '#b9ecd6', 'pill-line': '#34695c', 'panel-bg': 'linear-gradient(#0b1d1af5, #071412f5)', 'panel-line': '#24504a', 'panel-shadow': 'inset 0 -2px 0 #2fd3a040, inset 0 1px 0 #d8f0dc1a, 0 10px 28px #00080766',
+    'r-panel': '3px 16px 3px 16px', 'r-ctl': '5px', 'rail-bg': 'linear-gradient(#030a09f2, #061512f2 60%, #0b2d26f2)', 'nav-on': 'linear-gradient(90deg, #0f6b55, #0c3a31)', 'nav-glow': 'inset 0 0 0 1px #5fe8b84d, 0 0 16px #2fd3a033', 'nav-r': '2px 12px 2px 12px',
+    'h-font': '400 29px/1.2 var(--item)', 'h-space': '.04em', 'h-fill': 'linear-gradient(#f1f5e4, #5fe8b8)', 'name-glow': '0 0 16px #2fd3a099',
+    divider: `${maw} top center / 32px 36px repeat-y`, 'divider-glow': '0 0 6px #2fd3a0', thumb: 'linear-gradient(#4fc9a0, #125444)', glow: '#3fe0ac',
+    land: abyssLand(), sky: 'linear-gradient(#030807, #071714 45%, #0e352d)',
+    backdrop: `var(--land) bottom center / 100% 58% no-repeat, ${stars(760, 620, 38, '#7dffcf', 1.5)} top left, var(--sky)`,
+  },
+  conquerors: {
+    'pic-y': '30%', ink: '#0a0204', surface: '#16060a', raised: '#270b11', line: '#681a26', 'line-soft': '#40101a', text: '#f6eaec', muted: '#c8a5ae', faint: '#a27c87', accent: '#ff7088', 'accent-ink': '#2a0410', head: '#f4dfe1',
+    'btn-bg': 'linear-gradient(#300c13, #1c060b)', 'btn-hover-bg': 'linear-gradient(#45111b, #2a0910)', 'btn-line': '#7d1f2d', 'btn-hover-line': '#e6d9dd', 'btn-text': '#f8e6e9',
+    'pri-bg': 'linear-gradient(#a40b1c, #56040e)', 'pri-hover-bg': 'linear-gradient(#bd1025, #6c0613)', 'pri-line': '#e6d9dd', 'pri-text': '#ffffff',
+    'pill-bg': '#3a1220', 'pill-text': '#f7c6cf', 'pill-line': '#7a2c44', 'panel-bg': 'linear-gradient(#1b070cf7, #0f0306f7)', 'panel-line': '#571420', 'panel-shadow': 'inset 0 1px 0 #e6d9dd4d, 0 10px 28px #06010399',
+    'r-panel': '2px 2px 14px 14px', 'r-ctl': '4px', 'rail-bg': 'linear-gradient(#080104f2, #14040bf2 60%, #30050df2)', 'nav-on': 'linear-gradient(90deg, #9c0a1a, #40040c)', 'nav-glow': 'inset 0 0 0 1px #e6d9dd40, 0 0 16px #e0284a40', 'nav-r': '2px 2px 10px 10px',
+    'h-font': '400 29px/1.2 var(--item)', 'h-space': '.05em', 'h-fill': 'linear-gradient(#ffffff 30%, #ef8b9a)', 'name-glow': '0 0 16px #e0284aaa',
+    divider: `${iron} top center / 32px 176px repeat-y`, 'divider-glow': '0 0 5px #8c0717', thumb: 'linear-gradient(#8c0717, #35040c)', glow: '#b3122a',
+    land: "url('../../assets/scene-conquerors.jpg')", 'land-fit': 'cover', sky: 'linear-gradient(#070104, #4a0c14)',
+    backdrop: 'var(--land) center / cover no-repeat, var(--sky)',
   },
 };
 
@@ -276,10 +328,11 @@ ${H} .switch input:checked + i { background: var(--pri-bg); box-shadow: inset 0 
 ${H} .switch input:checked + i::after { background: #fff; }
 /* the Alt+E window: the item lies in the theme's scene, shaded behind the text (the top line stays the item's rarity) */
 ${H} .ov { border-left-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--line); background: var(--panel-bg); }
-${H} .ov .ov-ground { background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 88%, transparent) 30%, color-mix(in srgb, var(--ink) 25%, transparent) 72%, transparent), var(--land) bottom center / 100% 100% no-repeat, var(--sky); border-bottom-color: var(--line); }
+${H} .ov .ov-ground { background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 88%, transparent) 30%, color-mix(in srgb, var(--ink) 25%, transparent) 72%, transparent), var(--land) bottom center / var(--land-fit, 100% 100%) no-repeat, var(--sky); border-bottom-color: var(--line); }
 ${H} .ov .ov-x { color: var(--text); text-shadow: 0 0 4px var(--ink), 0 1px 3px var(--ink); }
 /* the Overview's painting, shaded behind the title in the theme's own dark */
-${H} .ov-hero.with-bg { border-color: var(--line); border-radius: var(--r-panel); }
+/* smaller than the page, in the middle, in a frame: it must not melt into the same colours behind it */
+${H} .ov-hero.with-bg { width: max(70%, min(100%, 860px)); box-sizing: border-box; min-height: clamp(300px, 15.5vw, 48vh); margin-inline: auto; border: 2px solid var(--accent); border-radius: var(--r-panel); box-shadow: 0 0 0 6px var(--ink), 0 0 0 7px var(--line), 0 0 44px color-mix(in srgb, var(--glow) 45%, transparent), 0 20px 50px #000c; }
 ${H} .ov-hero.shipped { background-position: 60% var(--pic-y); }
 ${H} .ov-hero.with-bg::before { background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 85%, transparent), color-mix(in srgb, var(--ink) 50%, transparent) 38%, transparent 64%), linear-gradient(0deg, color-mix(in srgb, var(--ink) 60%, transparent), transparent 50%); }
 /* text straight on the scene (no panel behind it) */
