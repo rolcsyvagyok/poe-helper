@@ -5,6 +5,16 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.11 - 2026-12-19
+
+* [Settings] New themes: Abyss, and Conquerors for PoE2.
+* [Settings] Every theme is now a league mechanic: Midnight is Ritual, Hideout is Expedition, Vaal is Incursion and Dark is Delirium. Ritual, Expedition and Delirium are redrawn. The Atlas theme is gone; if you used it, you now have Ritual.
+* Pick your theme with the league icons at the bottom of the menu.
+* Pages now fill the whole window, with no empty space on the right in full screen.
+- Each theme has its own picture on the Overview, different from the background behind it. The picture is smaller, in the middle and framed.
+- The version at the bottom of the menu is one line now. Hover it to see the dates, click it for the patch notes.
+- On a 1080p screen the menu rows are closer together, so the whole menu fits without scrolling.
+
 ## 3.0.10 - 2026-12-20
 
 * [Loot filter] Unique tiers you hide yourself, such as D, stay hidden. Before, ticking uniques under My collection brought back every unique you didn't own.
