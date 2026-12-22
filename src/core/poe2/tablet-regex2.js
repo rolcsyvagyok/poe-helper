@@ -8,9 +8,10 @@
 const MODS = require('./tablet-mods2.json');
 
 const MAX = 250;
-const TABLETS = [['any', 'Every tablet'], ['breach', 'Breach'], ['delirium', 'Delirium'], ['expedition', 'Expedition'], ['ritual', 'Ritual'], ['abyss', 'Abyss'], ['overseer', 'Overseer'], ['temple', 'Temple']];
-// by mod group (the same for every roll of a mod). The 1.0 setups in tablet-strategies2.json overrule, and none of the mods they want is bad: extra rares from Abysses
-// are a trap (a map caps at 2-3), Abyssal Modifiers and Hiveblood are wanted, an extra Rogue Exile is fine. From the guides (Monster Effectiveness, Rarity, extra modifier,
+// Irradiated has no mods of its own: it rolls only the ones every tablet does
+const TABLETS = [['any', 'Every tablet'], ['irradiated', 'Irradiated'], ['breach', 'Breach'], ['delirium', 'Delirium'], ['expedition', 'Expedition'], ['ritual', 'Ritual'], ['abyss', 'Abyss'], ['overseer', 'Overseer'], ['temple', 'Temple']];
+// by mod group (the same for every roll of a mod), or by id where a group has two mods. The 1.0 setups in tablet-strategies2.json overrule, and none of the mods they want is bad: extra rares from Abysses
+// are a trap (a map caps at 2-3), Abyssal Modifiers and Hiveblood are wanted. From the guides (Monster Effectiveness, Rarity, extra modifier,
 // rare monsters on top) and what each mod adds (5-7% pack size is small next to 10-15% Effectiveness: OK): more monsters or loot is good, small side content is ok, little or nothing is bad.
 const GOOD = new Set([
   'MapMonsterEffectiveness', 'MapDroppedItemRarityIncrease', 'MapRarePackIncrease', 'MapMonsterRarityIncrease', 'MapDroppedMapsIncrease', 'MapAdditionalModifier',
@@ -21,13 +22,15 @@ const GOOD = new Set([
   'MapBossWaystoneChance', 'MapBossRarity', 'MapBossQuantity',
   'AbyssMonsterIncrease', 'AbyssExtraModifiers', 'AbyssEnhancedMonstersPerChasm', 'AbyssDepthsChance', 'AbyssAdditionalChance', 'AbyssIncreasedRewards', 'Abyss4AdditionalChance', 'AbyssExtraTickets',
   'IncursionTokenChance', 'IncursionRareChestChance',
+  // what sells, from BawLoch's tablet crafting guide (maxroll.gg/poe2/currency/tablet-farming-strategy); the Rogue Exile by id: only the certain one, not the % chance
+  'TowerAdditionalExile1', 'RitualRerollCostIncrease', 'RitualDeferCostIncrease', 'DeliriumDoodadsIncrease', 'DeliriumAdditionalShardsChance', 'Expedition2RunicModPassoverChance',
 ]);
 const BAD = new Set([
   'MapAdditionalChests',
   'ExpeditionAdditionalSentinels', 'RitualDeferSpeed',
   'RitualRareMonsters', // its text is the Magic one: GGG's group names for the two are swapped
 ]);
-const rating = (m) => (GOOD.has(m.group) ? 'good' : BAD.has(m.group) ? 'bad' : 'ok');
+const rating = (m) => (GOOD.has(m.group) || GOOD.has(m.id) ? 'good' : BAD.has(m.group) ? 'bad' : 'ok');
 
 // one wording for every roll: "an additional Rare Monster" and "2 additional Rare Monsters" are the same mod
 const modKey = (t) => t.toLowerCase().replace(/\ban additional\b/g, '# additional').replace(/\d+(\.\d+)?/g, '#').replace(/s\b/g, '').trim();
@@ -138,7 +141,7 @@ function between(lo, hi) {
 }
 
 /**
- * The search for { want: [mod ids], skip: [mod ids], min: { mod id: lowest roll }, max: { mod id: highest roll }, all: every wanted mod must be there
+ * The search for { tablet: 'irradiated' adds its name, want: [mod ids], skip: [mod ids], min: { mod id: lowest roll }, max: { mod id: highest roll }, all: every wanted mod must be there
  * (else any one) }, always with 10 uses left -> { regex, length, max, parts: [{ label, text }], notes }
  */
 function buildTabletRegex(o = {}) {
@@ -152,6 +155,8 @@ function buildTabletRegex(o = {}) {
   };
   const piecesOf = (ids, withMin) => [...new Set(ids.map((id) => (withMin ? pieceOf(id) : p.get(id))))];
   const parts = [{ label: 'Uses', text: quote(USES) }];
+  // every tablet rolls an Irradiated one's mods, so its name has to be in the search
+  if (o.tablet === 'irradiated') parts.push({ label: 'Tablet', text: quote('irradiated') });
   if (skip.length) parts.push({ label: 'Not', text: quote(`!${piecesOf(skip).join('|')}`) });
   if (want.length && o.all) for (const s of piecesOf(want, true)) parts.push({ label: 'Has', text: quote(s) });
   else if (want.length) parts.push({ label: 'Has any of', text: quote(piecesOf(want, true).join('|')) });

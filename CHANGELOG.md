@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.18 - 2026-12-22
+
+* [Map regex] PoE2: Irradiated is now in the tablet list, on Tablet mods and Strategies.
+* [Map regex] PoE2: six more tablet mods are tier S, from BawLoch's tablet crafting guide. The price check ticks them too.
+- PoE2 Tablet mods: pick Irradiated to search only Irradiated tablets, in your stash and on the trade site. On Strategies it shows the setups that use one.
+- PoE2 Tablet mods, now tier S: 1 additional Rogue Exile, Ritual rerolls and deferring for less Tribute, more Fracturing Mirrors, more Mirror Shards, and an additional Runic Modifier on Verisium Remnants.
+
 ## 3.0.17 - 2026-12-22
 
 * PoE2 price check (Alt+E): a tablet's mods show how good they are, S, A or B, instead of T1. S mods are bright blue with a star.

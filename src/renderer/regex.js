@@ -767,9 +767,11 @@
     ok: { tier: 'A', head: 'OK', note: 'Some value, not what tablets are rolled for' },
     bad: { tier: 'B', head: 'Skip', note: 'Adds little: most players skip them' },
   };
-  // each tablet's button is its league's Atlas icon (as the theme buttons); Overseer has the map boss one, any tablet the Irradiated one
-  const TABLET_ICON = { any: 'Irradiated', breach: 'Breach', delirium: 'Delirium', expedition: 'Expedition', ritual: 'Ritual', abyss: 'Abyss', overseer: 'MapBoss', temple: 'Incursion' };
-  const tabletIcon = (id) => ({ backgroundImage: `url("${window.UI.ATLAS_ICON}${TABLET_ICON[id]}.webp"), linear-gradient(135deg, #2a2a33 50%, #44444f 50%)` });
+  // each tablet's button is its league's Atlas icon (as the theme buttons); Overseer has the map boss one, any tablet a plain drawn one
+  const TABLET_ICON = { irradiated: 'Irradiated', breach: 'Breach', delirium: 'Delirium', expedition: 'Expedition', ritual: 'Ritual', abyss: 'Abyss', overseer: 'MapBoss', temple: 'Incursion' };
+  // four small tablets, for "any tablet"
+  const ANY_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><g fill="#c9cdd8"><rect x="11" y="11" width="8" height="8" rx="2"/><rect x="21" y="11" width="8" height="8" rx="2"/><rect x="11" y="21" width="8" height="8" rx="2"/><rect x="21" y="21" width="8" height="8" rx="2"/></g></svg>')}`;
+  const tabletIcon = (id) => ({ backgroundImage: `url("${TABLET_ICON[id] ? `${window.UI.ATLAS_ICON}${TABLET_ICON[id]}.webp` : ANY_ICON}"), linear-gradient(135deg, #2a2a33 50%, #44444f 50%)` });
   const tabletChoices = () => ({ tablet: 'any', want: [], skip: [], min: {}, max: {}, all: false, ...(S.settings?.regexTablets || {}) });
   const tabletLabel = (v, id) => (id === 'any' ? 'Any' : v.tablets.find((t) => t.id === id)?.label || id);
   // one league icon per tablet, one picked: the tablet of Tablet mods, the filter of Strategies
@@ -825,7 +827,7 @@
     };
 
     // ---- the tablet picker: one league icon each ----
-    const picker = tabletBar(v, c.tablet, (t) => (t.id === 'any' ? 'Any tablet: only the mods every tablet rolls' : `${t.label} tablet: its own mods and the ones every tablet rolls`),
+    const picker = tabletBar(v, c.tablet, (t) => (t.id === 'any' ? 'Any tablet: only the mods every tablet rolls' : t.id === 'irradiated' ? 'Irradiated tablet: it has no mods of its own, only the ones every tablet rolls' : `${t.label} tablet: its own mods and the ones every tablet rolls`),
       (id) => { R.tabletOut = null; set({ tablet: id }); });
 
     // ---- the search: what to paste, and the trade site ----
@@ -903,7 +905,7 @@
       return h('a', { href: x.url, target: '_blank', rel: 'noopener', title: x.url }, `${x.by}: ${x.title}`, h('span', { class: 'faint' }, ` (${x.date})`));
     };
     const line = (label, text) => (text ? h('div', { class: 'tst-line' }, h('span', { class: 'tst-l' }, label), h('span', {}, text)) : null);
-    const tabletName = (t) => t.unique || t.label || `${t.tablet === 'any' ? 'Irradiated' : tabletLabel(v, t.tablet)} tablet${t.n > 1 ? 's' : ''}`;
+    const tabletName = (t) => t.unique || t.label || `${tabletLabel(v, t.tablet)} tablet${t.n > 1 ? 's' : ''}`;
     const tabletRow = (s, t) => h('div', { class: 'tst-tab' },
       h('span', { class: 'league-ic', style: tabletIcon(t.tablet) }),
       h('div', { class: 'tst-title' },
@@ -924,7 +926,7 @@
     const on = R.stTablet || 'any';
     const shown = st.strategies.filter((s) => on === 'any' || s.icon === on || s.tablets.some((t) => t.tablet === on));
     mount(main,
-      tabletBar(v, on, (t) => (t.id === 'any' ? 'Every setup' : `Setups for ${t.label}, or with a ${t.label} tablet`), (id) => { R.stTablet = id; renderRegexPage(); }),
+      tabletBar(v, on, (t) => (t.id === 'any' ? 'Every setup' : `Setups for ${t.label}, or with ${/^[AEIO]/.test(t.label) ? 'an' : 'a'} ${t.label} tablet`), (id) => { R.stTablet = id; renderRegexPage(); }),
       [...new Set(shown.map((s) => s.content))].map((c) => {
         const list = shown.filter((s) => s.content === c);
         return h('section', {}, h('h3', { class: 'tst-h' }, h('span', { class: 'league-ic', style: tabletIcon(list[0].icon) }), c), list.map(card));

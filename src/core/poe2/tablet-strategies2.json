@@ -136,7 +136,7 @@
    "content": "Expedition", "name": "Grand Expedition, full investment", "icon": "expedition", "budget": "High",
    "how": "Chain the Remnants with the best runes. Opulent is the one to look for.",
    "master": { "name": "Doryani", "passives": ["Evolutionary Pressure", "Stitch the Flesh", "Improved Calibration"], "note": "Jado (Partial Translations, Unexpected Missions, Keen Appraisal) makes the maps easier." },
-   "tablets": [{ "n": 3, "tablet": "any", "mods": ["MapAdditionalModifier", "MapMonsterEffectiveness", "MapMonsterRarityIncrease", "MapRarePackIncrease"], "note": "Cheaper and easier: leave out the additional random Modifier and take any two of the others." }],
+   "tablets": [{ "n": 3, "tablet": "irradiated", "mods": ["MapAdditionalModifier", "MapMonsterEffectiveness", "MapMonsterRarityIncrease", "MapRarePackIncrease"], "note": "Cheaper and easier: leave out the additional random Modifier and take any two of the others." }],
    "waystones": "8 mods with the highest Monster Effectiveness. Avoid pack size.",
    "atlas": "Both Effectiveness choices, or Rarity in The Journey Ahead if it's too hard.",
    "where": "Grand Expeditions. Set Cultivate the Sea to Grass, or Forest for the easiest.",
@@ -147,7 +147,7 @@
    "content": "Expedition", "name": "Currency chests, for weak builds", "icon": "expedition", "budget": "Low",
    "how": "Open the chests in Grand Expeditions, the golden ones first. The monsters don't matter.",
    "master": { "name": "Doryani", "passives": ["Stitch the Flesh"] },
-   "tablets": [{ "n": 3, "tablet": "any", "mods": ["MapDroppedItemRarityIncrease"], "note": "Optional: it works without tablets." }],
+   "tablets": [{ "n": 3, "tablet": "irradiated", "mods": ["MapDroppedItemRarityIncrease"], "note": "Optional: it works without tablets." }],
    "waystones": "Some Item Rarity, nothing that makes the map hard.",
    "where": "Water maps, with the passive for more currency from chests.",
    "src": [8]
@@ -191,7 +191,7 @@
    "tablets": [
     { "n": 1, "tablet": "abyss", "mods": ["Abyss4AdditionalChance"] },
     { "n": 1, "tablet": "overseer", "mods": ["TowerAdditionalExileChance"] },
-    { "n": 1, "tablet": "any", "mods": ["TowerAdditionalExile1"] }
+    { "n": 1, "tablet": "irradiated", "mods": ["TowerAdditionalExile1"] }
    ],
    "waystones": "Keep your highest Waystone drop chance maps for the Citadels.",
    "atlas": "Every Rogue Exile passive, with Overlord's Domain.",
@@ -201,7 +201,7 @@
    "content": "Bosses", "name": "Boss rush for Waystones, tablets and fragments", "icon": "overseer", "budget": "Low",
    "how": "Rush the map boss, doing Breach and Ritual on the way for their tablets. Kill city and Citadel bosses for fragments.",
    "master": { "name": "Doryani", "passives": ["Stitch the Flesh", "Evolutionary Pressure"], "note": "Named for the Citadels; for the other maps the video names none." },
-   "tablets": [{ "n": 3, "tablet": "any", "mods": ["MapDroppedMapsIncrease", "MapMonsterEffectiveness"] }],
+   "tablets": [{ "n": 3, "tablet": "irradiated", "mods": ["MapDroppedMapsIncrease", "MapMonsterEffectiveness"] }],
    "waystones": "Any tier 15. For Citadels: more than 120% Waystone drop chance.",
    "src": [19]
   },
@@ -211,7 +211,7 @@
    "master": { "name": "Jado", "passives": ["Unexpected Missions", "Partial Translations", "Keen Appraisal"], "note": "Doryani with Hidden Patterns while you travel to the area." },
    "tablets": [
     { "n": 1, "tablet": "abyss", "mods": ["TowerAdditionalStoneCircle", "MapMonsterRarityIncrease", "MapMonsterEffectiveness"] },
-    { "n": 1, "tablet": "any", "mods": ["TowerAdditionalStoneCircle", "MapMonsterRarityIncrease", "MapMonsterEffectiveness"] },
+    { "n": 1, "tablet": "irradiated", "mods": ["TowerAdditionalStoneCircle", "MapMonsterRarityIncrease", "MapMonsterEffectiveness"] },
     { "n": 1, "tablet": "overseer", "mods": ["TowerAdditionalStoneCircle", "MapMonsterRarityIncrease", "MapMonsterEffectiveness"], "note": "The additional Summoning Circle is a must on all three." }
    ],
    "waystones": "Corrupted, 6 to 8 mods: Item Rarity, Monster Rarity, Effectiveness.",
@@ -230,7 +230,7 @@
    "how": "Three cheap tablets you can craft yourself make the travel maps pay. On the way, look for boss fragments and player hideouts.",
    "master": { "name": "Doryani", "passives": ["Stitch the Flesh", "Hidden Patterns"] },
    "tablets": [
-    { "n": 1, "tablet": "any", "mods": ["MapMonsterEffectiveness"] },
+    { "n": 1, "tablet": "irradiated", "mods": ["MapMonsterEffectiveness"] },
     { "n": 1, "tablet": "abyss", "mods": ["MapMonsterEffectiveness"] },
     { "n": 1, "tablet": "delirium", "unique": "Clear Skies", "note": "Already Delirium on your path? Use an Overseer tablet here." }
    ],
@@ -241,7 +241,7 @@
    "content": "Any map", "name": "Farm tablets to sell", "icon": "any", "budget": "Low",
    "how": "Each Irradiated tablet adds a random mechanic, and each mechanic drops its own tablets. Craft them in bulk before you sell.",
    "master": { "name": "Jado", "passives": ["Partial Translations", "Unexpected Missions"], "note": "Doryani only in the expensive version, with an additional random Modifier on each tablet." },
-   "tablets": [{ "n": 3, "tablet": "any", "mods": ["MapDroppedMapsIncrease", "MapMonsterEffectiveness"] }],
+   "tablets": [{ "n": 3, "tablet": "irradiated", "mods": ["MapDroppedMapsIncrease", "MapMonsterEffectiveness"] }],
    "waystones": "100% Waystone drop chance, 29% or more Monster Effectiveness, and some Monster Rarity.",
    "atlas": "More tablets in Mountain areas (60%), then a little of every mechanic's tree.",
    "where": "Mountain or Ocean maps, Breach strongholds, Abyssal ravines.",
@@ -253,7 +253,7 @@
    "how": "Shrines and fast maps. Leave the last few monsters behind.",
    "master": { "name": "Jado", "passives": ["Partial Translations", "Unexpected Missions"], "note": "Hilda (Ancient Inscriptions, Breeding Season) on good layouts, such as Ezomyte and Faridun cities." },
    "tablets": [
-    { "n": 1, "tablet": "any", "mods": ["MapExperienceGainIncrease", "TowerAdditionalShrine1", "MapMonsterEffectiveness", "MapPackSizeIncrease"], "note": "A must: it raises the area level. Experience and a Shrine, then Effectiveness or pack size." },
+    { "n": 1, "tablet": "irradiated", "mods": ["MapExperienceGainIncrease", "TowerAdditionalShrine1", "MapMonsterEffectiveness", "MapPackSizeIncrease"], "note": "A must: it raises the area level. Experience and a Shrine, then Effectiveness or pack size." },
     { "n": 2, "tablet": "any", "label": "Breach, Abyss or Delirium", "mods": ["MapExperienceGainIncrease", "TowerAdditionalShrine1", "MapMonsterEffectiveness", "MapPackSizeIncrease"], "note": "Any other type works too, a little worse." }
    ],
    "waystones": "Tier 16 with 6 mods, over tier 15 with 8.",
