@@ -367,11 +367,13 @@ function searchAt(stats, item) {
     if (r.id === 'pseudo.pseudo_number_of_uses_remaining' || (unique && !r.unmatched && r.group === 'explicit')) r.enabled = true;
   }
   // any other tablet: only the mods rated Good on the Tablet mods page; with none of those, its OK ones (never the bad)
-  if (item.category === 'map.tablet' && !unique) {
+  if (item.category === 'map.tablet') {
     const { rateLine } = require('./tablet-regex2');
-    const own = rows.filter((r) => r.enabled && ['explicit', 'fractured'].includes(r.group)).map((r) => [r, rateLine(r.text.replace(/ \(desecrated\)$/, ''))]);
-    const best = own.some(([, x]) => x === 'good') ? 'good' : 'ok';
-    for (const [r, x] of own) r.enabled = x === best;
+    // each mod's rating is its badge in the popup (S, A or B, as on that page), in place of the game's own mod tier
+    for (const r of rows) if (['explicit', 'fractured'].includes(r.group)) r.rating = rateLine(r.text.replace(/ \(desecrated\)$/, ''));
+    const own = unique ? [] : rows.filter((r) => r.enabled && ['explicit', 'fractured'].includes(r.group));
+    const best = own.some((r) => r.rating === 'good') ? 'good' : 'ok';
+    for (const r of own) r.enabled = (r.rating || 'ok') === best;
   }
   // totals: resistances and life, as Exiled Exchange 2 does; the lines that make them are then left unticked
   const pseudo = [];

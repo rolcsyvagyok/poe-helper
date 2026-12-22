@@ -81,7 +81,13 @@ function renderPanel(box, prep, { text, divine, onFit }) {
 
   // ---------- mods ----------
   // the mod's tier (T1 is the best) as a small badge: blue for the top tiers, orange for low ones, the number says it too
+  // a PoE2 tablet's mod has its tier on the Tablet mods page instead (S, A or B); one not on that page has none
+  const TABLET_TIERS = { good: ['★ S', 'worth rolling for'], ok: ['A', 'OK'], bad: ['B', 'skip'] };
   function tierBadge(m) {
+    if (m.rating !== undefined) {
+      const [t, note] = TABLET_TIERS[m.rating] || [];
+      return t ? h('span', { class: 'tp-tier', title: `Tier ${t.slice(-1)} on the Tablet mods page: ${note}` }, t) : null;
+    }
     const t = m.meta?.tier;
     if (t == null || !['explicit', 'crafted', 'fractured', 'implicit', 'desecrated'].includes(m.group)) return null;
     const cls = t <= 2 ? 'top' : t <= 4 ? 'mid' : 'low';
@@ -116,7 +122,7 @@ function renderPanel(box, prep, { text, divine, onFit }) {
     };
     // a fractured mod in the game's fractured colour, with a mark so it doesn't rest on colour alone
     const frac = m.group === 'fractured';
-    const row = h('div', { class: 'tp-mod' + (m.enabled ? ' on' : '') + (m.unmatched ? ' unmatched' : '') + (frac ? ' fractured' : '') + (m.foulborn ? ' foulborn' : '') + (m.key ? ' key' : '') + (m.mercSupport ? ' tp-sub' : ''), title: m.unmatched ? 'This mod can\'t be searched on the trade site' : frac ? `Fractured mod: ${m.statText || m.text}` : m.statText || '' },
+    const row = h('div', { class: 'tp-mod' + (m.enabled ? ' on' : '') + (m.unmatched ? ' unmatched' : '') + (frac ? ' fractured' : '') + (m.foulborn ? ' foulborn' : '') + (m.key ? ' key' : '') + (m.mercSupport ? ' tp-sub' : '') + (m.rating ? ` tp-r-${m.rating}` : ''), title: m.unmatched ? 'This mod can\'t be searched on the trade site' : frac ? `Fractured mod: ${m.statText || m.text}` : m.statText || '' },
       h('label', { class: 'tp-mod-main' }, cb, tierBadge(m), h('span', { class: 'tp-text' }, m.text, frac ? h('span', { class: 'tp-frac' }, 'fractured') : null, m.fracAny ? h('span', { class: 'tp-frac any', title: 'The same mod, fractured or not' }, 'fractured or not') : null, m.foulborn ? h('span', { class: 'tp-foulmark' }, 'Foulborn') : null, m.key ? h('span', { class: 'tp-keymark', title: 'More monster life means a bigger reward: this sets the price as much as the reward does' }, '★ raises the reward') : null)),
       field('min', 'min'),
       h('span', { class: 'tp-dash' }, m.unmatched || m.display == null ? '' : '–'),

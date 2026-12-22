@@ -406,6 +406,11 @@ test('poe2: a rare tablet ticks its good mods and uses left; without good ones i
   assert.deepEqual(ticked(eff, gold, chests, 'Unstable Breaches in Map spawn an additional Rare Monster when Stabilised'), ['explicit.eff', 'explicit.rares', uses]);
   assert.deepEqual(ticked(gold, chests), ['explicit.gold', uses]);
   assert.deepEqual(ticked(chests), [uses]);
+  // the popup's badges: the rating of each mod; none for a mod the Tablet mods page doesn't have, or for uses left
+  const rated = (lines) => Object.fromEntries(T2.prepareSearch2(S, T2.parseItem2(['Item Class: Tablet', 'Rarity: Rare', 'Dire Summons', 'Breach Tablet', '--------', 'Item Level: 80', '--------',
+    '{ Implicit Modifier }', 'Adds an Otherworldy Breach to a Map', '10 uses remaining', '--------', ...lines.flatMap((m) => ['{ Prefix Modifier "X" (Tier: 1) }', m])].join('\n'))).mods.map((m) => [m.id || m.text, m.rating]));
+  const got = rated([eff, gold, chests, 'Map is made of cheese']);
+  assert.deepEqual([got['explicit.eff'], got['explicit.gold'], got['explicit.chests'], got['Map is made of cheese'], got[uses]], ['good', 'ok', 'bad', null, undefined]);
 });
 
 test('poe2: a tablet mod line gets the rating the Tablet mods page shows, at any roll', () => {
