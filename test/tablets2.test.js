@@ -30,6 +30,9 @@ test('the search: skips with !, wants as one or-term or one term each', () => {
 
 test('every mod is rated good, ok or bad', () => {
   for (const m of tabletView().mods) assert.ok(['good', 'ok', 'bad'].includes(m.rating));
+  // one group, two mods: the certain Rogue Exile is wanted, the % chance of one is only OK
+  const of = (id) => tabletView().mods.find((m) => m.id === id).rating;
+  assert.deepEqual([of('TowerAdditionalExile1'), of('TowerAdditionalExileChance')], ['good', 'ok']);
 });
 
 test('the trade search: the base, wanted mods as a count or all, skipped as not', () => {
@@ -79,6 +82,17 @@ test('the stash search puts a wanted mod at its lowest roll', () => {
   assert.match(r.regex, /^"10 uses" "/);
   assert.ok(new RegExp(r.parts[1].text.slice(1, -1), 'i').test('monsters have 14% increased effectiveness'));
   assert.ok(!new RegExp(r.parts[1].text.slice(1, -1), 'i').test('monsters have 12% increased effectiveness'));
+});
+
+test('Irradiated: only the mods every tablet rolls, its name in the search and its base on the trade site', () => {
+  const { tabletTradeQuery } = require('../src/core/poe2/tablet-regex2');
+  const { tablets, mods } = tabletView();
+  assert.ok(tablets.some((t) => t.id === 'irradiated'));
+  assert.ok(!mods.some((m) => m.tablet === 'irradiated'));
+  const eff = mods.find((m) => m.group === 'MapMonsterEffectiveness');
+  assert.strictEqual(buildTabletRegex({ tablet: 'irradiated', want: [eff.id] }).regex, `"10 uses" "irradiated" "${eff.piece}"`);
+  assert.ok(!buildTabletRegex({ tablet: 'breach', want: [eff.id] }).regex.includes('irradiated'));
+  assert.strictEqual(tabletTradeQuery({ tablet: 'irradiated', want: [eff.id] }, { result: [] }).query.query.type, 'Irradiated Tablet');
 });
 
 test('every strategy names tablets, mods they roll (none rated bad), a known master and a source link', () => {
