@@ -796,10 +796,12 @@
     const v = R.tabletView;
     const c = tabletChoices();
     // mods of the picked tablet, then the ones every tablet rolls; picks for other tablets are kept, not searched
-    const own = v.mods.filter((m) => m.tablet === c.tablet && c.tablet !== 'any');
-    const common = v.mods.filter((m) => m.tablet === 'any');
+    // (with Temple picked, rated as on a Temple tablet)
+    const mods = c.tablet === 'temple' ? v.mods.map((m) => ({ ...m, rating: m.templeRating })) : v.mods;
+    const own = mods.filter((m) => m.tablet === c.tablet && c.tablet !== 'any');
+    const common = mods.filter((m) => m.tablet === 'any');
     const listed = listedFor(v, c.tablet);
-    const byId = new Map(v.mods.map((m) => [m.id, m]));
+    const byId = new Map(mods.map((m) => [m.id, m]));
     const want = new Set(c.want); const skip = new Set(c.skip);
     const set = async (patch) => { await saveTablets({ ...tabletChoices(), ...patch }, listed); renderRegexPage(); };
     if (!R.tabletOut) await saveTablets(c, listed);

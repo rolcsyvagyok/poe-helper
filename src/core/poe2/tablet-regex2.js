@@ -21,7 +21,7 @@ const GOOD = new Set([
   'RitualTributeIncrease', 'RitualAdditionalReroll', 'RitualOmenChance',
   'MapBossWaystoneChance', 'MapBossRarity', 'MapBossQuantity',
   'AbyssMonsterIncrease', 'AbyssExtraModifiers', 'AbyssEnhancedMonstersPerChasm', 'AbyssDepthsChance', 'AbyssAdditionalChance', 'AbyssIncreasedRewards', 'Abyss4AdditionalChance', 'AbyssExtraTickets',
-  'IncursionTokenChance', 'IncursionRareChestChance',
+  'IncursionTokenChance',
   // what sells, from BawLoch's tablet crafting guide (maxroll.gg/poe2/currency/tablet-farming-strategy); the Rogue Exile by id: only the certain one, not the % chance
   'TowerAdditionalExile1', 'RitualRerollCostIncrease', 'RitualDeferCostIncrease', 'DeliriumDoodadsIncrease', 'DeliriumAdditionalShardsChance', 'Expedition2RunicModPassoverChance',
 ]);
@@ -31,14 +31,17 @@ const BAD = new Set([
   'RitualRareMonsters', // its text is the Magic one: GGG's group names for the two are swapped
 ]);
 const rating = (m) => (GOOD.has(m.group) || GOOD.has(m.id) ? 'good' : BAD.has(m.group) ? 'bad' : 'ok');
+// on a Temple tablet only the additional Crystal is good (the owner's rule): the mods every tablet rolls are OK at most there
+const templeRating = (m) => (rating(m) === 'good' && m.group !== 'IncursionTokenChance' ? 'ok' : rating(m));
 
 // one wording for every roll: "an additional Rare Monster" and "2 additional Rare Monsters" are the same mod
 const modKey = (t) => t.toLowerCase().replace(/\ban additional\b/g, '# additional').replace(/\d+(\.\d+)?/g, '#').replace(/s\b/g, '').trim();
 let ratings = null;
-/** A mod line from a tablet's text -> 'good' | 'ok' | 'bad'; null: not in the list. */
-function rateLine(line) {
-  if (!ratings) ratings = new Map(MODS.map((m) => [modKey(m.text), rating(m)]));
-  return ratings.get(modKey(line)) || null;
+/** A mod line from a tablet's text (temple: it is a Temple tablet) -> 'good' | 'ok' | 'bad'; null: not in the list. */
+function rateLine(line, temple = false) {
+  if (!ratings) ratings = new Map(MODS.map((m) => [modKey(m.text), m]));
+  const m = ratings.get(modKey(line));
+  return m ? (temple ? templeRating : rating)(m) : null;
 }
 
 // text a tablet shows besides its mods; a piece must not be found in it
@@ -87,7 +90,7 @@ const idsOf = (groups, tablet) => groups.flatMap((g) => MODS.filter((m) => (m.gr
 function tabletView() {
   const p = piecesById();
   const strategies = { ...STRATEGIES, strategies: STRATEGIES.strategies.map((x) => ({ ...x, tablets: x.tablets.map((t) => ({ ...t, want: idsOf(t.mods || [], t.tablet) })) })) };
-  return { tablets: TABLETS.map(([id, label]) => ({ id, label })), max: MAX, mods: MODS.map((m) => ({ ...m, rating: rating(m), piece: p.get(m.id) })), strategies };
+  return { tablets: TABLETS.map(([id, label]) => ({ id, label })), max: MAX, mods: MODS.map((m) => ({ ...m, rating: rating(m), templeRating: templeRating(m), piece: p.get(m.id) })), strategies };
 }
 
 const quote = (s) => `"${s}"`;
