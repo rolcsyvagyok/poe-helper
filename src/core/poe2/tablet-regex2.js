@@ -32,10 +32,10 @@ const rating = (m) => (GOOD.has(m.group) ? 'good' : BAD.has(m.group) ? 'bad' : '
 // one wording for every roll: "an additional Rare Monster" and "2 additional Rare Monsters" are the same mod
 const modKey = (t) => t.toLowerCase().replace(/\ban additional\b/g, '# additional').replace(/\d+(\.\d+)?/g, '#').replace(/s\b/g, '').trim();
 let ratings = null;
-/** A mod line from a tablet's text -> 'good' | 'ok' | 'bad'; a mod not in the list is 'ok'. */
+/** A mod line from a tablet's text -> 'good' | 'ok' | 'bad'; null: not in the list. */
 function rateLine(line) {
   if (!ratings) ratings = new Map(MODS.map((m) => [modKey(m.text), rating(m)]));
-  return ratings.get(modKey(line)) || 'ok';
+  return ratings.get(modKey(line)) || null;
 }
 
 // text a tablet shows besides its mods; a piece must not be found in it

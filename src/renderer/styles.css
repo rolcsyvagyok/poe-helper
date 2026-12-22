@@ -1884,6 +1884,13 @@ html[data-ui-theme="midnight"] .farm-card:hover, html[data-ui-theme="midnight"] 
 .tp-tier.top { background: #3b82f629; color: #8fc0ff; box-shadow: inset 0 0 0 1px #3b82f666; }
 .tp-tier.mid { background: #ffffff0f; color: #b9b9c2; box-shadow: inset 0 0 0 1px #ffffff1c; }
 .tp-tier.low { background: #f08c001f; color: #f0a040; box-shadow: inset 0 0 0 1px #f08c0055; }
+/* a PoE2 tablet's mods: S solid blue with a star and a bar down its row, A plain, B a dashed orange outline and faded */
+[class*="tp-r-"] .tp-tier { min-width: 34px; height: 20px; font-size: 12px; font-weight: 750; background: #ffffff14; color: #d5d5dc; }
+.tp-mod.tp-r-good { box-shadow: inset 3px 0 0 var(--good); background: color-mix(in srgb, var(--good) 17%, transparent); }
+.tp-mod.tp-r-good .tp-tier { background: var(--good); color: #06121f; }
+.tp-mod.tp-r-good .tp-text { color: color-mix(in srgb, var(--good) 45%, #fff); font-weight: 650; }
+.tp-mod.tp-r-bad .tp-tier { background: none; color: var(--bad); outline: 1px dashed var(--bad); outline-offset: -1px; }
+.tp-mod.tp-r-bad:not(.on) .tp-text { opacity: .7; }
 .tp-roll { display: block; margin-top: 4px; height: 3px; width: 100%; max-width: 160px; border-radius: 2px; background: #ffffff10; overflow: hidden; }
 .tp-roll i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #3b82f6, #8fc0ff); }
 /* results: the price strip and the whisper button */
