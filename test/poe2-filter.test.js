@@ -71,6 +71,7 @@ test('poe.ninja lists that price PoE2 filter categories', () => {
   assert.deepEqual(listsForType2('currency->leveling'), ['Currency']);
   assert.ok(listsForType2('uniques').includes('UniqueArmours'));
   assert.ok(!listsForType2('uniques').includes('PrecursorTablets'), 'normal tablets are not uniques');
+  assert.ok(listsForType2('fragments->generic').includes('PrecursorTablets'), 'tablets are priced with the fragments');
   assert.deepEqual(listsForType2('uniques->special'), []);
   assert.deepEqual(listsForType2('xenotiering'), ['Forgemarks']);
   assert.deepEqual(listsForType2('waystones'), []);
