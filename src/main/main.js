@@ -1539,6 +1539,8 @@ function registerIpc() {
   handle('regex:mapView', (a) => services.regexMapView(a || {}));
   handle('regex:mapBuild', (a) => services.regexMapBuild(a || {}));
   handle('regex:beastView', () => services.regexBeastView());
+  handle('regex:tabletView', () => require('../core/poe2/tablet-regex2').tabletView());
+  handle('regex:tabletBuild', (a) => { services.settings.set('regexTablets', a || {}); return require('../core/poe2/tablet-regex2').buildTabletRegex(a || {}); });
   handle('regex:itemBases', () => services.regexItemBases());
   handle('regex:itemView', (a) => services.regexItemView(a || {}));
   handle('regex:itemBuild', (a) => services.regexItemBuild(a || {}));

@@ -4,9 +4,10 @@
    for quantity, pack size and the rest. The string is built in the main process (core/regex/maps.js). */
 (() => {
   const { h, mount, toast, call } = window.UI;
-  const R = { cat: 'maps', view: null, viewKey: '', filter: '', show: 'all' };
+  const R = { cat: null, view: null, viewKey: '', filter: '', show: 'all' };
 
   const CATS = [
+    { id: 'tablets', name: 'Tablet mods', art: 'Precursor Tablet', icon: 'map', game: 'poe2' },
     { id: 'maps', name: 'Map mods', art: '*Map16', icon: 'map' }, // a tier 16 map's picture
     { id: 'items', name: 'Magic item mods', art: 'Orb of Alteration', icon: 'drop' },
     { id: 'flasks', name: 'Flasks', art: 'Divine Life Flask', icon: 'flask' },
@@ -758,13 +759,97 @@
       shown.length ? h('div', { class: 'rx-beasts' }, shown.map(row)) : h('div', { class: 'panel small muted' }, 'No beast matches that.'));
   }
 
+  // ---------- PoE2 tablet mods: which Precursor tablets to keep, by their mods, with how good each mod is ----------
+  const RATING = { good: ['+ Good', 'Worth having: more monsters, rares or loot'], ok: ['OK', 'Some value, not what tablets are rolled for'], bad: ['− Bad', 'Adds little: most players skip it'] };
+  const tabletChoices = () => ({ tablet: 'any', want: [], skip: [], all: false, ...(S.settings?.regexTablets || {}) });
+  async function renderTablets(main) {
+    if (!R.tabletView) R.tabletView = await call('regex:tabletView');
+    const v = R.tabletView;
+    const c = tabletChoices();
+    // mods of the picked tablet, then the ones every tablet rolls; picks for other tablets are kept, not searched
+    const own = v.mods.filter((m) => m.tablet === c.tablet && c.tablet !== 'any');
+    const common = v.mods.filter((m) => m.tablet === 'any');
+    const listed = new Set([...own, ...common].map((m) => m.id));
+    const want = new Set(c.want); const skip = new Set(c.skip);
+    const set = async (patch) => {
+      const n = { ...tabletChoices(), ...patch };
+      S.settings.regexTablets = n;
+      R.tabletOut = await call('regex:tabletBuild', { ...n, want: n.want.filter((id) => listed.has(id)), skip: n.skip.filter((id) => listed.has(id)) });
+      renderRegexPage();
+    };
+    if (!R.tabletOut) R.tabletOut = await call('regex:tabletBuild', { ...c, want: c.want.filter((id) => listed.has(id)), skip: c.skip.filter((id) => listed.has(id)) });
+    const o = R.tabletOut;
+    const flip = (id, side) => {
+      const w = new Set(want); const s = new Set(skip);
+      const was = side === 'want' ? w.has(id) : s.has(id);
+      w.delete(id); s.delete(id);
+      if (!was) (side === 'want' ? w : s).add(id);
+      set({ want: [...w], skip: [...s] });
+    };
+    const pickAll = (rating, side) => {
+      const ids = [...listed].filter((id) => v.mods.find((m) => m.id === id).rating === rating);
+      const w = new Set(want); const s = new Set(skip);
+      for (const id of ids) { w.delete(id); s.delete(id); (side === 'want' ? w : s).add(id); }
+      set({ want: [...w], skip: [...s] });
+    };
+    const copyIt = async () => {
+      if (!o.regex) return toast('Nothing to copy yet.', true);
+      await call('clipboard:write', o.regex);
+      toast(o.length > o.max ? `Copied, but it's ${o.length} characters: the game cuts it at ${o.max}` : 'Copied. Paste it in the stash search with Ctrl+V');
+    };
+    const state = (id) => (skip.has(id) ? 'avoid' : want.has(id) ? 'want' : null);
+    const row = (m) => h('button', {
+      type: 'button', class: 'rx-mod' + (state(m.id) ? ` ${state(m.id)}` : ''),
+      title: `Left click: skip tablets with this mod. Right click: want it.\n${RATING[m.rating][1]}.${m.range ? `\nRolls ${m.range[0]}–${m.range[1]}.` : ''}\nSearch piece: "${m.piece}"`,
+      onclick: () => flip(m.id, 'skip'),
+      oncontextmenu: (e) => { e.preventDefault(); flip(m.id, 'want'); },
+    },
+    h('span', { class: `rx-badge rate-${m.rating}` }, RATING[m.rating][0]),
+    h('span', { class: 'rx-mod-t' }, h('span', {}, m.text)),
+    h('span', { class: 'rx-mod-m' },
+      h('span', { class: 'rx-badge ' + (m.affix === 'prefix' ? 'pre' : 'suf'), title: `${m.affix === 'prefix' ? 'Prefix' : 'Suffix'}${m.name ? ` "${m.name}"` : ''}` }, m.affix === 'prefix' ? 'P' : 'S'),
+      h('span', { class: 'rx-mod-s' }, state(m.id) === 'avoid' ? 'Skip' : state(m.id) === 'want' ? 'Want' : '')));
+    // good ones first
+    const order = { good: 0, ok: 1, bad: 2 };
+    const sorted = (list) => [...list].sort((a, b) => order[a.rating] - order[b.rating]);
+    const label = v.tablets.find((t) => t.id === c.tablet)?.label || 'Every tablet';
+
+    mount(main,
+      h('div', { class: 'panel rx-outbar' },
+        h('div', { class: 'row', style: { gap: '10px', flexWrap: 'nowrap', alignItems: 'stretch' } },
+          h('code', { class: 'rx-out' + (o.regex ? '' : ' empty'), tabindex: 0, title: 'Click to copy', onclick: copyIt }, o.regex || 'Right click mods you want, left click mods to skip.'),
+          h('div', { class: 'stack', style: { gap: '6px', alignItems: 'flex-end' } },
+            h('button', { class: 'primary', onclick: copyIt }, 'Copy'),
+            h('span', { class: 'rx-count' + (o.length > o.max ? ' over' : o.length > o.max * 0.85 ? ' near' : '') }, `${o.length} / ${o.max}`))),
+        o.notes.map((n) => h('div', { class: 'small warn' }, n)),
+        h('div', { class: 'small muted' }, 'Lights up the tablets in your stash that have a wanted mod and none you skip.')),
+      h('div', { class: 'panel rx-opts' },
+        h('div', { class: 'row', style: { gap: '12px' } },
+          h('select', { 'aria-label': 'Tablet', onchange: (e) => { R.tabletOut = null; set({ tablet: e.target.value }); } },
+            v.tablets.map((t) => h('option', { value: t.id, selected: c.tablet === t.id }, t.id === 'any' ? 'Any tablet (mods every tablet rolls)' : `${t.label} tablet`))),
+          h('div', { class: 'rx-seg sm', role: 'radiogroup', 'aria-label': 'Wanted mods' },
+            [[false, 'Any wanted mod'], [true, 'Every wanted mod']].map(([val, l]) => h('button', { type: 'button', role: 'radio', 'aria-checked': c.all === val ? 'true' : 'false', class: c.all === val ? 'on' : '', onclick: () => set({ all: val }) }, l))),
+          h('span', { class: 'spacer' }),
+          h('button', { class: 'sm', onclick: () => pickAll('good', 'want') }, 'Want every good one'),
+          h('button', { class: 'sm', onclick: () => pickAll('bad', 'skip') }, 'Skip every bad one'),
+          (want.size || skip.size) ? h('button', { class: 'sm quiet', onclick: () => set({ want: [], skip: [] }) }, 'Clear') : null),
+        h('div', { class: 'small faint' }, 'Good, OK and Bad are a guide from tablet guides and what each mod adds; your build and strategy decide in the end.')),
+      own.length ? [h('div', { class: 'rx-list-h' }, `${label} tablet mods`), h('div', { class: 'rx-list' }, sorted(own).map(row))] : null,
+      h('div', { class: 'rx-list-h' }, 'Mods every tablet can roll'),
+      h('div', { class: 'rx-list' }, sorted(common).map(row)));
+  }
+
   async function renderRegexPageNow() {
     loadArt();
     const el = document.getElementById('page-regex');
     const main = h('div', { class: 'rx-main' });
-    const nav = h('aside', { class: 'rx-nav' }, CATS.map((cat) => h('button', { class: 'fb-cat-main rx-cat' + (R.cat === cat.id ? ' current' : ''), 'data-cat': cat.id, onclick: () => { R.cat = cat.id; renderRegexPage(); } },
+    // the tablet list is PoE2's; the other lists are PoE1's and still show in both games
+    const cats = CATS.filter((cat) => !cat.game || cat.game === (S.settings?.game === 'poe2' ? 'poe2' : 'poe1'));
+    if (!cats.some((cat) => cat.id === R.cat)) R.cat = cats[0].id;
+    const nav = h('aside', { class: 'rx-nav' }, cats.map((cat) => h('button', { class: 'fb-cat-main rx-cat' + (R.cat === cat.id ? ' current' : ''), 'data-cat': cat.id, onclick: () => { R.cat = cat.id; renderRegexPage(); } },
       h('span', { class: 'fb-cat-ic' }, window.UI.icon(`art:${cat.art}`, { size: 26, fallback: cat.icon })), h('span', { class: 'n' }, cat.name))));
-    if (R.cat === 'maps') await renderMaps(main);
+    if (R.cat === 'tablets') await renderTablets(main);
+    else if (R.cat === 'maps') await renderMaps(main);
     else if (R.cat === 'beasts') await renderBeasts(main);
     else if (R.cat === 'items' || R.cat === 'flasks') await renderItems(main);
     else if (R.cat === 'campaign') await renderCampaign(main);

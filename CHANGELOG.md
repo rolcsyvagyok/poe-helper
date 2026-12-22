@@ -5,6 +5,13 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.12 - 2026-12-22
+
+* [Map regex] PoE2: new Tablet mods search. Every Precursor tablet mod is marked Good, OK or Bad; pick what you want or skip, copy, and paste it in your stash search.
+- PoE2: the Regex page has a Tablet mods list for each tablet (Breach, Delirium, Expedition, Ritual, Abyss, Overseer, Temple) and the mods every tablet rolls. Right click to want a mod, left click to skip it, or pick every good one and skip every bad one in one click. Choose whether a tablet needs any wanted mod or all of them.
+- PoE2 price check: a fractured mod is counted once in resistance, life, mana and attribute totals (a fractured +33% fire resistance counted as 66). A chaos resistance total shows only when two or more lines add to it.
+- PoE2 price check and Expedition overlay: lineage support gems are priced from poe.ninja's gem list; a gem poe.ninja doesn't list is searched on the trade site at once.
+
 ## 3.0.11 - 2026-12-19
 
 * [Settings] New themes: Abyss, and Conquerors for PoE2.

@@ -97,6 +97,7 @@ const DEFAULT_SETTINGS = {
   regexCampaign: { type: '', variant: null, picks: {}, mode: 'any' }, // the Regex page's campaign item choices ({ mod: tier, 0 = any })
   regexItems: { type: '', variant: null, picks: {} }, // the Regex page's magic item mod choices ({ mod: [tiers] })
   regexBeasts: { minChaos: 10 }, // the Regex page's beast choices
+  regexTablets: { tablet: 'any', want: [], skip: [], all: false }, // the Regex page's PoE2 tablet mod choices
   // map mods kept at the top of the list: by default the ones most builds skip
   regexFavMods: ['MapMonsterLifeLeechImmunityMapWorlds', 'MapMonstersStealChargesOnHitMapWorlds', 'MapPlayerNoLifeESRegenMapWorlds', 'MapPlayersLessCooldownRecovery2MapWorlds',
     'MapPlayerReducedRegen1MapWorlds', 'MapPlayersBlockAndArmour2MapWorlds', 'MapPlayersReducedAuraEffect2MapWorlds', 'MapPlayerMaxResists1MapWorlds'],
@@ -1011,7 +1012,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // your PC (Path of Exile, Path of Building, the filter), history, net worth or caches.
   const APP_KEYS = ['uiTheme', 'collectAutoHours', 'hotkeyPrice', 'hotkeySnapshot', 'hotkeyPobTest', 'chatMacrosOn', 'chatMacroClear', 'chatMacros', 'pobCompareOn',
     'hotkeyLab', 'hotkeyCampaign', 'campaignOpacity', 'campaignCompact', 'hotkeyAltClick', 'hotkeyClick', 'labFavorite', 'labOpacity', 'clipboardMode', 'restoreClipboard', 'overlayCloseOnMouseAway', 'minimizeToTray', 'closeAction',
-    'appIconStyle', 'regexMaps', 'regexGems', 'regexGemClass', 'regexCampaign', 'regexItems', 'regexFlasks', 'regexGroupAffix', 'regexBeasts', 'regexFavMods',
+    'appIconStyle', 'regexMaps', 'regexGems', 'regexGemClass', 'regexCampaign', 'regexItems', 'regexFlasks', 'regexGroupAffix', 'regexBeasts', 'regexTablets', 'regexFavMods',
     'regexTrade', 'regexPresets', 'dailyGggBudget', 'ninjaTtlMin', 'autoSnapshotMin', 'minItemChaos', 'tradeTolerance',
     'tradeStatus', 'tradeFetchListings', 'tradeAutoSearch', 'tradeSearches', 'overviewBgOff', 'overviewBgOff2', 'fbSideMini', 'fbSideWidth', 'filterPins', 'autoWatchFilter'];
   const APP_SHARE_KIND = 'poe-helper-app-settings';

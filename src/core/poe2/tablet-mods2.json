@@ -1,0 +1,998 @@
+[
+ {
+  "id": "TowerMonsterEffectiveness1",
+  "group": "MapMonsterEffectiveness",
+  "affix": "prefix",
+  "name": "Challenger's",
+  "text": "Monsters have #% increased Effectiveness",
+  "tablet": "any",
+  "range": [
+   10,
+   15
+  ]
+ },
+ {
+  "id": "TowerDroppedItemRarityIncrease1",
+  "group": "MapDroppedItemRarityIncrease",
+  "affix": "prefix",
+  "name": "Collector's",
+  "text": "#% increased Rarity of Items found in Map",
+  "tablet": "any",
+  "range": [
+   8,
+   12
+  ]
+ },
+ {
+  "id": "TowerPackSizeIncrease1",
+  "group": "MapPackSizeIncrease",
+  "affix": "prefix",
+  "name": "Breeding",
+  "text": "#% increased Pack Size in Map",
+  "tablet": "any",
+  "range": [
+   5,
+   7
+  ]
+ },
+ {
+  "id": "TowerMagicPackIncrease1",
+  "group": "MapMagicPackIncrease",
+  "affix": "prefix",
+  "name": "Teeming",
+  "text": "Map has #% increased Magic Monsters",
+  "tablet": "any",
+  "range": [
+   30,
+   40
+  ]
+ },
+ {
+  "id": "TowerRarePackIncrease1",
+  "group": "MapRarePackIncrease",
+  "affix": "prefix",
+  "name": "Brimming",
+  "text": "Map has #% increased number of Rare Monsters",
+  "tablet": "any",
+  "range": [
+   25,
+   35
+  ]
+ },
+ {
+  "id": "TowerMonsterRarityIncrease1",
+  "group": "MapMonsterRarityIncrease",
+  "affix": "prefix",
+  "name": "Abounding",
+  "text": "Map has #% increased Monster Rarity",
+  "tablet": "any",
+  "range": [
+   15,
+   20
+  ]
+ },
+ {
+  "id": "TowerDroppedGoldIncrease1",
+  "group": "MapDroppedGoldIncrease",
+  "affix": "prefix",
+  "name": "Bountiful",
+  "text": "#% increased Gold found in Map",
+  "tablet": "any",
+  "range": [
+   25,
+   35
+  ]
+ },
+ {
+  "id": "TowerExperienceGainIncrease1",
+  "group": "MapExperienceGainIncrease",
+  "affix": "prefix",
+  "name": "Elevated",
+  "text": "#% increased Experience gain in Map",
+  "tablet": "any",
+  "range": [
+   12,
+   18
+  ]
+ },
+ {
+  "id": "TowerRareChestCount1",
+  "group": "MapAdditionalChests",
+  "affix": "prefix",
+  "name": "Treasurer's",
+  "text": "Map contains # additional Rare Chests",
+  "tablet": "any",
+  "range": [
+   2,
+   3
+  ]
+ },
+ {
+  "id": "TowerMapDroppedMapsIncrease",
+  "group": "MapDroppedMapsIncrease",
+  "affix": "suffix",
+  "name": "of the Cartographer",
+  "text": "#% increased Quantity of Waystones found in Map",
+  "tablet": "any",
+  "range": [
+   30,
+   40
+  ]
+ },
+ {
+  "id": "TowerAdditionalShrineChance",
+  "group": "MapAdditionalShrine",
+  "affix": "suffix",
+  "name": "of Shrines",
+  "text": "Map has #% increased chance to contain Shrines",
+  "tablet": "any",
+  "range": [
+   70,
+   100
+  ]
+ },
+ {
+  "id": "TowerAdditionalShrine1",
+  "group": "MapAdditionalShrine",
+  "affix": "suffix",
+  "name": "of the Devoted",
+  "text": "Map contains an additional Shrine",
+  "tablet": "any",
+  "range": null
+ },
+ {
+  "id": "TowerAdditionalStrongboxChance",
+  "group": "MapAdditionalStrongbox",
+  "affix": "suffix",
+  "name": "of Strongboxes",
+  "text": "Map has #% increased chance to contain Strongboxes",
+  "tablet": "any",
+  "range": [
+   70,
+   100
+  ]
+ },
+ {
+  "id": "TowerAdditionalStrongbox1",
+  "group": "MapAdditionalStrongbox",
+  "affix": "suffix",
+  "name": "of the Antiquarian",
+  "text": "Map contains an additional Strongbox",
+  "tablet": "any",
+  "range": null
+ },
+ {
+  "id": "TowerAdditionalEssenceChance",
+  "group": "MapAdditionalEssence",
+  "affix": "suffix",
+  "name": "of the Essence",
+  "text": "Map has #% increased chance to contain Essences",
+  "tablet": "any",
+  "range": [
+   70,
+   100
+  ]
+ },
+ {
+  "id": "TowerAdditionalEssence1",
+  "group": "MapAdditionalEssence",
+  "affix": "prefix",
+  "name": "Crystallised",
+  "text": "Map contains an additional Essence",
+  "tablet": "any",
+  "range": null
+ },
+ {
+  "id": "TowerAdditionalSpiritChance",
+  "group": "MapAdditionalSpirit",
+  "affix": "suffix",
+  "name": "of Spirits",
+  "text": "Map has #% increased chance to contain Azmeri Spirits",
+  "tablet": "any",
+  "range": [
+   70,
+   100
+  ]
+ },
+ {
+  "id": "TowerAdditionalAzmeriWisp1",
+  "group": "MapAdditionalAzmeriWisp",
+  "affix": "prefix",
+  "name": "Azmeri's",
+  "text": "Map contains 1 additional Azmeri Spirit",
+  "tablet": "any",
+  "range": null
+ },
+ {
+  "id": "TowerAdditionalExileChance",
+  "group": "MapAdditionalExile",
+  "affix": "suffix",
+  "name": "of the Exile",
+  "text": "Map has #% increased chance to contain Rogue Exiles",
+  "tablet": "any",
+  "range": [
+   70,
+   100
+  ]
+ },
+ {
+  "id": "TowerAdditionalExile1",
+  "group": "MapAdditionalExile",
+  "affix": "prefix",
+  "name": "Exiled",
+  "text": "Map is inhabited by 1 additional Rogue Exile",
+  "tablet": "any",
+  "range": null
+ },
+ {
+  "id": "TowerAdditionalStoneCircle",
+  "group": "MapAdditionalStoneCircle",
+  "affix": "prefix",
+  "name": "Summoner's",
+  "text": "Map contains an additional Summoning Circle",
+  "tablet": "any",
+  "range": null
+ },
+ {
+  "id": "TowerStoneCircleChance",
+  "group": "MapAdditionalStoneCircle",
+  "affix": "suffix",
+  "name": "of the Summoning",
+  "text": "Map has #% increased chance to contain a Summoning Circle",
+  "tablet": "any",
+  "range": [
+   70,
+   100
+  ]
+ },
+ {
+  "id": "TowerMapAdditionalModifier",
+  "group": "MapAdditionalModifier",
+  "affix": "suffix",
+  "name": "of Undertaking",
+  "text": "Map has 1 additional random Modifier",
+  "tablet": "any",
+  "range": null
+ },
+ {
+  "id": "TowerMapAdditionalUniqueMonsterModifier",
+  "group": "MapAdditionalUniqueMonsterModifier",
+  "affix": "suffix",
+  "name": "of Contest",
+  "text": "Unique Monsters have 1 additional Rare Modifier",
+  "tablet": "any",
+  "range": null
+ },
+ {
+  "id": "TowerBreachHivebloodQuantity",
+  "group": "BreachHivebloodQuantity",
+  "affix": "suffix",
+  "name": "of the Flow",
+  "text": "#% increased Quantity of Hiveblood found in Map",
+  "tablet": "breach",
+  "range": [
+   30,
+   60
+  ]
+ },
+ {
+  "id": "TowerBreachWombgiftQuantity",
+  "group": "BreachWombgiftQuantity",
+  "affix": "suffix",
+  "name": "of the Form",
+  "text": "#% increased Quantity of Wombgifts found in Map",
+  "tablet": "breach",
+  "range": [
+   30,
+   60
+  ]
+ },
+ {
+  "id": "TowerBreachWombgiftLevelChance",
+  "group": "BreachWombgiftLevelChance",
+  "affix": "suffix",
+  "name": "of the Flesh",
+  "text": "Wombgifts have #% chance to drop one Level higher in Map",
+  "tablet": "breach",
+  "range": [
+   10,
+   30
+  ]
+ },
+ {
+  "id": "TowerBreachBossChance",
+  "group": "BreachBossChance",
+  "affix": "suffix",
+  "name": "of the Commander",
+  "text": "Unstable Breaches in Map have #% increased chance to contain Vruun, Marshal of Xesht",
+  "tablet": "breach",
+  "range": [
+   20,
+   50
+  ]
+ },
+ {
+  "id": "TowerBreachAdditionalRares",
+  "group": "BreachAdditionalRares",
+  "affix": "suffix",
+  "name": "of the Invasion",
+  "text": "Unstable Breaches in Map spawn # additional Rare Monsters when Stabilised",
+  "tablet": "breach",
+  "range": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "TowerBreachRareMonsterPotency",
+  "group": "BreachRareMonsterPotency",
+  "affix": "suffix",
+  "name": "of the Hand",
+  "text": "#% increased Effectiveness of Rare Breach Monsters in Map",
+  "tablet": "breach",
+  "range": [
+   5,
+   20
+  ]
+ },
+ {
+  "id": "TowerBreachMonsterQuantity",
+  "group": "BreachMonsterQuantity",
+  "affix": "suffix",
+  "name": "of the Horde",
+  "text": "Breaches in Map have #% increased Pack Size",
+  "tablet": "breach",
+  "range": [
+   5,
+   15
+  ]
+ },
+ {
+  "id": "TowerExpeditionExplosionRadius",
+  "group": "ExpeditionExplosionRadius",
+  "affix": "suffix",
+  "name": "of the Demolition",
+  "text": "#% increased Expedition Explosive Area of Effect in Map",
+  "tablet": "expedition",
+  "range": [
+   5,
+   10
+  ]
+ },
+ {
+  "id": "TowerExpeditionLogbookIncrease",
+  "group": "ExpeditionLogbookIncrease",
+  "affix": "suffix",
+  "name": "of Knowledge",
+  "text": "#% increased Quantity of Expedition Logbooks dropped by Runic Monsters in Map",
+  "tablet": "expedition",
+  "range": [
+   15,
+   25
+  ]
+ },
+ {
+  "id": "TowerExpeditionRunicMonsters",
+  "group": "ExpeditionRunicMonsters",
+  "affix": "suffix",
+  "name": "of Runes",
+  "text": "Map contains #% increased number of Runic Monster Markers",
+  "tablet": "expedition",
+  "range": [
+   15,
+   25
+  ]
+ },
+ {
+  "id": "TowerExpeditionIncreasedVerisium",
+  "group": "ExpeditionIncreasedVerisium",
+  "affix": "suffix",
+  "name": "of Verisium",
+  "text": "Monsters from Verisium Remnants drop #% increased Verisium",
+  "tablet": "expedition",
+  "range": [
+   15,
+   25
+  ]
+ },
+ {
+  "id": "TowerExpeditionUnearthedRares",
+  "group": "ExpeditionUnearthedRares",
+  "affix": "suffix",
+  "name": "of Ancient Evil",
+  "text": "The first # unearthed Runic Monsters will be Rare Monsters in Map",
+  "tablet": "expedition",
+  "range": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "TowerExpeditionAdditionalSentinels",
+  "group": "ExpeditionAdditionalSentinels",
+  "affix": "suffix",
+  "name": "of Sentinels",
+  "text": "Expeditions contain # Additional Verisium Sentries in Map",
+  "tablet": "expedition",
+  "range": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "TowerExpeditionIncreasedMonsterRarity",
+  "group": "ExpeditionIncreasedMonsterRarity",
+  "affix": "suffix",
+  "name": "of Power",
+  "text": "#% increased Expedition Monster Rarity in Map",
+  "tablet": "expedition",
+  "range": [
+   15,
+   25
+  ]
+ },
+ {
+  "id": "TowerExpeditionFrozenBosses",
+  "group": "ExpeditionFrozenBosses",
+  "affix": "suffix",
+  "name": "of Preservation",
+  "text": "Expeditions contain 1 Additional Boss encased in ice in Map",
+  "tablet": "expedition",
+  "range": null
+ },
+ {
+  "id": "TowerExpeditionBuriedStrongboxes",
+  "group": "ExpeditionBuriedStrongboxes",
+  "affix": "suffix",
+  "name": "of Treasure",
+  "text": "Expeditions contain # buried Strongboxes in Map",
+  "tablet": "expedition",
+  "range": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "TowerExpeditionVaalRemnants",
+  "group": "ExpeditionVaalRemnants",
+  "affix": "suffix",
+  "name": "of the Past",
+  "text": "Expeditions contain # Vaal Relics in Map",
+  "tablet": "expedition",
+  "range": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "TowerExpeditionChanceForVerisiumRemnant",
+  "group": "ExpeditionChanceForVerisiumRemnant",
+  "affix": "suffix",
+  "name": "of Remnants",
+  "text": "Expeditions have +#% Surpassing chance to contain an additional Verisium Remnant",
+  "tablet": "expedition",
+  "range": [
+   30,
+   40
+  ]
+ },
+ {
+  "id": "TowerExpeditionChanceForTwinnedElites",
+  "group": "ExpeditionChanceForTwinnedElites",
+  "affix": "suffix",
+  "name": "of Twins",
+  "text": "Expeditions have +#% Surpassing chance to Duplicate Runic Monsters in Map",
+  "tablet": "expedition",
+  "range": [
+   30,
+   40
+  ]
+ },
+ {
+  "id": "TowerExpedition2RunicModPassoverChance",
+  "group": "Expedition2RunicModPassoverChance",
+  "affix": "suffix",
+  "name": "of Ancient Fiends",
+  "text": "Verisium Remnants have +#% chance to add an additional Runic Modifier in Map",
+  "tablet": "expedition",
+  "range": [
+   25,
+   35
+  ]
+ },
+ {
+  "id": "TowerDeliriumMonsterSplinterIncrease",
+  "group": "DeliriumMonsterSplinterIncrease",
+  "affix": "suffix",
+  "name": "of the Simulacrum",
+  "text": "#% increased Stack size of Simulacrum Splinters found in Map",
+  "tablet": "delirium",
+  "range": [
+   15,
+   30
+  ]
+ },
+ {
+  "id": "TowerDeliriumFogDissipationDelayNew",
+  "group": "DeliriumFogDissipationDelay",
+  "affix": "suffix",
+  "name": "of Eternity",
+  "text": "Delirium Fog in Map lasts # additional seconds before dissipating",
+  "tablet": "delirium",
+  "range": [
+   6,
+   12
+  ]
+ },
+ {
+  "id": "TowerDeliriumFogPersistence",
+  "group": "DeliriumFogPersistence",
+  "affix": "suffix",
+  "name": "of the Unending",
+  "text": "Delirium Fog in Map dissipates #% slower",
+  "tablet": "delirium",
+  "range": [
+   -30,
+   -20
+  ]
+ },
+ {
+  "id": "TowerDeliriumDifficultyIncrease",
+  "group": "DeliriumDifficultyIncrease",
+  "affix": "suffix",
+  "name": "of Madness",
+  "text": "Delirium Fog in Map applies #% increased Deliriousness to Players",
+  "tablet": "delirium",
+  "range": [
+   15,
+   30
+  ]
+ },
+ {
+  "id": "TowerDeliriumPackSizeIncrease",
+  "group": "DeliriumPackSizeIncrease",
+  "affix": "suffix",
+  "name": "of Persecution",
+  "text": "Delirium Monsters in Map have #% increased Pack Size",
+  "tablet": "delirium",
+  "range": [
+   15,
+   30
+  ]
+ },
+ {
+  "id": "TowerDeliriumDoodadsIncrease",
+  "group": "DeliriumDoodadsIncrease",
+  "affix": "suffix",
+  "name": "of Mirrors",
+  "text": "Delirium Fog in Map spawns #% increased Fracturing Mirrors",
+  "tablet": "delirium",
+  "range": [
+   15,
+   30
+  ]
+ },
+ {
+  "id": "TowerDeliriumRareMonsterPause",
+  "group": "DeliriumRareMonsterPause",
+  "affix": "suffix",
+  "name": "of Freeze Time",
+  "text": "Slaying Rare Monsters in Map pauses the Delirium Mirror Timer for # seconds",
+  "tablet": "delirium",
+  "range": [
+   3,
+   5
+  ]
+ },
+ {
+  "id": "TowerDeliriumBossChance",
+  "group": "DeliriumBossChance",
+  "affix": "suffix",
+  "name": "of Phobia",
+  "text": "Delirium Encounters in Map are #% more likely to spawn Unique Bosses",
+  "tablet": "delirium",
+  "range": [
+   15,
+   30
+  ]
+ },
+ {
+  "id": "TowerDeliriumAdditionalShardsChance",
+  "group": "DeliriumAdditionalShardsChance",
+  "affix": "suffix",
+  "name": "of Shattering",
+  "text": "Delirium Fog in Map spawns #% increased Mirror Shards",
+  "tablet": "delirium",
+  "range": [
+   12,
+   26
+  ]
+ },
+ {
+  "id": "TowerRitualTributeIncrease",
+  "group": "RitualTributeIncrease",
+  "affix": "suffix",
+  "name": "of Sacrifice",
+  "text": "Monsters Sacrificed at Ritual Altars in Map grant #% increased Tribute",
+  "tablet": "ritual",
+  "range": [
+   18,
+   30
+  ]
+ },
+ {
+  "id": "TowerRitualRerollCostIncrease",
+  "group": "RitualRerollCostIncrease",
+  "affix": "suffix",
+  "name": "of the Dogma",
+  "text": "Rerolling Favours at Ritual Altars in Map costs #% reduced Tribute",
+  "tablet": "ritual",
+  "range": [
+   -30,
+   -20
+  ]
+ },
+ {
+  "id": "TowerRitualDeferCostIncrease",
+  "group": "RitualDeferCostIncrease",
+  "affix": "suffix",
+  "name": "of Devotion",
+  "text": "Deferring Favours at Ritual Altars in Map costs #% reduced Tribute",
+  "tablet": "ritual",
+  "range": [
+   -30,
+   -20
+  ]
+ },
+ {
+  "id": "TowerRitualDeferSpeed",
+  "group": "RitualDeferSpeed",
+  "affix": "suffix",
+  "name": "of the Appeal",
+  "text": "Favours Deferred at Ritual Altars in Map reappear #% sooner",
+  "tablet": "ritual",
+  "range": [
+   25,
+   40
+  ]
+ },
+ {
+  "id": "TowerRitualAdditionalReroll",
+  "group": "RitualAdditionalReroll",
+  "affix": "suffix",
+  "name": "of Prayers",
+  "text": "Ritual Altars in Map allow rerolling Favours # additional times",
+  "tablet": "ritual",
+  "range": [
+   1,
+   3
+  ]
+ },
+ {
+  "id": "TowerRitualChanceForNoCost",
+  "group": "RitualChanceForNoCost",
+  "affix": "suffix",
+  "name": "of the Occult",
+  "text": "Favours Rerolled at Ritual Altars in Map have #% chance to cost no Tribute",
+  "tablet": "ritual",
+  "range": [
+   300,
+   600
+  ]
+ },
+ {
+  "id": "TowerRitualRareMonsters",
+  "group": "RitualRareMonsters",
+  "affix": "suffix",
+  "name": "of the Foundling",
+  "text": "Revived Monsters from Ritual Altars in Map have #% increased chance to be Magic",
+  "tablet": "ritual",
+  "range": [
+   35,
+   70
+  ]
+ },
+ {
+  "id": "TowerRitualMagicMonsters",
+  "group": "RitualMagicMonsters",
+  "affix": "suffix",
+  "name": "of the Cult",
+  "text": "Revived Monsters from Ritual Altars in Map have #% increased chance to be Rare",
+  "tablet": "ritual",
+  "range": [
+   25,
+   40
+  ]
+ },
+ {
+  "id": "TowerRitualOmenChance",
+  "group": "RitualOmenChance",
+  "affix": "suffix",
+  "name": "of Omens",
+  "text": "Ritual Favours in Map have #% increased chance to be Omens",
+  "tablet": "ritual",
+  "range": [
+   35,
+   70
+  ]
+ },
+ {
+  "id": "TowerMapBossAdditionalStrongbox",
+  "group": "MapBossAdditionalStrongbox",
+  "affix": "suffix",
+  "name": "of Compartments",
+  "text": "Map contains # additional Strongboxes",
+  "tablet": "overseer",
+  "range": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "TowerMapBossAdditionalShrine",
+  "group": "MapBossAdditionalShrine",
+  "affix": "suffix",
+  "name": "of Worship",
+  "text": "Map contains # additional Shrines",
+  "tablet": "overseer",
+  "range": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "TowerMapBossAdditionalEssence",
+  "group": "MapBossAdditionalEssence",
+  "affix": "suffix",
+  "name": "of Crystals",
+  "text": "Map contains # additional Essences",
+  "tablet": "overseer",
+  "range": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "TowerMapBossAdditionalSpirit",
+  "group": "MapBossAdditionalSpirit",
+  "affix": "suffix",
+  "name": "of Wisps",
+  "text": "Map contains # additional Azmeri Spirits",
+  "tablet": "overseer",
+  "range": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "TowerMapBossWaystoneChance",
+  "group": "MapBossWaystoneChance",
+  "affix": "suffix",
+  "name": "of Pathways",
+  "text": "#% increased Quantity of Waystones dropped by Map Bosses",
+  "tablet": "overseer",
+  "range": [
+   18,
+   30
+  ]
+ },
+ {
+  "id": "TowerMapBossExperience",
+  "group": "MapBossExperience",
+  "affix": "suffix",
+  "name": "of Conquering",
+  "text": "Map Bosses grant #% increased Experience",
+  "tablet": "overseer",
+  "range": [
+   40,
+   80
+  ]
+ },
+ {
+  "id": "TowerMapBossRarity",
+  "group": "MapBossRarity",
+  "affix": "suffix",
+  "name": "of Treasure",
+  "text": "#% increased Rarity of Items dropped by Map Bosses",
+  "tablet": "overseer",
+  "range": [
+   35,
+   60
+  ]
+ },
+ {
+  "id": "TowerMapBossQuantity",
+  "group": "MapBossQuantity",
+  "affix": "suffix",
+  "name": "of Hoards",
+  "text": "#% increased Quantity of Items dropped by Map Bosses",
+  "tablet": "overseer",
+  "range": [
+   13,
+   20
+  ]
+ },
+ {
+  "id": "TowerAbyssMonsterIncrease",
+  "group": "AbyssMonsterIncrease",
+  "affix": "suffix",
+  "name": "of the Horde",
+  "text": "Abysses in Map spawn #% increased Monsters",
+  "tablet": "abyss",
+  "range": [
+   20,
+   30
+  ]
+ },
+ {
+  "id": "TowerAbyssRareMonsterIncrease",
+  "group": "AbyssRareMonsterIncrease",
+  "affix": "suffix",
+  "name": "of Champions",
+  "text": "# additional Rare Monsters are spawned from Abysses in Map",
+  "tablet": "abyss",
+  "range": [
+   2,
+   3
+  ]
+ },
+ {
+  "id": "TowerAbyssEffectivenessPerChasm",
+  "group": "AbyssEnhancedMonstersPerChasm",
+  "affix": "suffix",
+  "name": "of Escalation",
+  "text": "Abyssal Monsters have #% increased Effectiveness for each closed Pit, up to 100%",
+  "tablet": "abyss",
+  "range": [
+   8,
+   12
+  ]
+ },
+ {
+  "id": "TowerAbyssDepthsChance",
+  "group": "AbyssDepthsChance",
+  "affix": "suffix",
+  "name": "of the Depths",
+  "text": "Abysses in Map have #% increased chance to lead to an Abyssal Depths",
+  "tablet": "abyss",
+  "range": [
+   10,
+   20
+  ]
+ },
+ {
+  "id": "TowerAbyssAdditionalChance",
+  "group": "AbyssAdditionalChance",
+  "affix": "suffix",
+  "name": "of Hollows",
+  "text": "Map contains an additional Abyss",
+  "tablet": "abyss",
+  "range": null
+ },
+ {
+  "id": "TowerAbyssIncreasedRewards",
+  "group": "AbyssIncreasedRewards",
+  "affix": "suffix",
+  "name": "of Treasures",
+  "text": "Abyss Pits in Map are twice as likely to have Rewards",
+  "tablet": "abyss",
+  "range": null
+ },
+ {
+  "id": "TowerAbyss4AdditionalChance",
+  "group": "Abyss4AdditionalChance",
+  "affix": "suffix",
+  "name": "of Schisms",
+  "text": "Map has #% chance to contain four additional Abysses",
+  "tablet": "abyss",
+  "range": [
+   20,
+   40
+  ]
+ },
+ {
+  "id": "TowerAbyssExtraModifiers",
+  "group": "AbyssExtraModifiers",
+  "affix": "suffix",
+  "name": "of Dark Power",
+  "text": "#% increased chance for Abyssal monsters in Map to have Abyssal Modifiers",
+  "tablet": "abyss",
+  "range": [
+   20,
+   30
+  ]
+ },
+ {
+  "id": "TowerAbyssExtraTickets",
+  "group": "AbyssExtraTickets",
+  "affix": "suffix",
+  "name": "of Ossification",
+  "text": "#% increased chance for Desecrated Currency from Abysses in Map",
+  "tablet": "abyss",
+  "range": [
+   20,
+   30
+  ]
+ },
+ {
+  "id": "TowerIncursionPackSize",
+  "group": "IncursionPackSize",
+  "affix": "suffix",
+  "name": "",
+  "text": "#% increased Pack Size for Monsters around Vaal Beacons in Map",
+  "tablet": "temple",
+  "range": [
+   10,
+   30
+  ]
+ },
+ {
+  "id": "TowerIncursionExtraPacks",
+  "group": "IncursionExtraPacks",
+  "affix": "suffix",
+  "name": "",
+  "text": "1 extra pack of Monsters around Vaal Beacons in Map",
+  "tablet": "temple",
+  "range": null
+ },
+ {
+  "id": "TowerIncursionExtraPacksChance",
+  "group": "IncursionExtraPacks",
+  "affix": "suffix",
+  "name": "",
+  "text": "#% chance for an extra packs of Monsters around Vaal Beacons in Map",
+  "tablet": "temple",
+  "range": [
+   30,
+   60
+  ]
+ },
+ {
+  "id": "TowerIncursionSecondaryEncounters",
+  "group": "IncursionSecondaryEncounters",
+  "affix": "suffix",
+  "name": "",
+  "text": "#% increased chance Vaal Beacons summon additional Monsters in Map",
+  "tablet": "temple",
+  "range": [
+   25,
+   50
+  ]
+ },
+ {
+  "id": "TowerIncursionTokenChance",
+  "group": "IncursionTokenChance",
+  "affix": "suffix",
+  "name": "",
+  "text": "#% chance to gain an additional Crystal from Vaal Beacons in Map",
+  "tablet": "temple",
+  "range": [
+   5,
+   10
+  ]
+ },
+ {
+  "id": "TowerIncursionBossChance",
+  "group": "IncursionBossChance",
+  "affix": "suffix",
+  "name": "",
+  "text": "#% chance to add a Vaal Beacon Unique Monster to the Map",
+  "tablet": "temple",
+  "range": [
+   10,
+   25
+  ]
+ },
+ {
+  "id": "TowerIncursionRareChestChance",
+  "group": "IncursionRareChestChance",
+  "affix": "suffix",
+  "name": "",
+  "text": "#% increased chance Vaal Beacon Chests are Rare in Map",
+  "tablet": "temple",
+  "range": [
+   30,
+   60
+  ]
+ }
+]
