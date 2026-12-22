@@ -383,6 +383,26 @@ test('poe2: a tablet ticks its uses left; a unique tablet ticks its own mods', (
   assert.equal(on['Empowers the Map Boss of a Map'], false);
 });
 
+test('poe2: a rare tablet ticks its good mods and uses left; without good ones its OK mods, never bad ones', () => {
+  const S = { result: [{ id: 'explicit', entries: [
+    E('explicit.eff', 'Monsters have #% increased Effectiveness'), E('explicit.gold', '#% increased Gold found in Map (Gold Piles)'),
+    E('explicit.chests', 'Map contains # additional Rare Chests'), E('explicit.rares', 'Unstable Breaches in Map spawn an additional Rare Monster when Stabilised'),
+  ] }] };
+  const ticked = (...mods) => T2.prepareSearch2(S, T2.parseItem2(['Item Class: Tablet', 'Rarity: Rare', 'Dire Summons', 'Breach Tablet', '--------', 'Item Level: 80', '--------',
+    '{ Implicit Modifier }', 'Adds an Otherworldy Breach to a Map', '10 uses remaining', '--------',
+    ...mods.flatMap((m) => ['{ Prefix Modifier "X" (Tier: 1) }', m])].join('\n'))).mods.filter((m) => m.enabled).map((m) => m.id).sort();
+  const eff = 'Monsters have 12(10-15)% increased Effectiveness'; const gold = '30(25-35)% increased Gold found in Map'; const chests = 'Map contains 2(2-3) additional Rare Chests';
+  const uses = 'pseudo.pseudo_number_of_uses_remaining';
+  assert.deepEqual(ticked(eff, gold, chests, 'Unstable Breaches in Map spawn an additional Rare Monster when Stabilised'), ['explicit.eff', 'explicit.rares', uses]);
+  assert.deepEqual(ticked(gold, chests), ['explicit.gold', uses]);
+  assert.deepEqual(ticked(chests), [uses]);
+});
+
+test('poe2: a tablet mod line gets the rating the Tablet mods page shows, at any roll', () => {
+  const { tabletView, rateLine } = require('../src/core/poe2/tablet-regex2');
+  for (const m of tabletView().mods) for (const n of ['1', '25']) assert.equal(rateLine(m.text.replace('#', n)), m.rating, m.text);
+});
+
 test('poe2: a unique tablet whose only mod has no number keeps it, and searches by it', () => {
   const it = T2.parseItem2(['Item Class: Tablet', 'Rarity: Unique', 'Mastered Domain', 'Irradiated Tablet', '--------', 'Item Level: 80', '--------',
     '{ Implicit Modifier }', 'Adds Irradiated to a Map', '1 use remaining', '--------',
