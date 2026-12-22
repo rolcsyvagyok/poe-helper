@@ -466,7 +466,7 @@ function searchAt(stats, item) {
   if (!unique && gear && ['Magic', 'Rare'].includes(item.rarity)) props.fracturedState = item.flags?.fractured ? 'yes' : 'no';
   // a magic item is compared with magic ones (untick for rares of the base too), as on PoE1
   if (item.rarity === 'Magic' && item.category) props.magicOnly = { show: true, on: true };
-  if (item.rarity === 'Normal' && item.category && gear) props.normalOnly = { show: true, on: true };
+  if (item.rarity === 'Normal' && (gear || item.category === 'map.tablet')) props.normalOnly = { show: true, on: true };
   // weapons: their own DPS; their local damage and attack speed mods are counted in it
   const dps = weapon ? weaponDps2(item) : null;
   if (dps && !unique) {

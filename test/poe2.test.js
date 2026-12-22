@@ -383,6 +383,16 @@ test('poe2: a tablet ticks its uses left; a unique tablet ticks its own mods', (
   assert.equal(on['Empowers the Map Boss of a Map'], false);
 });
 
+test('poe2: a normal tablet is searched among normal ones; untick for every rarity', () => {
+  const it = T2.parseItem2(['Item Class: Tablet', 'Rarity: Normal', 'Ritual Tablet', '--------', 'Item Level: 80', '--------',
+    '{ Implicit Modifier }', 'Adds Ritual Altars to a Map', '10 uses remaining', '--------', 'Can be used in a personal Map Device to add modifiers to a Map.'].join('\n'));
+  const r = T2.prepareSearch2({ result: [] }, it);
+  const q = (props) => T2.buildQuery2(it, r.mods, props).query;
+  assert.equal(q(r.props).type, 'Ritual Tablet');
+  assert.equal(q(r.props).filters.type_filters.filters.rarity.option, 'normal');
+  assert.equal(q({ ...r.props, normalOnly: { show: true, on: false } }).filters.type_filters.filters.rarity.option, 'nonunique');
+});
+
 test('poe2: a rare tablet ticks its good mods and uses left; without good ones its OK mods, never bad ones', () => {
   const S = { result: [{ id: 'explicit', entries: [
     E('explicit.eff', 'Monsters have #% increased Effectiveness'), E('explicit.gold', '#% increased Gold found in Map (Gold Piles)'),
