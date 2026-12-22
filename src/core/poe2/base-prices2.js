@@ -1,4 +1,4 @@
-// Base ranks (PoE2): every endgame base gets a tier, S, A, B or C, from its trade price as a normal item (one per item
+// Base ranks (PoE2): every endgame base gets a tier, S, A, B or C, from its trade price as a normal item, the best bases of each armour type always S (one per item
 // level band; you can move any base by hand). Eight kinds of drop (normal, magic, rare, tiered rare, at item level 80-81
 // and 82+) each show the tiers you pick with their own look; every other normal, magic or rare base is hidden in maps.
 // Data: base-prices2.json, built by scripts/build-base-prices2.js from a trade run.
@@ -25,13 +25,21 @@ const ALL_OF = [...JEWEL, 'Sceptres'];
 /** Endgame bases (drop level 65+, all jewellery and sceptres). [DNT] bases are unreleased. */
 const endgame2 = (b) => !b[0].startsWith('[') && (ALL_OF.includes(b[1]) || (b[3] || 0) >= 65);
 
+// the best bases of each armour type (the owner's rule: the one with the highest level requirement, 80, and the body armour
+// with the highest defence) are tier S whatever their price; the all-attribute bases stop at 65 and go by price
+const ARMOUR = ['Body Armours', 'Helmets', 'Gloves', 'Boots', 'Crest Shields', 'Tower Shields', 'Targes', 'Bucklers', 'Foci'];
+const MOST_DEFENCE = new Set(['Abyssal Cuirass', 'Slipstrike Vest', 'Vile Robe', 'Death Mail', 'Zenith Vestments', 'Assassin Garb']); // checked against bases2.json by the tests
+const topArmour2 = (b) => ARMOUR.includes(b[1]) && ((b[3] || 0) >= 80 || MOST_DEFENCE.has(b[0]));
+
 /** Every endgame base with its price and tier at one item level ('i82' or 'i80'); moves: { base: tier } you set by hand. */
 function priceTiers2(bases, data, level, moves = {}) {
   const rows = data?.rows || {};
   return bases.filter(endgame2).map((b) => {
     const p = rows[b[0]]?.[level];
     const moved = PRICE_TIERS2.includes(moves[b[0]]);
-    return { name: b[0], cls: b[1], def: b[2] || '', jewel: JEWEL.includes(b[1]), tier: moved ? moves[b[0]] : priceTier2(p), moved, priceTier: priceTier2(p), median: p ? p[0] : null, cheapest: p ? p[1] : null, listed: p ? p[2] : null, priced: !!p };
+    const top = topArmour2(b);
+    const own = top ? 'S' : priceTier2(p);
+    return { name: b[0], cls: b[1], def: b[2] || '', jewel: JEWEL.includes(b[1]), tier: moved ? moves[b[0]] : own, moved, top, priceTier: own, median: p ? p[0] : null, cheapest: p ? p[1] : null, listed: p ? p[2] : null, priced: !!p };
   }).sort((a, b) => (b.median || 0) - (a.median || 0) || a.name.localeCompare(b.name));
 }
 

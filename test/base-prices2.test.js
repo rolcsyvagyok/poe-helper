@@ -15,12 +15,32 @@ test('price tiers: by middle price in chaos, few listings at most B, not priced 
 });
 
 test('price tiers: endgame bases only, each item level apart, bases you moved win', () => {
-  const bases = [['Vile Robe', 'Body Armours', 'es', 80], ['Ruby Ring', 'Rings', '', 1], ['Simple Robe', 'Body Armours', 'es', 1]];
-  const data = { rows: { 'Vile Robe': { i82: [13.8, 8, 96] } } };
-  assert.deepStrictEqual(P.priceTiers2(bases, data, 'i82').map((r) => [r.name, r.tier]), [['Vile Robe', 'S'], ['Ruby Ring', 'C']]);
+  const bases = [['Bound Robe', 'Body Armours', 'es', 65], ['Ruby Ring', 'Rings', '', 1], ['Simple Robe', 'Body Armours', 'es', 1]];
+  const data = { rows: { 'Bound Robe': { i82: [13.8, 8, 96] } } };
+  assert.deepStrictEqual(P.priceTiers2(bases, data, 'i82').map((r) => [r.name, r.tier]), [['Bound Robe', 'S'], ['Ruby Ring', 'C']]);
   assert.ok(P.priceTiers2(bases, data, 'i80').every((r) => r.tier === 'C' && !r.priced));
-  const t = P.priceTiers2(bases, data, 'i82', { 'Ruby Ring': 'A', 'Vile Robe': 'bogus' });
-  assert.deepStrictEqual(t.map((r) => [r.name, r.tier, r.moved, r.priceTier]), [['Vile Robe', 'S', false, 'S'], ['Ruby Ring', 'A', true, 'C']]);
+  const t = P.priceTiers2(bases, data, 'i82', { 'Ruby Ring': 'A', 'Bound Robe': 'bogus' });
+  assert.deepStrictEqual(t.map((r) => [r.name, r.tier, r.moved, r.priceTier]), [['Bound Robe', 'S', false, 'S'], ['Ruby Ring', 'A', true, 'C']]);
+});
+
+test('the best bases of every armour type are tier S whatever their price; you can still move them', () => {
+  const bases = require('../src/core/poe2/bases2.json').bases;
+  const data = require('../src/core/poe2/base-prices2.json');
+  const tops = P.priceTiers2(bases, data, 'i82').filter((r) => r.top);
+  assert.equal(tops.length, 35);
+  assert.equal(new Set(tops.map((r) => r.cls + r.def)).size, 29, 'every armour type has one');
+  // no base of any of these types has more defence than its best S base: a patch that changes this fails here
+  const defence = (name) => bases.find((b) => b[0] === name)[5].reduce((n, l) => n + Number(/^(?:Armour|Evasion Rating|Energy Shield): (\d+)/.exec(l)?.[1] || 0), 0);
+  for (const k of new Set(tops.map((r) => r.cls + r.def))) {
+    const best = Math.max(...tops.filter((r) => r.cls + r.def === k).map((r) => defence(r.name)));
+    for (const b of bases) if (b[1] + (b[2] || '') === k && P.endgame2(b)) assert.ok(defence(b[0]) <= best, b[0]);
+  }
+  assert.ok(tops.every((r) => r.tier === 'S'));
+  assert.ok(tops.some((r) => r.name === 'Thane Mail') && tops.some((r) => r.name === 'Desert Buckler'));
+  const row = (moves) => P.priceTiers2(bases, data, 'i82', moves).find((r) => r.name === 'Thane Mail');
+  assert.deepEqual([row({ 'Thane Mail': 'B' }).tier, row({ 'Thane Mail': 'B' }).priceTier], ['B', 'S']);
+  const other = P.priceTiers2(bases, data, 'i82').find((r) => r.name === 'Shrouded Mail');
+  assert.deepEqual([other.top, other.tier], [false, 'C']);
 });
 
 test('endgame bases: every sceptre counts (none drops at 65+)', () => {

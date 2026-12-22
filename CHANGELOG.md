@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.15 - 2026-12-22
+
+* [Base ranks] PoE2: the best bases of every armour type are now always tier S: the level 80 one, and the body armour with the highest defence.
+- PoE2 Base ranks: 35 armour bases are always tier S, whatever their price: the level 80 base of each type of body armour, helmet, gloves, boots, shield and focus, plus Abyssal Cuirass, Slipstrike Vest, Vile Robe, Death Mail, Zenith Vestments and Assassin Garb. Every other base still goes by price. Bases you moved yourself stay where you put them, and you can move any of these too.
+
 ## 3.0.14 - 2026-12-22
 
 * PoE2 price check (Alt+E): a tablet now starts with only its good mods ticked, and its uses left.
