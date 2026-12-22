@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.14 - 2026-12-22
+
+* PoE2 price check (Alt+E): a tablet now starts with only its good mods ticked, and its uses left.
+- PoE2 price check: the good mods are the ones rated Good on the Tablet mods page. OK and bad mods start unticked, and you can still tick them. A tablet with no good mod starts with its OK mods ticked. Unique tablets start as before.
+
 ## 3.0.13 - 2026-12-22
 
 * [Map regex] PoE2: new Strategies page with 22 tablet setups for 1.0 from content creators: which tablets, which Atlas master, and a link to the video or guide.

@@ -29,6 +29,15 @@ const BAD = new Set([
 ]);
 const rating = (m) => (GOOD.has(m.group) ? 'good' : BAD.has(m.group) ? 'bad' : 'ok');
 
+// one wording for every roll: "an additional Rare Monster" and "2 additional Rare Monsters" are the same mod
+const modKey = (t) => t.toLowerCase().replace(/\ban additional\b/g, '# additional').replace(/\d+(\.\d+)?/g, '#').replace(/s\b/g, '').trim();
+let ratings = null;
+/** A mod line from a tablet's text -> 'good' | 'ok' | 'bad'; a mod not in the list is 'ok'. */
+function rateLine(line) {
+  if (!ratings) ratings = new Map(MODS.map((m) => [modKey(m.text), rating(m)]));
+  return ratings.get(modKey(line)) || 'ok';
+}
+
 // text a tablet shows besides its mods; a piece must not be found in it
 const STATIC_TEXT = [
   'item class: tablet', 'rarity: normal', 'rarity: magic', 'rarity: rare', 'rarity: unique', 'item level: ', 'uses remaining', 'use remaining', 'corrupted', 'unidentified',
@@ -184,4 +193,4 @@ function tabletTradeQuery(o = {}, stats, status = 'securable') {
   return { query: { query, sort: { price: 'asc' } }, missing };
 }
 
-module.exports = { tabletView, buildTabletRegex, tabletTradeQuery, numberPiece, MAX };
+module.exports = { rateLine, tabletView, buildTabletRegex, tabletTradeQuery, numberPiece, MAX };
