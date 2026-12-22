@@ -249,7 +249,7 @@ function lockNavigation(win) {
 function openExternal(url) {
   try {
     const u = new URL(url);
-    const ok = u.protocol === 'https:' && /(^|\.)(pathofexile\.com|poe\.ninja|github\.com|poewiki\.net|filterblade\.xyz|poelab\.com|pobb\.in|pob\.codes|poeatlasplanner\.com|maxroll\.gg|mobalytics\.gg|claude\.com)$/.test(u.hostname);
+    const ok = u.protocol === 'https:' && /(^|\.)(pathofexile\.com|poe\.ninja|github\.com|poewiki\.net|filterblade\.xyz|poelab\.com|pobb\.in|pob\.codes|poeatlasplanner\.com|maxroll\.gg|mobalytics\.gg|claude\.com|youtube\.com|docs\.google\.com)$/.test(u.hostname);
     if (ok) shell.openExternal(u.toString());
   } catch { /* ignore */ }
 }
@@ -1540,6 +1540,15 @@ function registerIpc() {
   handle('regex:mapBuild', (a) => services.regexMapBuild(a || {}));
   handle('regex:beastView', () => services.regexBeastView());
   handle('regex:tabletView', () => require('../core/poe2/tablet-regex2').tabletView());
+  // the tablet choices on the PoE2 trade site: the query goes in the link, so no trade request is used here
+  handle('regex:tabletTrade', async (a) => {
+    const { tabletTradeQuery } = require('../core/poe2/tablet-regex2');
+    const stats = await services.ggg2.tradeStats(); // once a week at most
+    const { query, missing } = tabletTradeQuery(a || {}, stats, services.settings.get('tradeStatus') || 'securable');
+    const league = await services.poe2.getLeague();
+    openExternal(`https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(query))}`);
+    return { missing: missing.length };
+  });
   handle('regex:tabletBuild', (a) => { services.settings.set('regexTablets', a || {}); return require('../core/poe2/tablet-regex2').buildTabletRegex(a || {}); });
   handle('regex:itemBases', () => services.regexItemBases());
   handle('regex:itemView', (a) => services.regexItemView(a || {}));

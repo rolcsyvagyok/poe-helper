@@ -965,9 +965,67 @@ body.resizing { cursor: col-resize; user-select: none; }
 .rx-mod.want .rx-mod-s { color: var(--good); }
 .rx-badge { font: 700 10px var(--ui); padding: 1px 5px; border-radius: 3px; }
 .rx-badge.nm { background: #3b2a52; color: #d7c4f0; }
-.rx-badge.rate-good { background: #1d3a5c; color: #d8e9ff; min-width: 46px; text-align: center; }
-.rx-badge.rate-ok { background: #ffffff10; color: var(--muted); min-width: 46px; text-align: center; }
-.rx-badge.rate-bad { background: #4a2a12; color: #ffe0c8; min-width: 46px; text-align: center; }
+/* Tablets (PoE2): league picker, search card, mods by how good they are */
+.tb-mech { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; margin-bottom: 12px; border-radius: var(--r-panel); background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--line); }
+.tb-mech-b { all: unset; cursor: pointer; flex: 1 1 0; min-width: 60px; display: grid; justify-items: center; gap: 5px; padding: 7px 4px 6px; border-radius: 8px; color: var(--muted); }
+.tb-mech-b .league-ic { width: 40px; height: 40px; transition: transform .12s; }
+.tb-mech-n { font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.tb-mech-b:hover { background: #ffffff0a; color: var(--text); }
+.tb-mech-b:hover .league-ic { transform: scale(1.06); filter: brightness(1.2); }
+.tb-mech-b.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.tb-mech-b.on .league-ic { box-shadow: 0 0 0 2px var(--accent), 0 0 16px color-mix(in srgb, var(--accent) 55%, transparent); }
+.tb-mech-b:focus-visible { outline: 2px solid var(--accent); }
+.rx-cat.sub { margin-left: 18px; padding-top: 6px; padding-bottom: 6px; font-size: 12.5px; }
+/* the search bar */
+.tb-bar { display: grid; gap: 8px; margin-bottom: 12px; }
+.tb-bar-top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: stretch; }
+.tb-bar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tb-bar-row .rx-seg button { padding: 2px 10px; font-size: 12px; }
+.tb-out { display: flex; align-items: center; cursor: pointer; white-space: pre-wrap; word-break: break-all; padding: 8px 10px; border-radius: var(--r-ctl); background: #0006; border: 1px solid var(--line); font-size: 13px; line-height: 1.45; color: var(--text); }
+.tb-out:hover { border-color: var(--accent); }
+.tb-out:focus-visible { outline: 2px solid var(--accent); }
+.tb-chip { font: 600 11px var(--ui); padding: 1px 8px; margin-left: 6px; border-radius: 99px; background: var(--raised); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+/* the tier list: a letter tile, the mods beside it */
+.tb-block { margin-bottom: 12px; padding: 10px 12px; }
+.tb-block-h { display: flex; align-items: center; gap: 8px; padding: 0 0 8px; font-size: 14px; }
+.tb-block-h .league-ic { width: 26px; height: 26px; }
+.tb-tier { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; padding: 6px 0; border-top: 1px solid var(--line-soft); }
+.tb-tile { display: grid; align-content: center; justify-items: center; gap: 2px; border-radius: 8px; padding: 6px 4px; text-align: center; background: var(--raised); border: 1px solid var(--line); }
+.tb-tile b { font: 800 26px/1 var(--ui); }
+.tb-tile span { font-size: 10.5px; color: var(--muted); line-height: 1.2; }
+.t-good .tb-tile { border-color: color-mix(in srgb, var(--good) 60%, transparent); background: color-mix(in srgb, var(--good) 14%, var(--raised)); }
+.t-good .tb-tile b { color: var(--good); }
+.t-bad .tb-tile { border-style: dashed; border-color: color-mix(in srgb, var(--bad) 60%, transparent); background: color-mix(in srgb, var(--bad) 10%, var(--raised)); }
+.t-bad .tb-tile b { color: var(--bad); }
+.tb-rows { display: grid; gap: 1px; align-content: center; }
+.tb-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px 10px 58px 40px; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 4px; font-size: 13px; color: var(--muted); }
+.tb-row:hover { background: #ffffff08; }
+.tb-row.want { color: var(--text); background: color-mix(in srgb, var(--good) 12%, transparent); }
+.tb-row.skip { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.tb-row.skip .tb-txt { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bad) 75%, transparent); }
+.tb-row-main { display: flex; gap: 8px; align-items: center; min-width: 0; cursor: pointer; }
+.tb-txt { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.tb-rng { color: var(--accent); font-weight: 650; white-space: nowrap; }
+.tb-dash { color: var(--faint); text-align: center; }
+.tb-row input[type=number] { width: 58px; padding: 2px 5px; font-size: 12.5px; text-align: center; opacity: .55; }
+.tb-row:hover input[type=number], .tb-row input[type=number]:focus, .tb-row input[type=number]:not(:placeholder-shown) { opacity: 1; }
+.tb-not { all: unset; cursor: pointer; font: 600 11px var(--ui); padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line); color: var(--faint); }
+.tb-not:hover { color: var(--bad); border-color: var(--bad); }
+.tb-not[aria-pressed=true] { color: #1f0d02; background: var(--bad); border-color: var(--bad); }
+.tb-not:focus-visible { outline: 2px solid var(--accent); }
+/* strategies: by content, one card each: a row per tablet, then the master and the source */
+.tst-card { display: grid; gap: 8px; margin-bottom: 10px; }
+.tst-h { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; }
+.tst-h .league-ic, .tst-tab .league-ic { width: 32px; height: 32px; }
+.tst-tab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--line-soft); border-radius: 6px; }
+.tst-title { display: grid; gap: 2px; }
+.tst-title b { font-size: 15px; }
+.tst-mods { display: flex; flex-wrap: wrap; gap: 4px; }
+.tst-mod { font-size: 12px; padding: 2px 8px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--good) 50%, transparent); background: #0002; }
+.tst-warn { font-size: 12.5px; color: var(--warn); }
+.tst-line { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 8px; font-size: 12.5px; color: var(--muted); }
+.tst-l { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; padding-top: 2px; }
+.tst-notes ul { margin: 6px 0 12px; padding-left: 18px; display: grid; gap: 3px; font-size: 13px; }
 .rx-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 5px; }
 .rx-trade { display: grid; gap: 6px; margin-bottom: 12px; }
 .rx-flag { all: unset; cursor: pointer; font-size: 12.5px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }

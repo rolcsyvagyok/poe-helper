@@ -91,7 +91,10 @@ function drawGame() {
   // prices: chaos in PoE1, exalted in PoE2
   window.UI.setUnits(g === 'poe2' ? { small: 'ex', big: 'div' } : null);
   // PoE2: the pages that work for it
-  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'farm', 'filters', 'autotier', 'designer', 'collection', 'macros', 'pob', 'campaign', 'builds', 'settings'].includes(b.dataset.page) : ['poe2', 'campaign', 'builds'].includes(b.dataset.page); });
+  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'farm', 'filters', 'autotier', 'designer', 'collection', 'macros', 'pob', 'campaign', 'builds', 'regex', 'settings'].includes(b.dataset.page) : ['poe2', 'campaign', 'builds'].includes(b.dataset.page); });
+  // the Regex page is the tablet search in PoE2
+  const rx = document.querySelector('#nav button[data-page="regex"] .nav-label');
+  if (rx) rx.textContent = g === 'poe2' ? 'Tablets' : 'Regex';
   // a heading shows when its section has a page in this game
   document.querySelectorAll('#nav .nav-group').forEach((x) => {
     let n = x.nextElementSibling;

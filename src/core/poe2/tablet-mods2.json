@@ -532,8 +532,8 @@
   "text": "Delirium Fog in Map dissipates #% slower",
   "tablet": "delirium",
   "range": [
-   -30,
-   -20
+   20,
+   30
   ]
  },
  {
@@ -628,8 +628,8 @@
   "text": "Rerolling Favours at Ritual Altars in Map costs #% reduced Tribute",
   "tablet": "ritual",
   "range": [
-   -30,
-   -20
+   20,
+   30
   ]
  },
  {
@@ -640,8 +640,8 @@
   "text": "Deferring Favours at Ritual Altars in Map costs #% reduced Tribute",
   "tablet": "ritual",
   "range": [
-   -30,
-   -20
+   20,
+   30
   ]
  },
  {
@@ -676,8 +676,8 @@
   "text": "Favours Rerolled at Ritual Altars in Map have #% chance to cost no Tribute",
   "tablet": "ritual",
   "range": [
-   300,
-   600
+   3,
+   6
   ]
  },
  {

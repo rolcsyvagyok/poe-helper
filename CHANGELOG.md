@@ -5,6 +5,16 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.13 - 2026-12-22
+
+* [Map regex] PoE2: new Strategies page with 22 tablet setups for 1.0 from content creators: which tablets, which Atlas master, and a link to the video or guide.
+* [Map regex] PoE2: the tablet search is now in the menu as Tablets. In 3.0.12 it was missing there.
+* [Map regex] PoE2: Tablet mods can also search for a lowest and highest roll, and open the same search on the trade site.
+- PoE2 Strategies: setups for Abyss, Breach, Delirium, Expedition, Ritual, bosses, the Temple, and for any map (exploring, tablets to sell, experience, the league's own maps). Each one shows its tablets with the mods to look for, the master and passives, Waystones, and where to run it.
+- PoE2 Strategies: click a tablet at the top to see only the setups for it. "Use these mods" puts a tablet's mods in the Tablet mods search.
+- PoE2 Tablet mods: tick a mod to want it, press Not to skip it. Mods are sorted into tiers, updated for 1.0 from the setups creators use.
+- PoE2 Tablet mods: only tablets with all 10 uses left are searched for.
+
 ## 3.0.12 - 2026-12-22
 
 * [Map regex] PoE2: new Tablet mods search. Every Precursor tablet mod is marked Good, OK or Bad; pick what you want or skip, copy, and paste it in your stash search.
