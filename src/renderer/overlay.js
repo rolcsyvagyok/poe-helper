@@ -127,15 +127,15 @@ function baseTierBox(p) {
         title: t === br.rank ? 'Its tier now' : `Move ${br.base} to tier ${t}`,
         onclick: () => t !== br.rank && move(t),
       }, t === br.rank ? `✓ ${t}` : hint && t === hint.tier ? `→ ${t}` : t)),
-      br.moved ? h('button', { class: 'quiet sm', title: `Back to tier ${br.priceTier}, from its price`, onclick: () => move(null) }, 'By price') : null),
+      br.moved ? h('button', { class: 'quiet sm', title: `Back to tier ${br.priceTier}, ${br.top ? 'as one of the best bases of its armour type' : 'from its price'}`, onclick: () => move(null) }, br.top ? 'Default' : 'By price') : null),
       hint ? h('div', { class: 'small ' + (hint.tier === br.rank ? 'muted' : '') }, `This search: typical ${hint.ex} ex ≈ ${hint.chaos} chaos, ${hint.n} listed, so tier ${hint.tier}${hint.tier === br.rank ? ', as it is.' : '. Press → to move it.'}`)
-        : h('div', { class: 'small muted' }, br.moved ? `Moved by you; its price says tier ${br.priceTier}.` : 'From its trade price as a normal item, item level 82+. Search to compare.'));
+        : h('div', { class: 'small muted' }, br.top ? `${br.moved ? 'Moved by you; it' : 'It'} is one of the best bases of its armour type: tier S by default.` : br.moved ? `Moved by you; its price says tier ${br.priceTier}.` : 'From its trade price as a normal item, item level 82+. Search to compare.'));
   };
   const move = async (tier) => {
     try {
       const br = await call('prices2:move', { base: p.baseRank.base, tier, item: p.item });
       if (br) { p.baseRank = br; current.baseRank = br; previewLook(null); }
-      toast(tier ? `${p.baseRank.base}: tier ${tier}` : `${p.baseRank.base}: back to its price`);
+      toast(tier ? `${p.baseRank.base}: tier ${tier}` : `${p.baseRank.base}: back to tier ${p.baseRank.rank}`);
     } catch (e) { toast(e.message); }
     draw();
   };

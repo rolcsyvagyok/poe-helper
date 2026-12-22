@@ -1611,7 +1611,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     if (!row) return null;
     const shown = P.keptTiers2(P.mins2(settings.get('baseMin2'))[key]).includes(row.tier);
     const data = require('../core/poe2/base-prices2.json');
-    return { base, rank: row.tier, priceTier: row.priceTier, moved: row.moved, tiers: P.TIERS2, few: P.FEW2, chaosEx: data.chaosEx, poe2: true, shown, kind: P.CATS2.find((c) => c.id === key.split(':')[0]).name, look: P.lookOf2(settings.get('baseLooks2'), key, row.tier) };
+    return { base, rank: row.tier, priceTier: row.priceTier, top: row.top, moved: row.moved, tiers: P.TIERS2, few: P.FEW2, chaosEx: data.chaosEx, poe2: true, shown, kind: P.CATS2.find((c) => c.id === key.split(':')[0]).name, look: P.lookOf2(settings.get('baseLooks2'), key, row.tier) };
   }
   function moveBases(type, bases, to, { force = false } = {}) {
     return moveMany([{ type, bases, to }], { force });

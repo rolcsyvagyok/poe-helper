@@ -2203,7 +2203,7 @@ async function renderPrices2(body, view) {
         props.filter((x) => x !== req).map(prop),
         req ? [h('div', { class: 'gt-sep' }), prop(req)] : null,
         imps.length ? [h('div', { class: 'gt-sep' }), imps.map((x) => h('div', { class: 'gt-mod' }, x))] : null)),
-      h('div', { class: 'small muted p2-pop-foot' }, `Tier ${r.tier} · ${price}${r.moved ? `. Moved by you (its price says ${r.priceTier})` : ''}`));
+      h('div', { class: 'small muted p2-pop-foot' }, `Tier ${r.tier} · ${price}${r.moved ? `. Moved by you (${r.top ? 'top armour base:' : 'its price says'} ${r.priceTier})` : r.top ? '. One of the best bases of its armour type, so tier S' : ''}`));
     pop.hidden = false;
     movePop(e);
   };
@@ -2317,7 +2317,7 @@ async function renderPrices2(body, view) {
       grids,
       lookPanel,
       h('h3', {}, 'Tiers'),
-      h('p', { class: 'small muted' }, `Each base has one tier, for item level 80-81 and 82+ alike: its trade price as a normal item of item level 82+, ${data.date}: the middle price of the 10 cheapest instant buyouts, in chaos (1 divine = ${Math.round(data.divineEx / data.chaosEx)} chaos). ≈: fewer than ${data.few} listed, so at most B. Hover a base to see it; drag it to another tier (or focus it and press S, A, B, C, or P for its price). ✎ marks the ones you moved.`),
+      h('p', { class: 'small muted' }, `Each base has one tier, for item level 80-81 and 82+ alike: its trade price as a normal item of item level 82+, ${data.date}: the middle price of the 10 cheapest instant buyouts, in chaos (1 divine = ${Math.round(data.divineEx / data.chaosEx)} chaos). ≈: fewer than ${data.few} listed, so at most B. The best bases of each armour type are always S: the level 80 one, and the body armour with the highest defence. Hover a base to see it; drag it to another tier (or focus it and press S, A, B, C, or P for its price). ✎ marks the ones you moved.`),
       search,
       bar([['gear', 'Weapons & Armours'], ['jewellery', 'Rings, Amulets, Belts']], part, (p) => { FB.m2part = p; }, 'Which items'),
       h('div', { class: 'm2-bar' }, select,
