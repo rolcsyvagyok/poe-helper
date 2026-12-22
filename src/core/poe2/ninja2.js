@@ -243,7 +243,7 @@ function listsForType2(type) {
     // the filter's Currency tiers also hold fluxes (Expedition), bones (Abyss), alloys and ores (Verisium) and the Shattered Triskelion (Fragments)
     return map[sub] || (sub ? ['Currency'] : ['Currency', 'Expedition', 'Abyss', 'Verisium', 'Fragments']);
   }
-  if (g === 'fragments') return ['Fragments', 'Abyss', 'Breach'];
+  if (g === 'fragments') return ['Fragments', 'Abyss', 'Breach', 'PrecursorTablets']; // the filter's fragment tiers also hold the Precursor tablets
   if (g === 'gems') return sub === 'uncut' ? ['UncutGems'] : sub === 'lineage' ? ['LineageSupportGems'] : [];
   if (g === 'sockets') return ['Runes', 'SoulCores', 'Idols', 'Abyss']; // Abyss: the Abyssal Gazes
   if (g === 'verisium') return ['Verisium'];
