@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.16 - 2026-12-22
+
+* PoE2 price check (Alt+E): a normal tablet is now compared with normal tablets only. Magic and rare ones were mixed in.
+- PoE2 price check: normal tablets have a "Normal items only" tick, like normal gear. Untick it to search magic and rare ones too.
+
 ## 3.0.15 - 2026-12-22
 
 * [Base ranks] PoE2: the best bases of every armour type are now always tier S: the level 80 one, and the body armour with the highest defence.
