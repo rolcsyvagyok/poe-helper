@@ -4,7 +4,7 @@
    Pure logic only; the screen reading and the window are in main.js. */
 
 // the poe.ninja PoE2 exchange lists reward panels draw from
-const REWARD_LISTS = ['Currency', 'Runes', 'Expedition', 'Verisium', 'UncutGems', 'Ritual'];
+const REWARD_LISTS = ['Currency', 'Runes', 'Expedition', 'Verisium', 'UncutGems', 'Ritual', 'LineageSupportGems'];
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[’']/g, '').replace(/×/g, 'x').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 

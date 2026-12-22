@@ -965,6 +965,9 @@ body.resizing { cursor: col-resize; user-select: none; }
 .rx-mod.want .rx-mod-s { color: var(--good); }
 .rx-badge { font: 700 10px var(--ui); padding: 1px 5px; border-radius: 3px; }
 .rx-badge.nm { background: #3b2a52; color: #d7c4f0; }
+.rx-badge.rate-good { background: #1d3a5c; color: #d8e9ff; min-width: 46px; text-align: center; }
+.rx-badge.rate-ok { background: #ffffff10; color: var(--muted); min-width: 46px; text-align: center; }
+.rx-badge.rate-bad { background: #4a2a12; color: #ffe0c8; min-width: 46px; text-align: center; }
 .rx-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 5px; }
 .rx-trade { display: grid; gap: 6px; margin-bottom: 12px; }
 .rx-flag { all: unset; cursor: pointer; font-size: 12.5px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }

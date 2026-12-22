@@ -148,6 +148,8 @@ function createNinja2({ fetchImpl, cache, userAgent = 'poe-helper', log = () => 
     const kind = String(item.rarity || '').toLowerCase();
     let p = null;
     if (kind === 'unique') p = await priceUnique(item, league);
+    // support gems (lineage ones): poe.ninja's gem list; skill gems aren't on poe.ninja (the trade site prices those)
+    else if (kind === 'gem') p = /support/i.test(item.itemClass || '') ? await priceStackable(item, league) : null;
     else if (kind === 'currency' || /^(Stackable Currency|Socketable|Omens?|Essences?|Map Fragments|Soul Cores?|Runes?|Idols?|Uncut .* Gems|Catalysts?|Splinters?|Augment)$/i.test(item.itemClass || '')) p = await priceStackable(item, league);
     if (!p) return null;
     const div = await divineInEx(league);

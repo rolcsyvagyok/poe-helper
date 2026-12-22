@@ -163,6 +163,7 @@ src/
     networth.js         snapshots, valuation, income, diffs
     regex/maps.js       map mod search strings for the stash / map device (Regex page)
     regex/map-trade.js  the same choices as a trade site search for maps
+    poe2/tablet-regex2.js PoE2 tablet mod search strings and Good/OK/Bad ratings (Regex page, PoE2)
     regex/map-mods.json map mods from the game data (scripts/build-map-mods.js, from a RePoE export)
     filter/
       parser.js         lossless .filter parser + block renderer

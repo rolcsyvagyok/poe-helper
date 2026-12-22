@@ -89,7 +89,9 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
         if (uniqueChoices.length === 1) r.props.uniqueName = uniqueChoices[0];
       } catch (e) { log('poe2 unique choices', e.message); }
     }
-    const autoSearch = settings.get('tradeAutoSearch') !== false && item.rarity === 'Unique' && (!item.flags?.unidentified || !!r.props.uniqueName);
+    // a gem poe.ninja doesn't price (skill gems, new supports such as Scouring Flame) is searched at once too
+    const gemOffNinja = item.rarity === 'Gem' && !(await ninja2.price(item, await getLeague()).catch(() => null));
+    const autoSearch = settings.get('tradeAutoSearch') !== false && ((item.rarity === 'Unique' && (!item.flags?.unidentified || !!r.props.uniqueName)) || gemOffNinja);
     return { mods: r.mods, props: r.props, kind: r.kind, autoSearch, uniqueChoices, status: settings.get('tradeStatus') || 'securable', game: 'poe2' };
   }
   async function rates(league) {

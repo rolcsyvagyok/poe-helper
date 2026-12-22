@@ -138,6 +138,8 @@ function createRewards2({ services, log = () => {} }) {
       const g = R.runeGem(l.text);
       const key = g?.key;
       if (!g || gemPending.has(key)) continue;
+      // a lineage gem is on poe.ninja's saved list: no trade search
+      if (t.has(g.type)) { t.set(key, t.get(g.type)); continue; }
       const known = gemFound.get(key);
       if (known && Date.now() - known.at < GEM_FRESH) continue;
       if (Date.now() - (gemAsked.get(key) || 0) < 5 * 60 * 1000) continue;
