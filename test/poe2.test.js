@@ -413,6 +413,16 @@ test('poe2: a rare tablet ticks its good mods and uses left; without good ones i
   assert.deepEqual([got['explicit.eff'], got['explicit.gold'], got['explicit.chests'], got['Map is made of cheese'], got[uses]], ['good', 'ok', 'bad', null, undefined]);
 });
 
+test('poe2: on a Temple tablet only the additional Crystal is good; without it the OK mods are ticked', () => {
+  const S = { result: [{ id: 'explicit', entries: [E('explicit.eff', 'Monsters have #% increased Effectiveness'), E('explicit.crystal', '#% chance to gain an additional Crystal from Vaal Beacons in Map')] }] };
+  const rows = (...lines) => T2.prepareSearch2(S, T2.parseItem2(['Item Class: Tablet', 'Rarity: Rare', 'Dire Summons', 'Temple Tablet', '--------', 'Item Level: 80', '--------',
+    '{ Implicit Modifier }', 'Adds Vaal Beacons to a Map', '10 uses remaining', '--------', ...lines.flatMap((m) => ['{ Prefix Modifier "X" (Tier: 1) }', m])].join('\n')))
+    .mods.filter((m) => m.group === 'explicit').map((m) => [m.id, m.rating, m.enabled]);
+  const eff = 'Monsters have 12(10-15)% increased Effectiveness';
+  assert.deepEqual(rows(eff, '8(5-10)% chance to gain an additional Crystal from Vaal Beacons in Map'), [['explicit.eff', 'ok', false], ['explicit.crystal', 'good', true]]);
+  assert.deepEqual(rows(eff), [['explicit.eff', 'ok', true]]);
+});
+
 test('poe2: a tablet mod line gets the rating the Tablet mods page shows, at any roll', () => {
   const { tabletView, rateLine } = require('../src/core/poe2/tablet-regex2');
   for (const m of tabletView().mods) for (const n of ['1', '25']) assert.equal(rateLine(m.text.replace('#', n)), m.rating, m.text);

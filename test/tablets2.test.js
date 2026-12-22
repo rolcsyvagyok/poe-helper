@@ -30,6 +30,7 @@ test('the search: skips with !, wants as one or-term or one term each', () => {
 
 test('every mod is rated good, ok or bad', () => {
   for (const m of tabletView().mods) assert.ok(['good', 'ok', 'bad'].includes(m.rating));
+  assert.deepEqual(tabletView().mods.filter((m) => (m.tablet === 'temple' || m.tablet === 'any') && m.templeRating === 'good').map((m) => m.group), ['IncursionTokenChance'], 'Temple: only the additional Crystal');
   // one group, two mods: the certain Rogue Exile is wanted, the % chance of one is only OK
   const of = (id) => tabletView().mods.find((m) => m.id === id).rating;
   assert.deepEqual([of('TowerAdditionalExile1'), of('TowerAdditionalExileChance')], ['good', 'ok']);

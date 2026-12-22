@@ -370,7 +370,7 @@ function searchAt(stats, item) {
   if (item.category === 'map.tablet') {
     const { rateLine } = require('./tablet-regex2');
     // each mod's rating is its badge in the popup (S, A or B, as on that page), in place of the game's own mod tier
-    for (const r of rows) if (['explicit', 'fractured'].includes(r.group)) r.rating = rateLine(r.text.replace(/ \(desecrated\)$/, ''));
+    for (const r of rows) if (['explicit', 'fractured'].includes(r.group)) r.rating = rateLine(r.text.replace(/ \(desecrated\)$/, ''), /Temple Tablet/.test(item.baseType || item.typeLine || ''));
     const own = unique ? [] : rows.filter((r) => r.enabled && ['explicit', 'fractured'].includes(r.group));
     const best = own.some((r) => r.rating === 'good') ? 'good' : 'ok';
     for (const r of own) r.enabled = (r.rating || 'ok') === best;

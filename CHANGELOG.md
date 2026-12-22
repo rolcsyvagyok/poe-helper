@@ -5,6 +5,11 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.19 - 2026-12-22
+
+* [Map regex] PoE2: on Temple tablets, only the chance for an additional Crystal is tier S now. Every other mod is A at most.
+- PoE2 price check: a Temple tablet with the Crystal mod starts with only that mod and its uses left ticked. Without it, its A mods are ticked.
+
 ## 3.0.18 - 2026-12-22
 
 * [Map regex] PoE2: Irradiated is now in the tablet list, on Tablet mods and Strategies.
