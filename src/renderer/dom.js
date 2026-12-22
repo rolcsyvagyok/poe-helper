@@ -536,5 +536,5 @@ function infoTip(text, { label = 'About this' } = {}) {
   document.addEventListener('mousedown', hide, true);
   document.addEventListener('scroll', hide, true);
 })();
-window.UI = { clearArt, setUnits, itemPic, money, infoTip, UI_THEMES, applyTheme, gameSoundMap, setGameSounds, setArt, hasArt, setUserIcons, fileToBase64, fileDropZone, soundPath, soundIdFromPath, soundDropZone, isUserSound, icon, ICON_NAMES, keepScroll, loadUserFont, h, mount, fmt, chaosDiv, ago, rarityClass, toast, call, dropLabel, normalizeStyle, playSound, soundButton, GAME_COLOURS };
+window.UI = { clearArt, setUnits, itemPic, money, infoTip, UI_THEMES, ATLAS_ICON, applyTheme, gameSoundMap, setGameSounds, setArt, hasArt, setUserIcons, fileToBase64, fileDropZone, soundPath, soundIdFromPath, soundDropZone, isUserSound, icon, ICON_NAMES, keepScroll, loadUserFont, h, mount, fmt, chaosDiv, ago, rarityClass, toast, call, dropLabel, normalizeStyle, playSound, soundButton, GAME_COLOURS };
 })();

@@ -9,20 +9,21 @@ const MODS = require('./tablet-mods2.json');
 
 const MAX = 250;
 const TABLETS = [['any', 'Every tablet'], ['breach', 'Breach'], ['delirium', 'Delirium'], ['expedition', 'Expedition'], ['ritual', 'Ritual'], ['abyss', 'Abyss'], ['overseer', 'Overseer'], ['temple', 'Temple']];
-// by mod group (the same for every roll of a mod). From the guides (Monster Effectiveness, Rarity, extra modifier,
-// rare monsters on top) and what each mod adds: more monsters or loot is good, small side content is ok, little or nothing is bad.
+// by mod group (the same for every roll of a mod). The 1.0 setups in tablet-strategies2.json overrule, and none of the mods they want is bad: extra rares from Abysses
+// are a trap (a map caps at 2-3), Abyssal Modifiers and Hiveblood are wanted, an extra Rogue Exile is fine. From the guides (Monster Effectiveness, Rarity, extra modifier,
+// rare monsters on top) and what each mod adds (5-7% pack size is small next to 10-15% Effectiveness: OK): more monsters or loot is good, small side content is ok, little or nothing is bad.
 const GOOD = new Set([
-  'MapMonsterEffectiveness', 'MapDroppedItemRarityIncrease', 'MapPackSizeIncrease', 'MapRarePackIncrease', 'MapMonsterRarityIncrease', 'MapDroppedMapsIncrease', 'MapAdditionalModifier',
-  'BreachWombgiftQuantity', 'BreachAdditionalRares', 'BreachRareMonsterPotency', 'BreachMonsterQuantity',
+  'MapMonsterEffectiveness', 'MapDroppedItemRarityIncrease', 'MapRarePackIncrease', 'MapMonsterRarityIncrease', 'MapDroppedMapsIncrease', 'MapAdditionalModifier',
+  'BreachHivebloodQuantity', 'BreachWombgiftQuantity', 'BreachAdditionalRares', 'BreachRareMonsterPotency', 'BreachMonsterQuantity',
   'ExpeditionLogbookIncrease', 'ExpeditionRunicMonsters', 'ExpeditionIncreasedMonsterRarity', 'ExpeditionChanceForVerisiumRemnant', 'ExpeditionChanceForTwinnedElites',
   'DeliriumMonsterSplinterIncrease', 'DeliriumFogDissipationDelay', 'DeliriumFogPersistence', 'DeliriumPackSizeIncrease', 'DeliriumBossChance',
   'RitualTributeIncrease', 'RitualAdditionalReroll', 'RitualOmenChance',
   'MapBossWaystoneChance', 'MapBossRarity', 'MapBossQuantity',
-  'AbyssMonsterIncrease', 'AbyssRareMonsterIncrease', 'AbyssEnhancedMonstersPerChasm', 'AbyssDepthsChance', 'AbyssAdditionalChance', 'AbyssIncreasedRewards', 'Abyss4AdditionalChance', 'AbyssExtraTickets',
+  'AbyssMonsterIncrease', 'AbyssExtraModifiers', 'AbyssEnhancedMonstersPerChasm', 'AbyssDepthsChance', 'AbyssAdditionalChance', 'AbyssIncreasedRewards', 'Abyss4AdditionalChance', 'AbyssExtraTickets',
   'IncursionTokenChance', 'IncursionRareChestChance',
 ]);
 const BAD = new Set([
-  'MapDroppedGoldIncrease', 'MapAdditionalChests', 'MapAdditionalExile', 'MapAdditionalStoneCircle', 'MapAdditionalUniqueMonsterModifier',
+  'MapAdditionalChests',
   'ExpeditionAdditionalSentinels', 'RitualDeferSpeed',
   'RitualRareMonsters', // its text is the Magic one: GGG's group names for the two are swapped
 ]);
@@ -66,26 +67,85 @@ function piecesById() {
   return pieces;
 }
 
-/** Every tablet mod with its rating and search piece, for the page. */
+const STRATEGIES = require('./tablet-strategies2.json');
+// a strategy's mods, by group (or by id, where a group has two mods) -> the mod ids its tablet (or every tablet) rolls
+const idsOf = (groups, tablet) => groups.flatMap((g) => MODS.filter((m) => (m.group === g || m.id === g) && (m.tablet === tablet || m.tablet === 'any')).map((m) => m.id));
+
+/** Every tablet mod with its rating and search piece, and the creators' strategies, for the page. */
 function tabletView() {
   const p = piecesById();
-  return { tablets: TABLETS.map(([id, label]) => ({ id, label })), max: MAX, mods: MODS.map((m) => ({ ...m, rating: rating(m), piece: p.get(m.id) })) };
+  const strategies = { ...STRATEGIES, strategies: STRATEGIES.strategies.map((x) => ({ ...x, tablets: x.tablets.map((t) => ({ ...t, want: idsOf(t.mods || [], t.tablet) })) })) };
+  return { tablets: TABLETS.map(([id, label]) => ({ id, label })), max: MAX, mods: MODS.map((m) => ({ ...m, rating: rating(m), piece: p.get(m.id) })), strategies };
 }
 
 const quote = (s) => `"${s}"`;
+const esc = (s) => s.replace(/[+.()|[\]?*\\^$]/g, '\\$&');
+// a fresh tablet: every search asks for all 10 uses
+const USES = '10 uses';
+// rolls and fixed numbers both read as "#" when telling mods apart
+const shape = (t) => lower(t).replace(/\d+/g, '#');
 /**
- * The search for { want: [mod ids], skip: [mod ids], all: every wanted mod must be there (else any one) }
- * -> { regex, length, max, parts: [{ label, text }], notes }
+ * A mod at a roll of at least n: the number, then the shortest text after it no other mod has after a number
+ * ("12% increased Effectiveness" -> (1[2-9]|[2-9]\d|\d{3})% increased e); a mod with nothing after the number its own
+ * also takes the text before it. null: the mod has no roll.
+ */
+function numberPiece(m, n, top) {
+  const t = lower(m.text);
+  const at = t.indexOf('#');
+  if (at < 0) return null;
+  const others = MODS.filter((o) => o.text !== m.text).map((o) => shape(o.text));
+  const free = (s) => !others.some((o) => o.includes(s));
+  const before = t.slice(0, at);
+  const after = t.slice(at + 1);
+  let lit = null;
+  for (let k = 0; k <= before.length && !lit; k++) {
+    for (let len = 1; len <= after.length && !lit; len++) {
+      const s = after.slice(0, len);
+      if (/\s$/.test(s) || !/[a-z]/.test(s)) continue;
+      if (free(`${before.slice(before.length - k)}#${s}`)) lit = [before.slice(before.length - k), s];
+    }
+    // the whole line: the end of it tells "Strongbox" from "Strongboxes"
+    if (!lit && k === before.length && !others.some((o) => o === shape(t))) lit = [`^${before}`, `${after}$`];
+  }
+  if (!lit) return null;
+  const { atLeast } = require('../regex/maps');
+  const [pre, post] = lit;
+  const num = (top > 0 ? between(Math.max(1, n || Math.min(m.range?.[0] || 1, top)), top) : atLeast(n)) || '\\d+';
+  return `${pre.startsWith('^') ? `^${esc(pre.slice(1))}` : esc(pre)}${num}${post.endsWith('$') ? `${esc(post.slice(0, -1))}$` : esc(post)}`;
+}
+
+/** lo..hi as a regex: 12..25 -> (1[2-9]|2[0-5]); a whole ten folds to \d. Rolls are small, so the list stays short. */
+function between(lo, hi) {
+  lo = Math.floor(lo); hi = Math.floor(hi);
+  if (!(lo > 0) || hi < lo) return '';
+  const groups = new Map();
+  for (let n = lo; n <= hi; n++) {
+    const t = String(n); const k = t.slice(0, -1);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(+t.slice(-1));
+  }
+  const alts = [...groups].map(([k, d]) => k + (d.length === 10 ? '\\d' : d.length === 1 ? d[0] : `[${d[0]}-${d[d.length - 1]}]`));
+  return alts.length === 1 ? alts[0] : `(${alts.join('|')})`;
+}
+
+/**
+ * The search for { want: [mod ids], skip: [mod ids], min: { mod id: lowest roll }, max: { mod id: highest roll }, all: every wanted mod must be there
+ * (else any one) }, always with 10 uses left -> { regex, length, max, parts: [{ label, text }], notes }
  */
 function buildTabletRegex(o = {}) {
   const p = piecesById();
+  const min = o.min || {}; const max = o.max || {};
   const skip = [...new Set(o.skip || [])].filter((id) => p.get(id));
   const want = [...new Set(o.want || [])].filter((id) => p.get(id) && !skip.includes(id));
-  const piecesOf = (ids) => [...new Set(ids.map((id) => p.get(id)))];
-  const parts = [];
+  const pieceOf = (id) => {
+    const m = MODS.find((x) => x.id === id);
+    return ((min[id] > 0 || max[id] > 0) && m && numberPiece(m, min[id], max[id])) || p.get(id);
+  };
+  const piecesOf = (ids, withMin) => [...new Set(ids.map((id) => (withMin ? pieceOf(id) : p.get(id))))];
+  const parts = [{ label: 'Uses', text: quote(USES) }];
   if (skip.length) parts.push({ label: 'Not', text: quote(`!${piecesOf(skip).join('|')}`) });
-  if (want.length && o.all) for (const s of piecesOf(want)) parts.push({ label: 'Has', text: quote(s) });
-  else if (want.length) parts.push({ label: 'Has any of', text: quote(piecesOf(want).join('|')) });
+  if (want.length && o.all) for (const s of piecesOf(want, true)) parts.push({ label: 'Has', text: quote(s) });
+  else if (want.length) parts.push({ label: 'Has any of', text: quote(piecesOf(want, true).join('|')) });
   const regex = parts.map((x) => x.text).join(' ');
   const notes = [];
   if (regex.length > MAX) notes.push(`${regex.length} characters: the game takes ${MAX}. Pick fewer mods.`);
@@ -94,4 +154,34 @@ function buildTabletRegex(o = {}) {
   return { regex, length: regex.length, max: MAX, parts, notes };
 }
 
-module.exports = { tabletView, buildTabletRegex, MAX };
+/**
+ * The same choices as a trade site search (PoE2 trade stats from ggg2.tradeStats()): the tablet's base (any tablet: the
+ * category only), 10 uses left, the wanted mods at their lowest rolls (any one: a count of 1, else all), none of the
+ * skipped ones; cheapest first. -> { query, missing: mod ids the site has no stat for }
+ */
+function tabletTradeQuery(o = {}, stats, status = 'securable') {
+  const { indexStats, matchLine } = require('./trade2');
+  const idx = indexStats(stats);
+  const missing = [];
+  const min = o.min || {}; const max = o.max || {};
+  const ids = (list, withMin) => [...new Set(list)].map((id) => {
+    const m = MODS.find((x) => x.id === id);
+    const hit = m && matchLine(idx, 'explicit', m.text.replace(/#/g, '1'), 'map.tablet');
+    if (!hit) { if (m) missing.push(id); return null; }
+    const lo = withMin && min[id] > 0 ? min[id] : null;
+    const hi = withMin && max[id] > 0 ? max[id] : null;
+    // "costs 25% reduced Tribute" is "-25% increased" on the site
+    const value = hit.negate ? { ...(hi ? { min: -hi } : {}), ...(lo ? { max: -lo } : {}) } : { ...(lo ? { min: lo } : {}), ...(hi ? { max: hi } : {}) };
+    return { id: hit.ids[0], ...(lo || hi ? { value } : {}) };
+  }).filter(Boolean);
+  const skip = ids(o.skip || []);
+  const want = ids((o.want || []).filter((id) => !(o.skip || []).includes(id)), true);
+  const stat = [{ type: 'and', filters: [{ id: 'pseudo.pseudo_number_of_uses_remaining', value: { min: 10 } }] }];
+  if (want.length) stat.push(o.all ? { type: 'and', filters: want } : { type: 'count', value: { min: 1 }, filters: want });
+  if (skip.length) stat.push({ type: 'not', filters: skip });
+  const label = TABLETS.find(([id]) => id === o.tablet && id !== 'any')?.[1];
+  const query = { status: { option: status }, ...(label ? { type: `${label} Tablet` } : {}), stats: stat, filters: { type_filters: { filters: { category: { option: 'map.tablet' } } } } };
+  return { query: { query, sort: { price: 'asc' } }, missing };
+}
+
+module.exports = { tabletView, buildTabletRegex, tabletTradeQuery, numberPiece, MAX };

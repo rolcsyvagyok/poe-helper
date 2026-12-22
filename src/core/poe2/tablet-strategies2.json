@@ -1,0 +1,270 @@
+{
+ "checked": "2026-12-22",
+ "masters": {
+  "Jado": "Up to 40% more effect from tablet mods (Partial Translations); corrupted Waystones get one more random modifier (Unexpected Missions).",
+  "Doryani": "More monster effectiveness and item rarity for every modifier on the map (Evolutionary Pressure); an extra revive (Stitch the Flesh).",
+  "Hilda": "8% more effect from tablet mods for each different tablet type on the map (Ancient Inscriptions); more rare monsters (Breeding Season)."
+ },
+ "sources": [
+  { "by": "Redviles", "title": "How to PROPERLY farm ABYSS 20-30+d/hr", "url": "https://www.youtube.com/watch?v=WFi_nNA63wE", "date": "2026-12-17" },
+  { "by": "Redviles", "title": "Strategy sheet, PoE2 1.0 tab", "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vSyu1v9Q_YJn6Jg0fpsD0iH1oqu2RjxHT5GEZK4hC_ERnvCLO4eAIAz3Eq6Cai63AuEokPwwxpK3QLj/pubhtml", "date": "2026-12-21" },
+  { "by": "ronarray", "title": "PRINT Divines Farming Abyss - Farm + Atlas Tree Guide", "url": "https://www.youtube.com/watch?v=V5aldzG2DGE", "date": "2026-12-21" },
+  { "by": "Cscoleslaw", "title": "200 Divines in ONE DAY - Abyss & Delirium Farming Guide", "url": "https://www.youtube.com/watch?v=tbl85Tygfbs", "date": "2026-12-20" },
+  { "by": "Allie", "title": "How I Make 100+ Divs A Day Doing Breach", "url": "https://www.youtube.com/watch?v=SZzI6LFl0_w", "date": "2026-12-18" },
+  { "by": "BawLoch", "title": "Unstable Breach Gold Farming", "url": "https://www.youtube.com/watch?v=4-IBQ6n9IGI", "date": "2026-12-17" },
+  { "by": "Fubgun", "title": "Atlas Tree and Strats for 1.0 (Deli Rush, Expedition)", "url": "https://mobalytics.gg/poe-2/atlas-trees/fubgun-atlas-tree-strats", "date": "2026-12-21" },
+  { "by": "Fubgun", "title": "How I farmed over 1,000 Divines, Full Expedition Juicing Guide", "url": "https://www.youtube.com/watch?v=dhq32DLp5wM", "date": "2026-12-17" },
+  { "by": "rhino9192", "title": "Expedition Farming Guide - Every Budget", "url": "https://www.youtube.com/watch?v=4A4BPzFqXBk", "date": "2026-12-19" },
+  { "by": "ronarray", "title": "How to FARM Divines in RITUAL", "url": "https://www.youtube.com/watch?v=mj7NNNy13Y8", "date": "2026-12-20" },
+  { "by": "FGKorbyn21", "title": "How I Farmed my Mageblood - 30D/H Ritual Farming Guide", "url": "https://www.youtube.com/watch?v=F_ETkg22j1g", "date": "2026-12-21" },
+  { "by": "Yangmal", "title": "Heart of the Well Boss Rushing is Printing 40D+/Hr", "url": "https://www.youtube.com/watch?v=xPL_jYHoOno", "date": "2026-12-16" },
+  { "by": "Spud the King", "title": "EASIEST Farm for AVERAGE JOE's", "url": "https://www.youtube.com/watch?v=WNLaJzDrxp8", "date": "2026-12-20" },
+  { "by": "Spud the King", "title": "The FIRST Mechanic You Should Farm in POE 2", "url": "https://www.youtube.com/watch?v=SF7XqhG5gxo", "date": "2026-12-17" },
+  { "by": "Fervor", "title": "How to Build a Temple That PRINTS Currency", "url": "https://www.youtube.com/watch?v=zb72SzlgBQA", "date": "2026-12-18" },
+  { "by": "anime princess", "title": "This Farming Strategy Funded My 1,000 Divine Build!", "url": "https://www.youtube.com/watch?v=w0Pw2ftZ3N0", "date": "2026-12-20" },
+  { "by": "BawLoch", "title": "How I made 500+ Divines Farming/Crafting Every Single Tablet", "url": "https://www.youtube.com/watch?v=QBpjmvO_3sw", "date": "2026-12-19" },
+  { "by": "KingPinUwU", "title": "Literally The BEST Exp Farm Strategy Guide", "url": "https://www.youtube.com/watch?v=EQWp0u0V6MY", "date": "2026-12-20" },
+  { "by": "LLYD", "title": "How I farm Mageblood using League Mechanic", "url": "https://www.youtube.com/watch?v=ZCLwRIAdrh4", "date": "2026-12-20" },
+  { "by": "Zilax", "title": "INSANE Boss Rush Strategy! 20+ DIV/H, LOW BUDGET", "url": "https://www.youtube.com/watch?v=y2b46n4ZK1M", "date": "2026-12-19" }
+ ],
+ "notes": [
+  { "text": "A map takes 3 tablets. City maps take a 4th with the Atlas passive History of the Precursors, but then every tablet's mods are 25% weaker.", "src": 10 },
+  { "text": "Using a tablet of one type makes that type drop less. A mechanic added by an Irradiated tablet or by the Atlas area has no such penalty.", "src": 16 },
+  { "text": "Craft tablets: make them magic with two mods. Regal and Exalt the good ones; use an Orb of Alchemy on the bad ones, which rerolls everything. Reforge three bad rares into one.", "src": 16 },
+  { "text": "Delirium tablets hardly drop in 1.0, so they are expensive. The unique Clear Skies is a cheap way to add Delirium.", "src": 15 },
+  { "text": "Abyss: take Ulaman. Amanamu's rares no longer always drop omens in 1.0.", "src": 0 }
+ ],
+ "strategies": [
+  {
+   "content": "Abyss", "name": "Omens from Abyssal Depths", "icon": "abyss", "budget": "Low",
+   "how": "Find as many Abyssal Depths as you can and clear them fully: most Omens of Light and Abyssal Echoes drop there.",
+   "master": { "name": "Doryani", "passives": ["Evolutionary Pressure", "Improved Calibration", "Volatile Connection"], "note": "ronarray swaps to Jado (Partial Translations) when the tablets are expensive." },
+   "tablets": [{ "n": 3, "tablet": "abyss", "mods": ["AbyssDepthsChance", "MapMonsterEffectiveness", "MapMonsterRarityIncrease", "MapRarePackIncrease"], "note": "Abyssal Depths chance is a must, 16% or more. The others are extras." }],
+   "waystones": "Tier 15, 8 mods if your build can do it, with 20–25% or more Monster Effectiveness.",
+   "atlas": "Ulaman, more omens, and Effectiveness for each closed Pit.",
+   "where": "Any map. Cleansed areas are better: they can drop Fracturing Orbs too.",
+   "src": [1, 2]
+  },
+  {
+   "content": "Abyss", "name": "Fracturing Orbs and omens in Cleansed areas", "icon": "abyss", "budget": "Mid",
+   "how": "Stack rare monsters: in a Cleansed area more of them are cleansed rares, which drop Fracturing Orbs.",
+   "master": { "name": "Jado", "passives": ["Partial Translations"] },
+   "tablets": [{ "n": 3, "tablet": "abyss", "mods": ["MapRarePackIncrease", "MapMonsterRarityIncrease"], "note": "Both are a must. Extras: Abyssal Depths chance, Abyssal Modifiers, four additional Abysses, a Rogue Exile." }],
+   "waystones": "Tier 15 with 8 mods and 30% or more Monster Rarity.",
+   "atlas": "Ulaman, more omens, and Effectiveness for each closed Pit.",
+   "where": "Cleansed areas only. Beat the Corrupted Nexus to cleanse the maps around it.",
+   "src": [0, 1]
+  },
+  {
+   "content": "Abyss", "name": "Heart of the Well jewels from Rogue Exiles", "icon": "abyss", "budget": "High",
+   "how": "One unique tablet fills the map with about 20 Abysses, and Rogue Exiles spawn inside them. They drop the Heart of the Well diamond.",
+   "master": { "name": "Hilda", "passives": ["Ancient Inscriptions", "Breeding Season"], "note": "Each tablet has to be a different type for Ancient Inscriptions." },
+   "tablets": [
+    { "n": 1, "tablet": "abyss", "unique": "Unforeseen Consequences" },
+    { "n": 3, "tablet": "any", "label": "Different types", "mods": ["TowerAdditionalExile1", "MapDroppedItemRarityIncrease", "MapMonsterEffectiveness", "MapMonsterRarityIncrease"], "note": "The additional Rogue Exile is a must on all three. The others are extras." }
+   ],
+   "waystones": "Tier 15 with 8 mods and 30% or more Monster Rarity.",
+   "atlas": "Every Rogue Exile passive, the 4th tablet in cities, Ulaman, more omens.",
+   "where": "Cities only: Vaal first, then Faridun, then Ezomyte.",
+   "warn": "On December 21 Redviles wrote that it only pays now with 200% Delirium from a Grand Mirror.",
+   "src": [0, 1]
+  },
+  {
+   "content": "Abyss", "name": "Abyss with Delirium", "icon": "abyss", "budget": "Mid",
+   "how": "Omens from Abyssal Depths, with Simulacrum Splinters on top.",
+   "tablets": [
+    { "n": 2, "tablet": "abyss", "mods": ["AbyssDepthsChance"] },
+    { "n": 1, "tablet": "delirium", "mods": ["DeliriumMonsterSplinterIncrease"] }
+   ],
+   "atlas": "Rare monsters and item rarity; Effectiveness for each closed Pit; most of the Delirium tree.",
+   "src": [3]
+  },
+  {
+   "content": "Breach", "name": "Stacked rare monsters in Unstable Breaches", "icon": "breach", "budget": "Mid",
+   "how": "10 to 12 rare monsters appear each time you stabilise a Breach. They drop raw Divines; the Wombgifts come on top.",
+   "tablets": [
+    { "n": 1, "tablet": "breach", "unique": "Wraeclast Besieged" },
+    { "n": 2, "tablet": "breach", "mods": ["BreachAdditionalRares"], "note": "Get the roll of 2 additional rares. Rarity, Effectiveness, Hiveblood and Wombgifts are extras." }
+   ],
+   "waystones": "6 mods. If it's too hard: 4 mods and two tablets.",
+   "atlas": "Both Effectiveness choices (Nemesis Rising, The Journey Ahead), the whole Breach tree.",
+   "where": "Cities and Breach areas.",
+   "warn": "Hard maps. For more loot, and more danger, swap one rare Breach tablet for a Delirium one.",
+   "src": [4]
+  },
+  {
+   "content": "Breach", "name": "Hiveblood for the Genesis Tree", "icon": "breach", "budget": "Low",
+   "how": "Fast maps, about 6,000 Hiveblood each. Spend it on catalysts and amulets.",
+   "master": { "name": "Jado", "passives": ["Partial Translations"] },
+   "tablets": [{ "n": 3, "tablet": "breach", "mods": ["BreachHivebloodQuantity", "BreachWombgiftQuantity"], "note": "Either mod works: Wombgifts keep the tree supplied." }],
+   "waystones": "Any with 6 mods.",
+   "where": "Any map; cities are best.",
+   "warn": "Absent Amulets are about 10 times rarer than last league.",
+   "src": [1]
+  },
+  {
+   "content": "Breach", "name": "Gold: 500,000 a map", "icon": "breach", "budget": "Low",
+   "how": "Rare Breach monsters with very high Effectiveness drop the gold.",
+   "master": { "name": "Jado", "passives": ["Unexpected Missions", "Partial Translations"] },
+   "tablets": [
+    { "n": 1, "tablet": "breach", "unique": "Wraeclast Besieged" },
+    { "n": 2, "tablet": "breach", "mods": ["MapDroppedGoldIncrease", "MapMonsterEffectiveness", "BreachRareMonsterPotency"], "note": "Gold is a must. If it's too hard, take Monster Rarity and more rare monsters over Effectiveness." }
+   ],
+   "waystones": "30% or more Monster Effectiveness.",
+   "atlas": "Cultivate the Sea set to Water.",
+   "where": "Water maps: 60% more gold.",
+   "src": [5]
+  },
+  {
+   "content": "Delirium", "name": "Deli Rush", "icon": "delirium", "budget": "Mid",
+   "how": "Do the Delirium reward tiles on the way to the map boss. End the encounter only after the boss is dead.",
+   "master": { "name": "Jado", "passives": ["Partial Translations"] },
+   "tablets": [{ "n": 3, "tablet": "delirium", "mods": ["DeliriumMonsterSplinterIncrease", "DeliriumBossChance"], "note": "Good mods, not a must: an Orb of Alchemy on the tablets is enough to start." }],
+   "waystones": "Any with 6 mods, so that 3 tablets fit.",
+   "src": [6]
+  },
+  {
+   "content": "Delirium", "name": "Fill a Grand Mirror to 200%", "icon": "delirium", "budget": "Mid",
+   "how": "Raises a Grand Mirror area to about 200% Delirium in one map. Then run your best farm there.",
+   "master": { "name": "Hilda" },
+   "tablets": [{ "n": 3, "tablet": "expedition", "mods": ["ExpeditionBuriedStrongboxes", "MapMonsterRarityIncrease", "MapRarePackIncrease"], "note": "Two buried Strongboxes are a must, with Monster Rarity or more rare monsters." }],
+   "waystones": "45% or more Monster Rarity.",
+   "where": "Maps under a Grand Mirror. Use Alchemy and Exalted Orbs on the Strongboxes.",
+   "src": [1]
+  },
+  {
+   "content": "Expedition", "name": "Grand Expedition, full investment", "icon": "expedition", "budget": "High",
+   "how": "Chain the Remnants with the best runes. Opulent is the one to look for.",
+   "master": { "name": "Doryani", "passives": ["Evolutionary Pressure", "Stitch the Flesh", "Improved Calibration"], "note": "Jado (Partial Translations, Unexpected Missions, Keen Appraisal) makes the maps easier." },
+   "tablets": [{ "n": 3, "tablet": "any", "mods": ["MapAdditionalModifier", "MapMonsterEffectiveness", "MapMonsterRarityIncrease", "MapRarePackIncrease"], "note": "Cheaper and easier: leave out the additional random Modifier and take any two of the others." }],
+   "waystones": "8 mods with the highest Monster Effectiveness. Avoid pack size.",
+   "atlas": "Both Effectiveness choices, or Rarity in The Journey Ahead if it's too hard.",
+   "where": "Grand Expeditions. Set Cultivate the Sea to Grass, or Forest for the easiest.",
+   "warn": "Among the hardest content in the game.",
+   "src": [7, 6]
+  },
+  {
+   "content": "Expedition", "name": "Currency chests, for weak builds", "icon": "expedition", "budget": "Low",
+   "how": "Open the chests in Grand Expeditions, the golden ones first. The monsters don't matter.",
+   "master": { "name": "Doryani", "passives": ["Stitch the Flesh"] },
+   "tablets": [{ "n": 3, "tablet": "any", "mods": ["MapDroppedItemRarityIncrease"], "note": "Optional: it works without tablets." }],
+   "waystones": "Some Item Rarity, nothing that makes the map hard.",
+   "where": "Water maps, with the passive for more currency from chests.",
+   "src": [8]
+  },
+  {
+   "content": "Expedition", "name": "Verisium Remnants on the way", "icon": "expedition", "budget": "Low",
+   "how": "For the maps between Grand Expeditions: more Remnants, and you only do the ones with valuable runes.",
+   "tablets": [{ "n": 3, "tablet": "expedition", "mods": ["ExpeditionChanceForVerisiumRemnant"] }],
+   "waystones": "The ones that still have 6 mods after you corrupt them.",
+   "src": [8]
+  },
+  {
+   "content": "Ritual", "name": "Omens from the Favours", "icon": "ritual", "budget": "Low",
+   "how": "Use a Head of the King to start a chain of Rite of the Nameless maps. Each one gives more tribute and rerolls. Kill the map boss first.",
+   "master": { "name": "Jado", "passives": ["Partial Translations", "Unexpected Missions"] },
+   "tablets": [
+    { "n": 1, "tablet": "ritual", "unique": "Freedom of Faith" },
+    { "n": 2, "tablet": "ritual", "mods": ["RitualOmenChance", "RitualTributeIncrease", "RitualRerollCostIncrease"], "note": "Omen chance with Tribute on one, Omen chance with cheaper rerolls on the other. Two of the three mods are enough on a budget." }
+   ],
+   "warn": "Each map of the chain makes the next one harder.",
+   "src": [9]
+  },
+  {
+   "content": "Ritual", "name": "Four tablets in cities", "icon": "ritual", "budget": "High",
+   "how": "The same chain, kept inside a city for the 4th tablet. Rerolls are doubled by Freedom of Faith.",
+   "master": { "name": "Jado", "passives": ["Partial Translations", "Unexpected Missions", "Mysterious Gifts"], "note": "Unforeseen Threats now and then: it reveals Anomaly Maps with their own bosses." },
+   "tablets": [
+    { "n": 1, "tablet": "ritual", "unique": "Freedom of Faith" },
+    { "n": 1, "tablet": "ritual", "mods": ["RitualAdditionalReroll"], "note": "The expensive one. Use it from the second map of the chain on." },
+    { "n": 2, "tablet": "ritual", "mods": ["RitualRerollCostIncrease", "RitualDeferCostIncrease"] }
+   ],
+   "waystones": "Tier 15, 6 mods, then corrupted.",
+   "atlas": "The 4th tablet in cities (History of the Precursors); Strongboxes for Cryptic Keys.",
+   "where": "Cities.",
+   "src": [10]
+  },
+  {
+   "content": "Bosses", "name": "Exile jewels and Citadel fragments", "icon": "overseer", "budget": "Low",
+   "how": "Run straight through the map for Rogue Exiles and the boss, and on to the next Citadel.",
+   "master": { "name": "Jado", "passives": ["Unexpected Missions", "Partial Translations", "Long Days", "Ancient Activations"], "note": "Switch to Doryani (Stitch the Flesh, Improved Calibration, Hidden Patterns) for the Citadel, and use no tablets there." },
+   "tablets": [
+    { "n": 1, "tablet": "abyss", "mods": ["Abyss4AdditionalChance"] },
+    { "n": 1, "tablet": "overseer", "mods": ["TowerAdditionalExileChance"] },
+    { "n": 1, "tablet": "any", "mods": ["TowerAdditionalExile1"] }
+   ],
+   "waystones": "Keep your highest Waystone drop chance maps for the Citadels.",
+   "atlas": "Every Rogue Exile passive, with Overlord's Domain.",
+   "src": [11]
+  },
+  {
+   "content": "Bosses", "name": "Boss rush for Waystones, tablets and fragments", "icon": "overseer", "budget": "Low",
+   "how": "Rush the map boss, doing Breach and Ritual on the way for their tablets. Kill city and Citadel bosses for fragments.",
+   "master": { "name": "Doryani", "passives": ["Stitch the Flesh", "Evolutionary Pressure"], "note": "Named for the Citadels; for the other maps the video names none." },
+   "tablets": [{ "n": 3, "tablet": "any", "mods": ["MapDroppedMapsIncrease", "MapMonsterEffectiveness"] }],
+   "waystones": "Any tier 15. For Citadels: more than 120% Waystone drop chance.",
+   "src": [19]
+  },
+  {
+   "content": "Bosses", "name": "Summoning Circles in Cleansed areas", "icon": "overseer", "budget": "Mid",
+   "how": "Collect the runes in the map, then use the Summoning Circle. Cleansed monsters and a powerful map boss come with it.",
+   "master": { "name": "Jado", "passives": ["Unexpected Missions", "Partial Translations", "Keen Appraisal"], "note": "Doryani with Hidden Patterns while you travel to the area." },
+   "tablets": [
+    { "n": 1, "tablet": "abyss", "mods": ["TowerAdditionalStoneCircle", "MapMonsterRarityIncrease", "MapMonsterEffectiveness"] },
+    { "n": 1, "tablet": "any", "mods": ["TowerAdditionalStoneCircle", "MapMonsterRarityIncrease", "MapMonsterEffectiveness"] },
+    { "n": 1, "tablet": "overseer", "mods": ["TowerAdditionalStoneCircle", "MapMonsterRarityIncrease", "MapMonsterEffectiveness"], "note": "The additional Summoning Circle is a must on all three." }
+   ],
+   "waystones": "Corrupted, 6 to 8 mods: Item Rarity, Monster Rarity, Effectiveness.",
+   "where": "Cleansed areas.",
+   "src": [12]
+  },
+  {
+   "content": "Temple", "name": "Crystals for the Vaal Temple", "icon": "temple", "budget": "Low",
+   "how": "Every Vaal Beacon gives Crystals. Save up 60, then run the Temple for its currency rooms and bosses.",
+   "tablets": [{ "n": 3, "tablet": "temple", "mods": ["IncursionTokenChance"], "note": "Four in a city: about five Beacons a map." }],
+   "where": "The Temple area on the Atlas, then cities.",
+   "src": [13, 14]
+  },
+  {
+   "content": "Any map", "name": "Loot while you explore the Atlas", "icon": "any", "budget": "Low",
+   "how": "Three cheap tablets you can craft yourself make the travel maps pay. On the way, look for boss fragments and player hideouts.",
+   "master": { "name": "Doryani", "passives": ["Stitch the Flesh", "Hidden Patterns"] },
+   "tablets": [
+    { "n": 1, "tablet": "any", "mods": ["MapMonsterEffectiveness"] },
+    { "n": 1, "tablet": "abyss", "mods": ["MapMonsterEffectiveness"] },
+    { "n": 1, "tablet": "delirium", "unique": "Clear Skies", "note": "Already Delirium on your path? Use an Overseer tablet here." }
+   ],
+   "atlas": "More tablets, so you never have to buy one.",
+   "src": [15]
+  },
+  {
+   "content": "Any map", "name": "Farm tablets to sell", "icon": "any", "budget": "Low",
+   "how": "Each Irradiated tablet adds a random mechanic, and each mechanic drops its own tablets. Craft them in bulk before you sell.",
+   "master": { "name": "Jado", "passives": ["Partial Translations", "Unexpected Missions"], "note": "Doryani only in the expensive version, with an additional random Modifier on each tablet." },
+   "tablets": [{ "n": 3, "tablet": "any", "mods": ["MapDroppedMapsIncrease", "MapMonsterEffectiveness"] }],
+   "waystones": "100% Waystone drop chance, 29% or more Monster Effectiveness, and some Monster Rarity.",
+   "atlas": "More tablets in Mountain areas (60%), then a little of every mechanic's tree.",
+   "where": "Mountain or Ocean maps, Breach strongholds, Abyssal ravines.",
+   "warn": "Swingy: some maps drop one tablet, others twelve.",
+   "src": [16]
+  },
+  {
+   "content": "Any map", "name": "Experience", "icon": "any", "budget": "Mid",
+   "how": "Shrines and fast maps. Leave the last few monsters behind.",
+   "master": { "name": "Jado", "passives": ["Partial Translations", "Unexpected Missions"], "note": "Hilda (Ancient Inscriptions, Breeding Season) on good layouts, such as Ezomyte and Faridun cities." },
+   "tablets": [
+    { "n": 1, "tablet": "any", "mods": ["MapExperienceGainIncrease", "TowerAdditionalShrine1", "MapMonsterEffectiveness", "MapPackSizeIncrease"], "note": "A must: it raises the area level. Experience and a Shrine, then Effectiveness or pack size." },
+    { "n": 2, "tablet": "any", "label": "Breach, Abyss or Delirium", "mods": ["MapExperienceGainIncrease", "TowerAdditionalShrine1", "MapMonsterEffectiveness", "MapPackSizeIncrease"], "note": "Any other type works too, a little worse." }
+   ],
+   "waystones": "Tier 16 with 6 mods, over tier 15 with 8.",
+   "src": [17]
+  },
+  {
+   "content": "Any map", "name": "Conquerors league maps", "icon": "any", "budget": "Low",
+   "how": "Tablets work on the league's own maps. You need a lot of gold there to recruit troops.",
+   "tablets": [{ "n": 3, "tablet": "expedition", "mods": ["MapDroppedGoldIncrease", "Expedition2RunicModPassoverChance"], "note": "Cheap and quick: look at the Remnant and leave it if nothing is good." }],
+   "waystones": "Tier 15 with 6 mods; tier 16 gives more units.",
+   "src": [18]
+  }
+ ]
+}

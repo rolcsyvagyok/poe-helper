@@ -19,8 +19,10 @@ for (const [id, m] of Object.entries(mods)) {
   if (m.domain !== 'tablet' || !['prefix', 'suffix'].includes(m.generation_type)) continue;
   const spawn = (m.spawn_weights || []).find((s) => s.weight > 0 && TABLET[s.tag]);
   if (!spawn) continue; // weight 0: switched off, never rolls
-  const s = m.stats[0] || {};
-  out.push({ id, group: m.groups[0], affix: m.generation_type, name: m.name || '', text: clean(m.text), tablet: TABLET[spawn.tag], range: s.min === s.max ? null : [Math.min(s.min, s.max), Math.max(s.min, s.max)] });
+  // the roll as the game shows it, from the text: a stat can be kept x100 ("(3-6)%" is 300-600), and "(30-20)% reduced" is 20-30
+  const r = /\((-?[\d.]+)-(-?[\d.]+)\)/.exec(m.text);
+  const range = r ? [Math.min(Math.abs(+r[1]), Math.abs(+r[2])), Math.max(Math.abs(+r[1]), Math.abs(+r[2]))] : null;
+  out.push({ id, group: m.groups[0], affix: m.generation_type, name: m.name || '', text: clean(m.text), tablet: TABLET[spawn.tag], range });
 }
 const dest = path.join(__dirname, '..', 'src', 'core', 'poe2', 'tablet-mods2.json');
 fs.writeFileSync(dest, JSON.stringify(out, null, 1));
