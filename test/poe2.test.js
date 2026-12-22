@@ -97,6 +97,19 @@ test('poe2: poe.ninja prices in exalted orbs', async () => {
   assert.equal(hh.ex, 4200);
 });
 
+test('poe2: a lineage support gem is priced from poe.ninja; a skill gem asks no list', async () => {
+  const lists = { Currency: { core: { primary: 'divine', rates: { exalted: 140 }, items: [{ id: 'divine', name: 'Divine Orb' }] }, lines: [] },
+    LineageSupportGems: { core: { primary: 'divine', rates: { exalted: 140 } }, items: [{ id: 'rakiatas-flow', name: "Rakiata's Flow" }], lines: [{ id: 'rakiatas-flow', primaryValue: 2 }] } };
+  const asked = [];
+  const fetchImpl = async (url) => { const t = /type=(\w+)/.exec(url)[1]; asked.push(t); return { ok: true, json: async () => lists[t] || { lines: [] } }; };
+  const n = createNinja2({ fetchImpl, cache: null });
+  const p = await n.price({ rarity: 'Gem', itemClass: 'Support Gems', typeLine: "Rakiata's Flow" }, 'L');
+  assert.equal(p.ex, 280);
+  asked.length = 0;
+  assert.equal(await n.price({ rarity: 'Gem', itemClass: 'Skill Gems', typeLine: 'Rain of Blades' }, 'L'), null);
+  assert.deepEqual(asked, []);
+});
+
 test('poe2: unique lists priced in divine (primaryValue, no exaltedValue)', async () => {
   const core = { primary: 'divine', rates: { exalted: 250 } };
   const lists = { Currency: { core, lines: [] }, UniqueCharms: { core, lines: [{ name: 'Rite of Passage', baseType: 'Golden Charm', primaryValue: 116, listingCount: 221,
@@ -139,6 +152,19 @@ test('poe2 trade: traps are weapons; attribute totals; mins are the item\'s own 
   assert.deepStrictEqual([r.props.aps.min, r.props.aps.on], [1.84, false]);
   const q = T2.buildQuery2(it, r.mods, { ...r.props, aps: { ...r.props.aps, on: true } });
   assert.deepStrictEqual(q.query.filters.equipment_filters.filters.aps, { min: 1.84 });
+});
+
+test('poe2 trade: a fractured resistance counts once in the totals', () => {
+  const S = { result: [...STATS.result, { id: 'fractured', entries: [E('fractured.stat_fire', '#% to Fire Resistance')] },
+    { id: 'explicit', entries: [E('explicit.stat_chaos', '#% to Chaos Resistance')] }] };
+  const text = ['Item Class: Belts', 'Rarity: Rare', 'Miracle Locket', 'Long Belt', '--------', 'Item Level: 80', '--------',
+    '+33% to Fire Resistance (fractured)', '+20% to Lightning Resistance', '+15% to Chaos Resistance', '--------', 'Fractured Item'].join('\n');
+  const r = T2.prepareSearch2(S, T2.parseItem2(text));
+  assert.ok(r.mods.some((m) => m.fracAny)); // the copy row is there, but not summed
+  assert.strictEqual(r.mods.find((m) => m.id === 'pseudo.pseudo_total_elemental_resistance').value, 53);
+  // one chaos line: no chaos total, the line itself stays ticked
+  assert.ok(!r.mods.some((m) => /total to Chaos/.test(m.text)));
+  assert.strictEqual(r.mods.find((m) => m.text === '+15% to Chaos Resistance').enabled, true);
 });
 
 test('a phys weapon shows its most physical DPS: 20% quality and an Iron Rune in each socket', () => {

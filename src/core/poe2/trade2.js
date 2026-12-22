@@ -374,7 +374,7 @@ function searchAt(stats, item) {
     let life = 0; const lifeRows = [];
     let mana = 0; const manaRows = [];
     for (const r of rows) {
-      if (r.unmatched || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group)) continue;
+      if (r.unmatched || r.fracAny || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group)) continue;
       const rp = resistParts(r.text);
       if (rp) { for (const k of Object.keys(rp)) res[k] += rp[k]; resRows.push(r); continue; }
       const lm = /^[+]?(\d+) to maximum (Life|Mana)$/i.exec(r.text.trim());
@@ -388,13 +388,15 @@ function searchAt(stats, item) {
     };
     if (resRows.length >= 2 || (resRows.length && gear)) {
       total('pseudo.pseudo_total_elemental_resistance', `+${ele}% total Elemental Resistance`, ele, resRows.filter((r) => !/chaos/i.test(r.text) || /fire|cold|lightning/i.test(r.text)), ele > 0);
-      if (res.chaos) total(RES.chaos, `+${res.chaos}% total to Chaos Resistance`, res.chaos, resRows.filter((r) => /chaos/i.test(r.text)), true);
+      // one chaos line is searched as itself; a total only when lines add up
+      const chaosRows = resRows.filter((r) => /chaos/i.test(r.text));
+      if (chaosRows.length >= 2) total(RES.chaos, `+${res.chaos}% total to Chaos Resistance`, res.chaos, chaosRows, true);
     }
     // attributes: each one's total and all of them together ("+10 to Intelligence" + "+6 to Dexterity" = 16)
     const attr = { strength: 0, dexterity: 0, intelligence: 0 };
     const attrRows = [];
     for (const r of rows) {
-      if (r.unmatched || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group)) continue;
+      if (r.unmatched || r.fracAny || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group)) continue;
       const m = /^[+]?(\d+) to (all Attributes|Strength|Dexterity|Intelligence)(?: and (Strength|Dexterity|Intelligence))?$/i.exec(r.text.trim());
       if (!m) continue;
       const names = /^all/i.test(m[2]) ? Object.keys(attr) : [m[2], m[3]].filter(Boolean).map((x) => x.toLowerCase());
@@ -416,7 +418,7 @@ function searchAt(stats, item) {
     ]) {
       let v = 0; const from = [];
       for (const r of rows) {
-        if (r.unmatched || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group) || (armour && /Local/i.test(r.statText || ''))) continue;
+        if (r.unmatched || r.fracAny || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group) || (armour && /Local/i.test(r.statText || ''))) continue;
         const m = re.exec(r.text.trim());
         if (m) { v += Number(m[1]); from.push(r); }
       }
