@@ -5,6 +5,14 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.20 - 2026-12-25
+
+* [Map regex] PoE2: new Waystones search. Skip mods you can't run, want the ones you like, and ask for a tier, Item Rarity, Pack Size, Monster Effectiveness and Waystone Drop Chance.
+* [Map regex] PoE2: new Gear search. Pick an item type, tick the mods you want and the lowest tier you'd keep, copy, and paste it in your stash search.
+- PoE2 Regex: the page is called Regex again in the menu, with Waystones, Tablet mods, Strategies and Gear.
+- PoE2 Waystones: every waystone mod, and the Abyssal ones desecrating adds. Left click skips waystones with a mod, right click wants it; wanted mods can be any one or every one. Also normal, magic or rare, corrupted, delirious and unidentified, and saved searches.
+- PoE2 Gear: every item type (armour by defence, shields, foci, quivers, jewellery, every weapon, flasks, charms, jewels) with its prefixes and suffixes, desecrated ones too. A tier means that tier or better; set an item level to hide tiers it can't roll. Match any one mod, every one, or a prefix and a suffix, and pick magic or rare only.
+
 ## 3.0.19 - 2026-12-22
 
 * [Map regex] PoE2: on Temple tablets, only the chance for an additional Crystal is tier S now. Every other mod is A at most.

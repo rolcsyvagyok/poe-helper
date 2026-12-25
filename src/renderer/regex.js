@@ -7,8 +7,10 @@
   const R = { cat: null, view: null, viewKey: '', filter: '', show: 'all' };
 
   const CATS = [
+    { id: 'waystones2', name: 'Waystones', art: 'Waystone (Tier 15)', icon: 'map', game: 'poe2' },
     { id: 'tablets', name: 'Tablet mods', art: 'Precursor Tablet', icon: 'map', game: 'poe2' },
     { id: 'strategies', name: 'Strategies', art: 'Precursor Tablet', icon: 'leaf', game: 'poe2', sub: true },
+    { id: 'gear2', name: 'Gear', art: 'Exalted Orb', icon: 'drop', game: 'poe2' },
     { id: 'maps', name: 'Map mods', art: '*Map16', icon: 'map' }, // a tier 16 map's picture
     { id: 'items', name: 'Magic item mods', art: 'Orb of Alteration', icon: 'drop' },
     { id: 'flasks', name: 'Flasks', art: 'Divine Life Flask', icon: 'flask' },
@@ -941,16 +943,197 @@
       h('p', { class: 'small faint' }, `From content creators' 1.0 videos and guides, checked ${st.checked}. Prices and loot change during the league. No 1.0 setup was found for Azmeri Spirits, Essences or Strongboxes alone.`));
   }
 
+  // ---------- shared by the PoE2 pages: the output bar with Copy, saved searches and a clear button ----------
+  function outBar(o, { kind, choices, load, clear, copied, empty }) {
+    const presets = (S.settings.regexPresets || []).filter((p) => p.kind === kind);
+    const box = h('code', { class: 'rx-out' + (o.regex ? '' : ' empty'), tabindex: 0, title: 'Click to copy', onclick: () => doCopy() }, o.regex || empty);
+    const doCopy = async () => {
+      if (!o.regex) return toast('Nothing to copy yet.', true);
+      await call('clipboard:write', o.regex);
+      toast(o.length > o.max ? `Copied, but it's ${o.length} characters: the game cuts it at ${o.max}` : copied);
+    };
+    R.presets = R.presets || {};
+    if (R.presets[kind] && !presets.some((p) => p.name === R.presets[kind])) R.presets[kind] = null;
+    const cur = R.presets[kind];
+    const presetSel = h('select', { 'aria-label': 'Saved searches', onchange: (e) => {
+      const p = presets.find((x) => x.name === e.target.value);
+      R.presets[kind] = p ? p.name : null;
+      if (p) { load(p.choices); toast(`"${p.name}" loaded`); } else renderRegexPage();
+    } }, h('option', { value: '' }, presets.length ? 'Saved searches…' : 'No saved searches yet'), presets.map((p) => h('option', { value: p.name, selected: cur === p.name }, p.name)));
+    const save = async (name) => { S.settings.regexPresets = await call('regex:savePreset', { name, kind, choices: choices() }); R.presets[kind] = name; renderRegexPage(); };
+    const nameIn = h('input', { placeholder: 'New name', style: { width: '180px' }, 'aria-label': 'Name for a new saved search', onkeydown: (e) => { if (e.key === 'Enter') saveNew(); } });
+    const saveNew = async () => {
+      const name = nameIn.value.trim();
+      if (!name) { nameIn.focus(); return toast('Type a name for the new search first.', true); }
+      if (presets.some((p) => p.name === name) && !confirm(`"${name}" exists. Replace it with these choices?`)) return;
+      await save(name); toast(`Saved as "${name}"`);
+    };
+    const count = h('span', { class: 'rx-count' + (o.length > o.max ? ' over' : o.length > o.max * 0.85 ? ' near' : '') }, `${o.length} / ${o.max}`);
+    return h('div', { class: 'panel rx-outbar' },
+      h('div', { class: 'row', style: { gap: '10px', flexWrap: 'nowrap', alignItems: 'stretch' } }, box,
+        h('div', { class: 'stack', style: { gap: '6px', alignItems: 'flex-end' } }, h('button', { class: 'primary', onclick: doCopy }, 'Copy'), count)),
+      h('div', { class: 'rx-parts' }, o.parts.map((p) => h('span', { class: 'rx-part', title: p.text }, h('b', {}, p.label), ' ', h('code', {}, p.text)))),
+      h('div', { class: 'stack', style: { gap: '2px' } }, o.notes.map((n) => h('div', { class: 'small warn' }, n))),
+      h('div', { class: 'row small', style: { gap: '8px', marginTop: '4px' } },
+        presetSel,
+        cur ? h('button', { class: 'sm primary', onclick: async () => { await save(cur); toast(`"${cur}" updated`); } }, `Update "${cur}"`) : null,
+        cur ? h('button', { class: 'sm quiet', onclick: async () => { if (!confirm(`Delete the saved search "${cur}"?`)) return; S.settings.regexPresets = await call('regex:deletePreset', { name: cur, kind }); R.presets[kind] = null; renderRegexPage(); } }, 'Delete') : null,
+        h('span', { class: 'faint' }, '·'), nameIn, h('button', { class: 'sm', onclick: saveNew }, 'Save as new'),
+        h('span', { class: 'spacer' }),
+        h('button', { class: 'sm quiet', onclick: () => { if (confirm('Clear every choice on this page?')) clear(); } }, 'Clear all')));
+  }
+  const findBox = (key, placeholder) => {
+    const s = h('input', { type: 'search', placeholder, value: R[key] || '', style: { flex: 1, minWidth: '220px' }, 'aria-label': 'Find a mod' });
+    s.addEventListener('input', () => { R[key] = s.value; const pos = s.selectionStart; renderRegexPage().then(() => { const x = document.querySelector('#page-regex input[type=search]'); if (x) { x.focus(); x.setSelectionRange(pos, pos); } }); });
+    return s;
+  };
+  const seg = (label, cur, opts, onPick) => h('div', { class: 'rx-seg sm', role: 'radiogroup', 'aria-label': label },
+    opts.map(([val, l, title]) => h('button', { type: 'button', role: 'radio', 'aria-checked': cur === val ? 'true' : 'false', class: cur === val ? 'on' : '', title, onclick: () => onPick(val) }, l)));
+
+  // ---------- PoE2 waystones: skip mods you can't run, want ones you like, a tier and the header's numbers ----------
+  const wsBlank = () => ({ avoid: [], want: [], wantAll: false, numbers: {}, numbersAny: false, tierMin: null, tierMax: null, rarity: {}, corrupted: null, delirious: null, unidentified: null, custom: '' });
+  const wsChoices = () => ({ ...wsBlank(), ...(S.settings?.regexWaystones2 || {}) });
+  async function setWs(patch, redraw = true) {
+    S.settings.regexWaystones2 = { ...wsChoices(), ...patch };
+    R.wsOut = await call('regex:waystoneBuild', S.settings.regexWaystones2);
+    if (redraw) renderRegexPage();
+  }
+  async function renderWaystones(main) {
+    if (!R.wsView) R.wsView = await call('regex:waystoneView');
+    const v = R.wsView;
+    const c = wsChoices();
+    if (!R.wsOut) R.wsOut = await call('regex:waystoneBuild', c);
+    const avoid = new Set(c.avoid); const want = new Set(c.want);
+    const stateOf = (id) => (avoid.has(id) ? 'avoid' : want.has(id) ? 'want' : null);
+    const flip = (id, s) => {
+      const was = stateOf(id);
+      avoid.delete(id); want.delete(id);
+      if (was !== s) (s === 'avoid' ? avoid : want).add(id);
+      setWs({ avoid: [...avoid], want: [...want] });
+    };
+    const q = (R.wsFilter || '').trim().toLowerCase();
+    const shown = v.mods.filter((m) => (!q || m.lines.join(' ').toLowerCase().includes(q) || (m.name || '').toLowerCase().includes(q))
+      && (R.wsShow === 'avoid' || R.wsShow === 'want' ? stateOf(m.id) === R.wsShow : true));
+    const modRow = (m) => h('button', {
+      type: 'button', class: 'rx-mod' + (stateOf(m.id) ? ` ${stateOf(m.id)}` : ''),
+      title: `Left click: skip waystones with this mod. Right click: want it.${m.piece ? `\nSearch piece: "${m.piece}"` : '\nIts text is all part of another mod, so it can\'t be searched on its own.'}`,
+      onclick: () => flip(m.id, 'avoid'), oncontextmenu: (e) => { e.preventDefault(); flip(m.id, 'want'); },
+    },
+    h('span', { class: 'rx-mod-t' }, m.lines.map((l) => h('span', {}, l))),
+    h('span', { class: 'rx-mod-m' },
+      m.desecrated ? h('span', { class: 'rx-badge nm', title: 'Abyssal: added by desecrating the waystone' }, 'Abyssal') : null,
+      h('span', { class: 'rx-badge ' + (m.affix === 'prefix' ? 'pre' : 'suf'), title: `${m.affix === 'prefix' ? 'Prefix' : 'Suffix'}${m.name ? ` "${m.name}"` : ''}` }, m.affix === 'prefix' ? 'P' : 'S'),
+      h('span', { class: 'rx-mod-s' }, stateOf(m.id) === 'avoid' ? '− Skip' : stateOf(m.id) === 'want' ? '+ Want' : '')));
+    const tierIn = (label, key) => {
+      const i = h('input', { type: 'number', min: 1, max: v.tierMax, value: c[key] ?? '', placeholder: '–', style: { width: '56px' }, 'aria-label': label });
+      i.addEventListener('change', () => setWs({ [key]: i.value === '' ? null : Math.max(1, Math.min(v.tierMax, Math.round(+i.value))) }));
+      return h('label', { class: 'row', style: { gap: '4px' } }, h('span', { class: 'small muted' }, label), i);
+    };
+    const list = (title, mods) => (mods.length ? [h('div', { class: 'rx-list-h' }, `${title} (${mods.length})`), h('div', { class: 'rx-list' }, mods.map(modRow))] : []);
+    mount(main,
+      outBar(R.wsOut, { kind: 'waystones2', choices: wsChoices, load: (x) => setWs({ ...wsBlank(), ...x }), clear: () => setWs(wsBlank()), copied: 'Copied. Paste it in the stash or map device search with Ctrl+V', empty: 'Pick mods, a tier or numbers below.' }),
+      h('div', { class: 'panel rx-opts' },
+        h('div', { class: 'rx-grid' },
+          h('div', { class: 'rx-box' }, h('div', { class: 'rx-box-h' }, h('b', {}, 'Numbers'), h('span', { class: 'small faint' }, 'at least'), h('span', { class: 'spacer' }), allAny(!!c.numbersAny, (val) => setWs({ numbersAny: val }))),
+            h('div', { class: 'rx-nums' }, v.numbers.map((n) => num(n.label, c.numbers?.[n.id], (val) => setWs({ numbers: { ...wsChoices().numbers, [n.id]: val } }, false))))),
+          h('div', { class: 'rx-box' }, h('div', { class: 'rx-box-h' }, h('b', {}, 'Waystone')),
+            h('div', { class: 'row', style: { gap: '12px' } }, tierIn('Tier from', 'tierMin'), tierIn('to', 'tierMax')),
+            h('div', { class: 'rx-sep', role: 'separator' }),
+            ['normal', 'magic', 'rare'].map((r) => tri(r[0].toUpperCase() + r.slice(1), c.rarity?.[r], (val) => setWs({ rarity: { ...wsChoices().rarity, [r]: val } }))),
+            tri('Corrupted', c.corrupted, (val) => setWs({ corrupted: val })),
+            tri('Delirious', c.delirious, (val) => setWs({ delirious: val }), { want: 'Want', avoid: 'Skip' }),
+            tri('Unidentified', c.unidentified, (val) => setWs({ unidentified: val })))),
+        h('div', { class: 'row small', style: { gap: '10px' } },
+          h('label', { class: 'row', style: { gap: '6px', flex: 1 } }, 'Your own text', (() => { const i = h('input', { value: c.custom || '', placeholder: 'added as it is', style: { flex: 1 } }); i.addEventListener('change', () => setWs({ custom: i.value })); return i; })()))),
+      h('div', { class: 'row', style: { gap: '10px', margin: '14px 0 8px' } },
+        h('h2', { style: { margin: 0 } }, 'Waystone mods'),
+        h('span', { class: 'small muted' }, `${[...avoid].length} skipped · ${[...want].length} wanted`),
+        seg('Wanted mods', !!c.wantAll, [[false, 'Any one', 'A waystone with any of your wanted mods'], [true, 'Every one', 'A waystone with all of your wanted mods']], (val) => setWs({ wantAll: val })),
+        h('span', { class: 'small faint' }, 'Left click: skip. Right click: want. Click again to undo.'),
+        h('span', { class: 'spacer' }), findBox('wsFilter', 'Find a mod, e.g. curse, resist, abyss'),
+        h('select', { 'aria-label': 'Show', onchange: (e) => { R.wsShow = e.target.value; renderRegexPage(); } }, [['all', 'All mods'], ['avoid', 'Skipped'], ['want', 'Wanted']].map(([val, l]) => h('option', { value: val, selected: (R.wsShow || 'all') === val }, l)))),
+      ...list('Prefixes', shown.filter((m) => m.affix === 'prefix' && !m.desecrated)),
+      ...list('Suffixes', shown.filter((m) => m.affix === 'suffix' && !m.desecrated)),
+      ...list('Abyssal (desecrated)', shown.filter((m) => m.desecrated)),
+      shown.length ? null : h('div', { class: 'panel small muted' }, 'No mod matches that.'));
+  }
+
+  // ---------- PoE2 gear: an item type, the mods you want and the lowest tier you'd keep, by the mods' text ----------
+  const gearBlank = () => ({ type: '', variant: null, ilvl: null, picks: {}, mode: 'any', rarity: null, custom: '' });
+  const gearChoices = () => ({ ...gearBlank(), ...(S.settings?.regexGear2 || {}) });
+  async function setGear(patch, redraw = true) {
+    S.settings.regexGear2 = { ...gearChoices(), ...patch };
+    R.gearOut = await call('regex:gearBuild', S.settings.regexGear2);
+    if (redraw) renderRegexPage();
+  }
+  async function renderGear(main) {
+    if (!R.gearTypes) R.gearTypes = await call('regex:gearTypes');
+    const c = gearChoices();
+    const type = R.gearTypes.find((t) => t.id === c.type) || null;
+    const variant = type?.variants ? (type.variants.find((x) => x.id === c.variant) || type.variants[0]) : null;
+    const key = JSON.stringify([c.type, variant?.id || null, c.ilvl || null]);
+    if (type && R.gearKey !== key) { R.gearView = await call('regex:gearView', { type: c.type, variant: variant?.id || null, ilvl: c.ilvl }); R.gearKey = key; R.gearOut = null; }
+    const v = type ? R.gearView : null;
+    if (!R.gearOut) R.gearOut = await call('regex:gearBuild', c);
+    const picks = c.picks || {};
+    const typeSel = h('select', { 'aria-label': 'Item type', onchange: (e) => setGear({ type: e.target.value, variant: null, picks: {} }) },
+      h('option', { value: '' }, 'Pick an item type…'), typeOptions(R.gearTypes, c.type));
+    const varSel = type?.variants ? h('select', { 'aria-label': type.variants[0].id.endsWith('_armour') ? 'Defence' : 'Base', onchange: (e) => setGear({ variant: e.target.value, picks: {} }) },
+      type.variants.map((x) => h('option', { value: x.id, selected: x.id === variant.id }, x.name))) : null;
+    const ilvlIn = h('input', { type: 'number', min: 1, max: 100, value: c.ilvl ?? '', placeholder: 'any', style: { width: '64px' }, 'aria-label': 'Item level' });
+    ilvlIn.addEventListener('change', () => setGear({ ilvl: ilvlIn.value === '' ? null : Math.max(1, Math.min(100, Math.round(+ilvlIn.value))) }));
+    // a tier means "this tier or better"; the same tier again unticks the mod; "Any" is any tier
+    const pick = (f, tier) => {
+      const np = { ...gearChoices().picks };
+      if (f.key in np && Number(np[f.key]) === tier) delete np[f.key]; else np[f.key] = tier;
+      setGear({ picks: np });
+    };
+    const famRow = (f) => {
+      const on = f.key in picks; const at = Number(picks[f.key]) || 0;
+      return h('div', { class: 'rx-mod rx-imod' + (on ? ' want' : '') },
+        h('span', { class: 'rx-mod-t' }, f.text.map((l) => h('span', {}, l)), f.desecrated ? h('span', { class: 'rx-badge nm', title: 'Desecrated: from an Abyssal bone' }, 'Desecrated') : null),
+        h('span', { class: 'rx-tiers' },
+          h('label', { class: 'rx-tick' + (on && !at ? ' on' : ''), title: 'Any tier' }, h('input', { type: 'checkbox', checked: on && !at, onchange: () => pick(f, 0) }), h('b', {}, 'Any')),
+          f.tiers.length > 1 ? f.tiers.map((t) => h('label', { class: 'rx-tick' + (on && at && t.tier <= at ? ' on' : ''), title: `T${t.tier} or better. ${t.name ? `${t.name}: ` : ''}${t.text} · item level ${t.lvl}` },
+            h('input', { type: 'checkbox', checked: on && at && t.tier <= at, onchange: () => pick(f, t.tier) }),
+            h('b', {}, `T${t.tier}`), h('span', { class: 'rx-tick-n' }, amountOf(t.text)))) : null));
+    };
+    const q = (R.gearFilter || '').trim().toLowerCase();
+    const shown = (v?.families || []).filter((f) => !q || f.text.join(' ').toLowerCase().includes(q) || f.tiers.some((t) => (t.name || '').toLowerCase().includes(q)));
+    const col = (aff, title) => { const l = shown.filter((f) => f.aff === aff); return h('div', { class: 'rx-col' }, h('div', { class: 'rx-col-h' }, `${title} (${l.length})`), l.map(famRow)); };
+    mount(main,
+      outBar(R.gearOut, { kind: 'gear2', choices: gearChoices, load: (x) => setGear({ ...gearBlank(), ...x }), clear: () => setGear({ ...gearBlank(), type: c.type, variant: c.variant }), copied: 'Copied. Paste it in the stash search: the items with what you ticked light up', empty: 'Pick an item type and tick the mods you want.' }),
+      h('div', { class: 'panel rx-opts' },
+        h('div', { class: 'row', style: { gap: '12px' } }, typeSel, varSel,
+          h('label', { class: 'row', style: { gap: '4px' } }, h('span', { class: 'small muted' }, 'Item level'), ilvlIn),
+          v ? h('span', { class: 'small faint' }, `Mods ${type.name.toLowerCase()}${variant && type.variants[0].id.endsWith('_armour') ? ` (${variant.name.toLowerCase()})` : ''} can roll${c.ilvl ? ` at item level ${c.ilvl}` : ''}, like ${v.base.name}.`) : null),
+        h('div', { class: 'row', style: { gap: '10px' } },
+          h('span', { class: 'small muted' }, 'Match'),
+          seg('How the ticked mods combine', c.mode || 'any', [['any', 'Any one', 'An item with any of the ticked mods'], ['all', 'Every one', 'An item with all of the ticked mods'], ['ps', 'A prefix and a suffix', 'One of your prefixes and one of your suffixes']], (val) => setGear({ mode: val })),
+          h('span', { class: 'small muted' }, 'Rarity'),
+          seg('Rarity', c.rarity || null, [[null, 'Any'], ['magic', 'Magic'], ['rare', 'Rare']], (val) => setGear({ rarity: val })),
+          h('label', { class: 'row', style: { gap: '6px', flex: 1 } }, h('span', { class: 'small muted' }, 'Your own text'), (() => { const i = h('input', { value: c.custom || '', placeholder: 'added as it is', style: { flex: 1 } }); i.addEventListener('change', () => setGear({ custom: i.value })); return i; })())),
+        h('div', { class: 'small faint' }, 'Searches the mods\' own text, so it works on magic and rare items. A tier means that tier or better (T1 is the best); "Any" takes every tier. The item level hides the tiers it can\'t roll.')),
+      v ? h('div', { class: 'row', style: { gap: '10px', margin: '14px 0 8px' } },
+        h('h2', { style: { margin: 0 } }, 'Mods'), h('span', { class: 'small muted' }, `${Object.keys(picks).length} ticked`),
+        Object.keys(picks).length ? h('button', { class: 'sm quiet', onclick: () => setGear({ picks: {} }) }, 'Clear mods') : null,
+        h('span', { class: 'spacer' }), findBox('gearFilter', 'Find a mod, e.g. life, resistance, spirit'))
+        : h('div', { class: 'panel small muted', style: { marginTop: '14px' } }, 'Pick an item type to see its mods.'),
+      v ? h('div', { class: 'rx-cols' }, col('prefix', 'Prefixes'), col('suffix', 'Suffixes')) : null);
+  }
+
   async function renderRegexPageNow() {
     loadArt();
     const el = document.getElementById('page-regex');
     const main = h('div', { class: 'rx-main' });
-    // the tablet list is PoE2's; the other lists are PoE1's
+    // waystones, tablets and gear are PoE2's; the other lists are PoE1's
     const cats = CATS.filter((cat) => (cat.game || 'poe1') === (S.settings?.game === 'poe2' ? 'poe2' : 'poe1'));
     if (!cats.some((cat) => cat.id === R.cat)) R.cat = cats[0].id;
     const nav = h('aside', { class: 'rx-nav' }, cats.map((cat) => h('button', { class: 'fb-cat-main rx-cat' + (cat.sub ? ' sub' : '') + (R.cat === cat.id ? ' current' : ''), 'data-cat': cat.id, onclick: () => { R.cat = cat.id; renderRegexPage(); } },
       h('span', { class: 'fb-cat-ic' }, window.UI.icon(`art:${cat.art}`, { size: 26, fallback: cat.icon })), h('span', { class: 'n' }, cat.name))));
-    if (R.cat === 'tablets') await renderTablets(main);
+    if (R.cat === 'waystones2') await renderWaystones(main);
+    else if (R.cat === 'gear2') await renderGear(main);
+    else if (R.cat === 'tablets') await renderTablets(main);
     else if (R.cat === 'strategies') await renderStrategies(main);
     else if (R.cat === 'maps') await renderMaps(main);
     else if (R.cat === 'beasts') await renderBeasts(main);
@@ -959,7 +1142,7 @@
     else if (R.cat === 'gems') await renderGems(main);
     mount(el,
       S.settings?.game === 'poe2'
-        ? pageHead('Tablets', 'Which Precursor tablet mods are good, and a stash search for the ones you want. Pick a tablet, want or skip mods, copy, and paste it in your stash search with Ctrl+V; or open the same search on the trade site.')
+        ? pageHead('Regex', 'Search strings for your stash and map device: waystones, Precursor tablets and gear. Pick what you want, copy, and paste it in game with Ctrl+V.')
         : pageHead('Regex', 'Search strings for the game\'s search boxes (stash, map device, vendors). Pick what you want, copy, and paste it in game with Ctrl+V.'),
       h('div', { class: 'rx' }, nav, main));
   }
