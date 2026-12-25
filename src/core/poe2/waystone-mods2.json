@@ -1,0 +1,753 @@
+[
+ {
+  "id": "MapMonsterDamageIncrease1",
+  "group": "MapMonsterDamage",
+  "affix": "prefix",
+  "name": "Painful",
+  "lines": [
+   "#% increased Monster Damage"
+  ],
+  "bonus": [
+   "20% more Waystones found in Area",
+   "25% more Magic and Rare Monsters",
+   "Rare Monsters have 25% more chance of Monster Modifiers"
+  ],
+  "range": [
+   5,
+   24
+  ]
+ },
+ {
+  "id": "MapMonsterLifeIncrease1",
+  "group": "MapMonsterLife",
+  "affix": "prefix",
+  "name": "Tough",
+  "lines": [
+   "#% more Monster Life"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "23% more Magic and Rare Monsters",
+   "Rare Monsters have 23% more chance of Monster Modifiers"
+  ],
+  "range": [
+   10,
+   30
+  ]
+ },
+ {
+  "id": "MapMonstersElementalPenetration1",
+  "group": "MapMonstersElementalPenetration",
+  "affix": "prefix",
+  "name": "Penetrating",
+  "lines": [
+   "Monster Damage Penetrates #% Elemental Resistances"
+  ],
+  "bonus": [
+   "20% more Waystones found in Area",
+   "16% more Rarity of Items found in this Area"
+  ],
+  "range": [
+   6,
+   16
+  ]
+ },
+ {
+  "id": "MapMonsterArmourBreak1",
+  "group": "MapMonstersArmourBreak",
+  "affix": "prefix",
+  "name": "Shattering",
+  "lines": [
+   "Monsters Break Armour equal to #% of Physical Damage dealt"
+  ],
+  "bonus": [
+   "10% more Waystones found in Area",
+   "19% more Magic and Rare Monsters",
+   "Rare Monsters have 19% more chance of Monster Modifiers"
+  ],
+  "range": [
+   15,
+   45
+  ]
+ },
+ {
+  "id": "MapMonsterDamageAsChaos1",
+  "group": "MapMonsterChaosDamage",
+  "affix": "prefix",
+  "name": "Profane",
+  "lines": [
+   "Monsters deal #% of Damage as Extra Chaos"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "15% more Rarity of Items found in this Area"
+  ],
+  "range": [
+   5,
+   24
+  ]
+ },
+ {
+  "id": "MapMonsterDamageAsCold1",
+  "group": "MapMonsterColdDamage",
+  "affix": "prefix",
+  "name": "Frostbitten",
+  "lines": [
+   "Monsters deal #% of Damage as Extra Cold"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "14% more Rarity of Items found in this Area"
+  ],
+  "range": [
+   5,
+   24
+  ]
+ },
+ {
+  "id": "MapMonsterDamageAsFire1",
+  "group": "MapMonsterFireDamage",
+  "affix": "prefix",
+  "name": "Infernal",
+  "lines": [
+   "Monsters deal #% of Damage as Extra Fire"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "Monsters have 16% more Effectiveness"
+  ],
+  "range": [
+   5,
+   24
+  ]
+ },
+ {
+  "id": "MapMonsterDamageAsLightning1",
+  "group": "MapMonsterLightningDamage",
+  "affix": "prefix",
+  "name": "Thunderous",
+  "lines": [
+   "Monsters deal #% of Damage as Extra Lightning"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "8% more Pack size"
+  ],
+  "range": [
+   5,
+   24
+  ]
+ },
+ {
+  "id": "MapMonsterBleeding1",
+  "group": "MapBleeding",
+  "affix": "prefix",
+  "name": "Puncturing",
+  "lines": [
+   "Monsters have #% chance to inflict Bleeding on Hit"
+  ],
+  "bonus": [
+   "10% more Waystones found in Area",
+   "Monsters have 13% more Effectiveness"
+  ],
+  "range": [
+   5,
+   25
+  ]
+ },
+ {
+  "id": "MapMonsterPoisoning1",
+  "group": "MapPoisoning",
+  "affix": "prefix",
+  "name": "Venomous",
+  "lines": [
+   "Monsters have #% chance to Poison on Hit"
+  ],
+  "bonus": [
+   "10% more Waystones found in Area",
+   "7% more Pack size"
+  ],
+  "range": [
+   13,
+   40
+  ]
+ },
+ {
+  "id": "MapMonsterAccuracy1",
+  "group": "MapMonstersAccuracy",
+  "affix": "prefix",
+  "name": "Precise",
+  "lines": [
+   "Monsters have #% increased Accuracy Rating"
+  ],
+  "bonus": [
+   "10% more Waystones found in Area",
+   "7% more Pack size"
+  ],
+  "range": [
+   10,
+   50
+  ]
+ },
+ {
+  "id": "MapMonsterSpeedIncrease3",
+  "group": "MapMonsterFast",
+  "affix": "prefix",
+  "name": "Fleeting",
+  "lines": [
+   "Monsters have #% increased Attack, Cast and Movement Speed"
+  ],
+  "bonus": [
+   "25% more Waystones found in Area",
+   "9% more Pack size"
+  ],
+  "range": [
+   10,
+   15
+  ]
+ },
+ {
+  "id": "MapMonsterCritIncrease1",
+  "group": "MapMonsterCriticalStrikesAndDamage",
+  "affix": "prefix",
+  "name": "Destructive",
+  "lines": [
+   "Monsters have #% increased Critical Hit Chance",
+   "Monsters have +#% Critical Damage Bonus"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "9% more Pack size"
+  ],
+  "range": [
+   80,
+   300
+  ]
+ },
+ {
+  "id": "MapMonsterStunBuildup1",
+  "group": "MapMonstersStunBuildup",
+  "affix": "prefix",
+  "name": "Impacting",
+  "lines": [
+   "Monsters have #% increased Stun Buildup"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "Monsters have 13% more Effectiveness"
+  ],
+  "range": [
+   50,
+   110
+  ]
+ },
+ {
+  "id": "MapPlayerMaximumResists1",
+  "group": "MapPlayerMaxResists",
+  "affix": "suffix",
+  "name": "of Exposure",
+  "lines": [
+   "-#% maximum Player Resistances"
+  ],
+  "bonus": [
+   "25% more Waystones found in Area",
+   "10% more Pack size"
+  ],
+  "range": [
+   3,
+   10
+  ]
+ },
+ {
+  "id": "MapMonstersCurseEffectOnSelf1",
+  "group": "MapMonstersCurseEffectOnSelfFinal",
+  "affix": "suffix",
+  "name": "of Hexwarding",
+  "lines": [
+   "#% less effect of Curses on Monsters"
+  ],
+  "bonus": [
+   "10% more Waystones found in Area",
+   "10% more Rarity of Items found in this Area"
+  ],
+  "range": [
+   20,
+   50
+  ]
+ },
+ {
+  "id": "MapMonsterElementalResistances1",
+  "group": "MapMonstersAllResistances",
+  "affix": "suffix",
+  "name": "of the Prism",
+  "lines": [
+   "+#% Monster Elemental Resistances"
+  ],
+  "bonus": [
+   "10% more Waystones found in Area",
+   "14% more Rarity of Items found in this Area"
+  ],
+  "range": [
+   20,
+   40
+  ]
+ },
+ {
+  "id": "MapSpreadChilledGround1",
+  "group": "MapSpreadGroundEffect",
+  "affix": "suffix",
+  "name": "of Sleet",
+  "lines": [
+   "Area has patches of Chilled Ground"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "12% more Rarity of Items found in this Area"
+  ],
+  "range": null
+ },
+ {
+  "id": "MapSpreadBurningGround1",
+  "group": "MapSpreadGroundEffect",
+  "affix": "suffix",
+  "name": "of Flames",
+  "lines": [
+   "Area has patches of Ignited Ground"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "Monsters have 15% more Effectiveness"
+  ],
+  "range": null
+ },
+ {
+  "id": "MapSpreadShockedGround1",
+  "group": "MapSpreadGroundEffect",
+  "affix": "suffix",
+  "name": "of Shocking",
+  "lines": [
+   "Area has patches of Shocked Ground"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "7% more Pack size"
+  ],
+  "range": null
+ },
+ {
+  "id": "MapMonsterElementAilmentChance1",
+  "group": "MapMonstersAilmentChance",
+  "affix": "suffix",
+  "name": "of Overpowering",
+  "lines": [
+   "Monster have #% increased Elemental Ailment Application"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "11% more Rarity of Items found in this Area"
+  ],
+  "range": [
+   60,
+   130
+  ]
+ },
+ {
+  "id": "MapMonsterArmoured1",
+  "group": "MapMonstersArmoured",
+  "affix": "suffix",
+  "name": "of Enduring",
+  "lines": [
+   "Monsters are Armoured"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "18% more Magic and Rare Monsters",
+   "Rare Monsters have 18% more chance of Monster Modifiers"
+  ],
+  "range": null
+ },
+ {
+  "id": "MapMonsterEvasive1",
+  "group": "MapMonstersEvasive",
+  "affix": "suffix",
+  "name": "of Evasion",
+  "lines": [
+   "Monsters are Evasive"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "6% more Pack size"
+  ],
+  "range": null
+ },
+ {
+  "id": "MapMonsterEnergyShield1",
+  "group": "MapMonstersEnergyShield",
+  "affix": "suffix",
+  "name": "of Buffering",
+  "lines": [
+   "Monsters gain #% of maximum Life as Extra maximum Energy Shield"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "13% more Rarity of Items found in this Area"
+  ],
+  "range": [
+   12,
+   25
+  ]
+ },
+ {
+  "id": "MapMonsterStunAilmentThreshold1",
+  "group": "MapMonstersStunAndAilmentThreshold",
+  "affix": "suffix",
+  "name": "of the Unwavering",
+  "lines": [
+   "Monsters have #% increased Stun Threshold",
+   "Monsters have #% increased Ailment Threshold"
+  ],
+  "bonus": [
+   "10% more Waystones found in Area",
+   "Monsters have 13% more Effectiveness"
+  ],
+  "range": [
+   30,
+   79
+  ]
+ },
+ {
+  "id": "MapMonstersBaseSelfCriticalMultiplier1",
+  "group": "MapMonstersBaseSelfCriticalMultiplier",
+  "affix": "suffix",
+  "name": "of Obstruction",
+  "lines": [
+   "Monsters take #% reduced Extra Damage from Critical Hits"
+  ],
+  "bonus": [
+   "10% more Waystones found in Area",
+   "18% more Magic and Rare Monsters",
+   "Rare Monsters have 18% more chance of Monster Modifiers"
+  ],
+  "range": [
+   15,
+   30
+  ]
+ },
+ {
+  "id": "MapPlayerElementalWeakness1",
+  "group": "MapPlayerElementalWeakness",
+  "affix": "suffix",
+  "name": "of Erosion",
+  "lines": [
+   "Players are periodically Cursed with Elemental Weakness"
+  ],
+  "bonus": [
+   "20% more Waystones found in Area",
+   "13% more Rarity of Items found in this Area"
+  ],
+  "range": null
+ },
+ {
+  "id": "MapPlayerEnfeeble1",
+  "group": "MapPlayerEnfeeblement",
+  "affix": "suffix",
+  "name": "of Enfeebling",
+  "lines": [
+   "Players are periodically Cursed with Enfeeble"
+  ],
+  "bonus": [
+   "20% more Waystones found in Area",
+   "Monsters have 16% more Effectiveness"
+  ],
+  "range": null
+ },
+ {
+  "id": "MapPlayerTemporalChains1",
+  "group": "MapPlayerTemporalChains",
+  "affix": "suffix",
+  "name": "of Slowing",
+  "lines": [
+   "Players are periodically Cursed with Temporal Chains"
+  ],
+  "bonus": [
+   "20% more Waystones found in Area",
+   "8% more Pack size"
+  ],
+  "range": null
+ },
+ {
+  "id": "MapPlayerFlaskChargeGain1",
+  "group": "MapPlayersGainReducedFlaskCharges",
+  "affix": "suffix",
+  "name": "of Drought",
+  "lines": [
+   "Players gain #% reduced Flask Charges"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "7% more Pack size"
+  ],
+  "range": [
+   20,
+   35
+  ]
+ },
+ {
+  "id": "MapPlayerCooldownRecovery1",
+  "group": "MapPlayerCooldownRecovery",
+  "affix": "suffix",
+  "name": "of Fatigue",
+  "lines": [
+   "Players have #% less Cooldown Recovery Rate"
+  ],
+  "bonus": [
+   "15% more Waystones found in Area",
+   "12% more Rarity of Items found in this Area"
+  ],
+  "range": [
+   15,
+   30
+  ]
+ },
+ {
+  "id": "MapPlayerRecoveryRate1",
+  "group": "MapPlayerReducedRegen",
+  "affix": "suffix",
+  "name": "of Smothering",
+  "lines": [
+   "Players have #% less Recovery Rate of Life and Energy Shield"
+  ],
+  "bonus": [
+   "20% more Waystones found in Area",
+   "15% more Rarity of Items found in this Area"
+  ],
+  "range": [
+   20,
+   40
+  ]
+ },
+ {
+  "id": "MapAbyssCracksAllMagicMonsterChance",
+  "group": "MapAbyssCracksAllMagicMonsterChance",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Abyss Cracks have #% chance to spawn all Monsters as at least Magic",
+   "Abyss Pits have #% chance to spawn all Monsters as at least Magic"
+  ],
+  "bonus": [],
+  "range": [
+   40,
+   60
+  ],
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssGuaranteeRewards",
+  "group": "MapAbyssGuaranteeRewards",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Abyss Pits in Area always have Rewards"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssalAbyssMonsterExperience",
+  "group": "MapAbyssalAbyssMonsterExperience",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Abyssal Monsters grant #% increased Experience"
+  ],
+  "bonus": [],
+  "range": [
+   50,
+   100
+  ],
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssDifficultyRewardIncreasePerPit",
+  "group": "MapAbyssDifficultyRewardIncreasePerPit",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Abyssal Monsters have increased Difficulty and Reward for each closed Pit"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssAlwaysContainsBoss",
+  "group": "MapAbyssCracksAlwaysLeadToDepths",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Abysses lead to an Abyssal Boss"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssCracksAlwaysLeadToDepths",
+  "group": "MapAbyssCracksAlwaysLeadToDepths",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Abysses lead to an Abyssal Depths"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssalIncreasedAbyssMonsters",
+  "group": "MapAbyssalIncreasedAbyssMonsters",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Abysses spawn #% increased Monsters"
+  ],
+  "bonus": [],
+  "range": [
+   50,
+   100
+  ],
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssalOverrun",
+  "group": "MapAbyssalOverrun",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Area contains # additional Abysses",
+   "Area is overrun by the Abyssal",
+   "3 additional Rare Monsters are spawned from Abysses"
+  ],
+  "bonus": [],
+  "range": [
+   14,
+   18
+  ],
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssalAdditionalPits",
+  "group": "MapAbyssalAdditionalPits",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Area contains # additional Abysses"
+  ],
+  "bonus": [],
+  "range": [
+   2,
+   3
+  ],
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssContainsHarvester",
+  "group": "MapAbyssContainsHarvester",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Area contains an additional Incubator Queen"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssRareMonstersAbyssalModifier",
+  "group": "MapAbyssRareMonstersAbyssalModifier",
+  "affix": "prefix",
+  "name": "Abyssal",
+  "lines": [
+   "Natural Rare Monsters in Area have 1 extra Abyssal Modifier"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssModManaSiphonGround",
+  "group": "MapSpreadGroundEffect",
+  "affix": "suffix",
+  "name": "of Siphoning",
+  "lines": [
+   "Area has patches of Mana Siphoning Ground"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssVines",
+  "group": "MapUberModVines",
+  "affix": "suffix",
+  "name": "of Grasping",
+  "lines": [
+   "Monsters inflict 1 Grasping Vine on Hit"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssRareMonstersSoulEater",
+  "group": "MapAbyssRareMonstersSoulEater",
+  "affix": "suffix",
+  "name": "of Consumption",
+  "lines": [
+   "Natural Rare Monsters in Area Eat the Souls of slain Monsters in their Presence",
+   "Players steal the Eaten Souls of Slain Rare Monsters in Area"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssDamageRotation",
+  "group": "MapAbyssDamageCycle",
+  "affix": "suffix",
+  "name": "of Cycling",
+  "lines": [
+   "Players and their Minions deal no damage for 3 out of every 10 seconds"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssMarkedForDeath",
+  "group": "MapUberModMarkedForDeath",
+  "affix": "suffix",
+  "name": "of Retribution",
+  "lines": [
+   "Players are Marked for Death for 10 seconds",
+   "after killing a Rare or Unique monster"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ },
+ {
+  "id": "MapAbyssActionSpeed",
+  "group": "MapUberModActionSpeed",
+  "affix": "suffix",
+  "name": "of Deceleration",
+  "lines": [
+   "Players have 3% less Movement and Skill Speed for each time they've used a Skill Recently"
+  ],
+  "bonus": [],
+  "range": null,
+  "desecrated": true
+ }
+]

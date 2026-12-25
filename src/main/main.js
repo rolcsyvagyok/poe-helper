@@ -1550,6 +1550,12 @@ function registerIpc() {
     return { missing: missing.length };
   });
   handle('regex:tabletBuild', (a) => { services.settings.set('regexTablets', a || {}); return require('../core/poe2/tablet-regex2').buildTabletRegex(a || {}); });
+  // PoE2 waystones and gear (core/poe2/waystone-regex2.js, items-regex2.js); the choices are kept like the tablets'
+  handle('regex:waystoneView', () => require('../core/poe2/waystone-regex2').waystoneView());
+  handle('regex:waystoneBuild', (a) => { services.settings.set('regexWaystones2', a || {}); return require('../core/poe2/waystone-regex2').buildWaystoneRegex(a || {}); });
+  handle('regex:gearTypes', () => require('../core/poe2/items-regex2').itemTypes());
+  handle('regex:gearView', (a) => require('../core/poe2/items-regex2').gearView(a || {}));
+  handle('regex:gearBuild', (a) => { services.settings.set('regexGear2', a || {}); return require('../core/poe2/items-regex2').buildGearRegex(a || {}); });
   handle('regex:itemBases', () => services.regexItemBases());
   handle('regex:itemView', (a) => services.regexItemView(a || {}));
   handle('regex:itemBuild', (a) => services.regexItemBuild(a || {}));
