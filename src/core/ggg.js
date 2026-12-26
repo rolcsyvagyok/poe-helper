@@ -64,6 +64,8 @@ class GggClient {
   }
 
   async _request(key, url, { method = 'GET', body, withSession = false, safety, oauth } = {}) {
+    // the item, stat and league lists hold up a price check, so they don't wait behind background work either
+    if (safety == null && (key === 'trade-data' || key === 'leagues')) safety = INTERACTIVE_SAFETY;
     if (this.paused()) throw new PausedError('Path of Exile 2 is chosen in Settings, so nothing is asked from pathofexile.com for Path of Exile 1.');
     // oauth: { token, userAgent }; GGG wants OAuth apps to name their client id in the User-Agent
     const headers = { 'User-Agent': oauth?.userAgent || this.userAgent, Accept: 'application/json' };

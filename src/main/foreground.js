@@ -43,6 +43,25 @@ function poeInFront() {
   } catch { return null; }
 }
 
+const GAMES = { poe1: 'Path of Exile', poe2: 'Path of Exile 2' }; // the two games' window titles
+/** Which game is in front and which are running: { front: 'poe1' | 'poe2' | null, open: [...] }. */
+function poeGames() {
+  const a = load();
+  if (!a?.find) return { front: null, open: [] };
+  try {
+    const ids = Object.keys(GAMES);
+    const h = a.fg();
+    // the window class too: a folder or a browser tab can be called "Path of Exile 2"
+    const title = h && read(a.cls, h) === 'POEWindowClass' ? read(a.title, h) : '';
+    return { front: ids.find((g) => GAMES[g] === title) || null, open: ids.filter((g) => a.find('POEWindowClass', GAMES[g])) };
+  } catch { return { front: null, open: [] }; }
+}
+/** The game being played when it isn't the one the app is switched to (mode), else null. */
+function wrongGame({ front, open }, mode) {
+  if (front) return front === mode ? null : front;
+  return open.length && !open.includes(mode) ? open[0] : null;
+}
+
 /** The game's picture on screen in physical pixels {x, y, width, height}, or null (not running, minimised, unknown). */
 function poeRect() {
   const a = load();
@@ -80,4 +99,4 @@ function leftClick() {
   return true;
 }
 
-module.exports = { poeInFront, poeRect, frontRect, leftClick };
+module.exports = { GAMES, poeInFront, poeGames, wrongGame, poeRect, frontRect, leftClick };

@@ -5,6 +5,15 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.21 - 2026-12-26
+
+* If you play PoE2 while the app is set to PoE1 (or the other way round), it now warns you over the game, with a button to switch.
+* PoE2 Expedition price check: prices show up faster after you open a panel.
+* Trade searches from the price check no longer wait behind the app's own background searches.
+- Trade search: watched searches, Expedition gem prices and stash snapshots shared one line with your own searches, so one of them waiting out the trade site's limit could hold yours up. Yours now go first. The trade site's own limits still apply.
+- Wrong game: the warning shows once when you start the other game, and each time you price check in it. With the app set to PoE1, the PoE2 overlays (Expedition, Currency Exchange) never showed and nothing said why.
+- PoE2 Expedition price check: the app looks for a panel twice as often right after a click, tries again sooner when a panel was still opening, and no longer holds the other prices back while it looks up a gem (the gem shows … until its price is in).
+
 ## 3.0.20 - 2026-12-25
 
 * [Map regex] PoE2: new Waystones search. Skip mods you can't run, want the ones you like, and ask for a tier, Item Rarity, Pack Size, Monster Effectiveness and Waystone Drop Chance.

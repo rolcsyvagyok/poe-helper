@@ -1795,6 +1795,7 @@ window.poe.on('networth:updated', () => { if (currentPage === 'networth' || curr
 window.poe.on('filter:rebuilt', () => { if (currentPage === 'filters') go('filters'); });
 // "Show in app" from the price check: the Loot filter at the item's tier, the item picked
 window.poe.on('app:goto', (g) => {
+  if (g?.game) setGame(g.game); // the wrong game warning's button
   if (g?.page === 'filters') { window.showInFilter?.(g); go('filters'); }
   if (g?.page === 'craft') { window.CraftView?.load(g.text); go('craft'); }
 });

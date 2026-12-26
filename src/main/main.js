@@ -397,7 +397,24 @@ async function pobTestHotkey(accelerator) {
   mainWin?.webContents.send('app:goto', { page: 'pob', tab: 'test', text });
 }
 
+// the app is switched to the other game: said once each time that game is started (on the game when it is in front),
+// and on every price check in it, as that would look the item up in the wrong game
+let gameWarned = null;
+function checkGame() {
+  const fg = require('./foreground');
+  const games = fg.poeGames(); const mode = services.gameNow();
+  if (gameWarned === mode || !games.open.includes(gameWarned)) gameWarned = null;
+  const other = fg.wrongGame(games, mode);
+  if (!other || other === gameWarned) return;
+  gameWarned = other;
+  log('wrong game: switched to', mode, 'but open is', other);
+  if (games.front) showOverlayAtCursor({ wrongGame: other });
+  else notify(`${fg.GAMES[other]} is open, but PoE Helper is set to ${other === 'poe2' ? 'PoE1' : 'PoE2'}. Switch it at the top of the app.`);
+}
+
 async function runPriceCheck(text, { compare = false } = {}) {
+  const { front } = require('./foreground').poeGames();
+  if (front && front !== services.gameNow()) { gameWarned = front; showOverlayAtCursor({ wrongGame: front }); return; }
   showOverlayAtCursor({ loading: true });
   // the comparison only on its own hotkey and only when it's switched on: the normal price check never starts PoB
   const wantPob = compare && services.settings.get('pobCompareOn') !== false && /Rarity:\s*(Normal|Magic|Rare|Unique)/i.test(text) && !/^Rarity:\s*Unique[\s\S]*?\nMap Tier:/i.test(text);
@@ -2176,6 +2193,8 @@ function registerIpc() {
   handle('campaign:opacity', (v) => { const o = Math.min(1, Math.max(0.3, Number(v) || 1)); services.settings.set('campaignOpacity', o); campWin?.setOpacity(o); return o; });
   handle('lab:favorite', (diff) => { const v = services.LAB_DIFFS.some((d) => d.id === diff) ? diff : null; services.settings.set('labFavorite', v); return v; });
   handle('lab:opacity', (v) => { const o = Math.min(1, Math.max(0.3, Number(v) || 1)); services.settings.set('labOpacity', o); labWin?.setOpacity(o); return o; });
+  // the wrong game warning's button: the app's window does the switch, as its own PoE1 / PoE2 buttons do
+  handle('game:switch', (g) => { if (g === 'poe1' || g === 'poe2') mainWin?.webContents.send('app:goto', { game: g }); overlay?.hide(); });
   // the price check's App button: show the app, and the item's tier in the Loot filter when it has one
   handle('app:show', (a) => {
     if (!mainWin) return;
@@ -2581,6 +2600,7 @@ app.whenReady().then(async () => {
   startTradeWatch();
   rewards2 = require('./rewards2').createRewards2({ services, log });
   rewards2.apply();
+  setInterval(checkGame, 3000);
   // which league is running: GGG's list knows a new one at once (1 request now and every 3 hours)
   const leagueCheck = () => services.gameNow() === 'poe2' ? Promise.resolve() : services.refreshLeague().then((r) => { if (r.changed) { notify(`New league: PoE Helper now uses ${r.league}.`); } }).catch((e) => log('league check', e.message));
   setTimeout(leagueCheck, 5000);

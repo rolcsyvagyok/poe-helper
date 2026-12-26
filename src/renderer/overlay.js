@@ -42,7 +42,7 @@ const UNID_JEWEL_PIC = { 'Crimson Jewel': 'The Red Dream', 'Viridian Jewel': 'Th
 
 /** Top of the overlay: the item drawn the way your filter draws it on the ground. */
 function header(item, filterHit, br = null, facts = [], priceEl = null) { // eslint-disable-line no-param-reassign
-  const name = item ? (item.rarity === 'Unique' || item.rarity === 'Rare' ? item.name : item.typeLine) : 'Price check';
+  const name = item ? (item.rarity === 'Unique' || item.rarity === 'Rare' ? item.name : item.typeLine) : current?.wrongGame ? 'Wrong game' : 'Price check';
   // an unidentified item whose tier the copy doesn't show: drawn with the best look it can get
   const shownAtSomeTier = item?.unidTier == null && filterHit?.byTier?.find((x) => x.action === 'Show');
   if (shownAtSomeTier && filterHit.action === 'Hide') filterHit = { ...filterHit, action: 'Show', style: shownAtSomeTier.style };
@@ -246,6 +246,13 @@ function render(p) {
   document.body.dataset.game = p.game || 'poe1';
   if (p.loading) {
     mount(root, header(null), h('div', { class: 'ov-body' }, h('div', { class: 'muted' }, h('span', { class: 'spin' }), ' Pricing')));
+    return fit();
+  }
+  if (p.wrongGame) {
+    const [open, set] = p.wrongGame === 'poe2' ? ['2', '1'] : ['1', '2'];
+    mount(root, header(null), h('div', { class: 'ov-body' },
+      h('div', { class: 'warn' }, `⚠ You're playing Path of Exile ${open}, but PoE Helper is set to PoE${set}. Price checks and overlays won't work until you switch.`),
+      h('button', { style: { marginTop: '8px' }, onclick: () => call('game:switch', p.wrongGame) }, `Switch to PoE${open}`)));
     return fit();
   }
   if (p.error && !p.item) {
