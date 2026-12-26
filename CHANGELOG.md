@@ -7,9 +7,15 @@ button to that page. Lines starting with `- ` are the full notes.
 
 ## 3.0.21 - 2026-12-26
 
+* [Temple builder] PoE2: new Temple builder. Open the Temple Console in game and numbers on it show where each of your cards goes: the best for the temple you have, an Atziri rush, or a juiced temple.
 * If you play PoE2 while the app is set to PoE1 (or the other way round), it now warns you over the game, with a button to switch.
 * PoE2 Expedition price check: prices show up faster after you open a panel.
 * Trade searches from the price check no longer wait behind the app's own background searches.
+- Temple builder, medallions: the console also shows where each medallion goes: LOCK on the room to save, UP on the room to raise, USE or SAVE for the others. A medallion that adds a room is planned with your cards; an Atziri rush saves it while a lock holds your road.
+- Temple builder over the game: click the Royal Access Chamber card at the Architect's console and the best of the tiles it can go on is marked KEY.
+- Temple builder over the game: a card that has to wait for another one is fainter and says "after 2".
+- Temple builder over the game: the app reads your rooms, cards and medallions from the screen while the console is open. It only shows, it never clicks or places anything. A room it can't recognise is marked ?: pick it on the Temple builder page. Pick the goal, or switch it off, on that page.
+- Temple builder (PoE2, under Guides): Best for my temple works out all your cards together and says which rooms they raise. Atziri rush shows the shortest path to the Architect and then Atziri, where to put the key room, and where your leftover rooms protect that path: closing the temple only takes dead ends and rooms in a loop, so they go on the end of the road and as separate dead ends. It says when a road tile is still open to be taken. Juice the temple builds RsFearless's snake from Fubgun's 1.0 guide: the road first, then each room on its tile, and spare cards as bait on the left. Your temple is remembered; right click a room to remove it after a run. Sources are linked on the page.
 - Trade search: watched searches, Expedition gem prices and stash snapshots shared one line with your own searches, so one of them waiting out the trade site's limit could hold yours up. Yours now go first. The trade site's own limits still apply.
 - Wrong game: the warning shows once when you start the other game, and each time you price check in it. With the app set to PoE1, the PoE2 overlays (Expedition, Currency Exchange) never showed and nothing said why.
 - PoE2 Expedition price check: the app looks for a panel twice as often right after a click, tries again sooner when a panel was still opening, and no longer holds the other prices back while it looks up a gem (the gem shows … until its price is in).

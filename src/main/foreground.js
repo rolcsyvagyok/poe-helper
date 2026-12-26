@@ -99,4 +99,37 @@ function leftClick() {
   return true;
 }
 
-module.exports = { GAMES, poeInFront, poeGames, wrongGame, poeRect, frontRect, leftClick };
+let gdi;
+/** The game's own picture, without anything drawn over it: { w, h, data (BGRA) }, or null. */
+function poeShot() {
+  const a = load();
+  if (!a?.find) return null;
+  let h; let dc; let mem; let bmp; let old;
+  try {
+    if (!gdi) {
+      const koffi = require('koffi');
+      const u = koffi.load('user32.dll'); const g = koffi.load('gdi32.dll');
+      gdi = {
+        getDC: u.func('intptr_t __stdcall GetDC(intptr_t hWnd)'), releaseDC: u.func('int __stdcall ReleaseDC(intptr_t hWnd, intptr_t dc)'),
+        print: u.func('bool __stdcall PrintWindow(intptr_t hWnd, intptr_t dc, uint32 flags)'),
+        memDC: g.func('intptr_t __stdcall CreateCompatibleDC(intptr_t dc)'), bitmap: g.func('intptr_t __stdcall CreateCompatibleBitmap(intptr_t dc, int w, int h)'),
+        select: g.func('intptr_t __stdcall SelectObject(intptr_t dc, intptr_t o)'), del: g.func('bool __stdcall DeleteObject(intptr_t o)'), delDC: g.func('bool __stdcall DeleteDC(intptr_t dc)'),
+        bits: g.func('int __stdcall GetDIBits(intptr_t dc, intptr_t bmp, uint32 start, uint32 lines, _Out_ uint8_t *bits, _Inout_ uint8_t *info, uint32 usage)'),
+      };
+    }
+    const r = poeRect();
+    h = a.find('POEWindowClass', null);
+    if (!r || !h) return null;
+    dc = gdi.getDC(h); mem = gdi.memDC(dc); bmp = gdi.bitmap(dc, r.width, r.height); old = gdi.select(mem, bmp);
+    if (!gdi.print(h, mem, 3)) return null; // the window's inside, drawn by the graphics card
+    gdi.select(mem, old); old = null; // GetDIBits wants it out of the DC
+    const info = Buffer.alloc(64); // BITMAPINFOHEADER: 32 bit, top row first
+    info.writeInt32LE(40, 0); info.writeInt32LE(r.width, 4); info.writeInt32LE(-r.height, 8); info.writeInt16LE(1, 12); info.writeInt16LE(32, 14);
+    const data = Buffer.alloc(r.width * r.height * 4);
+    return gdi.bits(mem, bmp, 0, r.height, data, info, 0) === r.height ? { w: r.width, h: r.height, data } : null;
+  } catch { return null; } finally {
+    try { if (old) gdi.select(mem, old); if (bmp) gdi.del(bmp); if (mem) gdi.delDC(mem); if (dc) gdi.releaseDC(h, dc); } catch { /* nothing to free */ }
+  }
+}
+
+module.exports = { GAMES, poeShot, poeInFront, poeGames, wrongGame, poeRect, frontRect, leftClick };

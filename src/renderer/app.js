@@ -5,7 +5,7 @@ const S = { settings: {}, league: '', divine: null, usage: null, history: [], so
 const $ = (id) => document.getElementById(id);
 
 // ---------------- navigation ----------------
-const pages = { poe2: renderPoe2, dashboard: renderOverview, networth: renderNetworth, farm: () => window.Farm.renderFarm(), atlas: () => window.AtlasView.render(), lab: () => window.LabView.renderLabPage(), campaign: () => window.CampaignView.renderCampaignPage(), builds: () => window.BuildsView.render(), macros: renderMacros, trade: renderTrade, collection: () => window.CollectionView.render(), regex: () => window.RegexView.renderRegexPage(), craft: () => window.CraftView.render(), pob: () => window.PobView.render(), filters: renderFilters, autotier: () => window.renderAutoTier(), designer: renderDesigner, settings: renderSettings };
+const pages = { poe2: renderPoe2, dashboard: renderOverview, networth: renderNetworth, farm: () => window.Farm.renderFarm(), atlas: () => window.AtlasView.render(), lab: () => window.LabView.renderLabPage(), campaign: () => window.CampaignView.renderCampaignPage(), builds: () => window.BuildsView.render(), temple: () => window.TempleView.render(), macros: renderMacros, trade: renderTrade, collection: () => window.CollectionView.render(), regex: () => window.RegexView.renderRegexPage(), craft: () => window.CraftView.render(), pob: () => window.PobView.render(), filters: renderFilters, autotier: () => window.renderAutoTier(), designer: renderDesigner, settings: renderSettings };
 let currentPage = 'dashboard';
 
 // menu icons
@@ -91,7 +91,7 @@ function drawGame() {
   // prices: chaos in PoE1, exalted in PoE2
   window.UI.setUnits(g === 'poe2' ? { small: 'ex', big: 'div' } : null);
   // PoE2: the pages that work for it
-  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'farm', 'filters', 'autotier', 'designer', 'collection', 'macros', 'pob', 'campaign', 'builds', 'regex', 'settings'].includes(b.dataset.page) : ['poe2', 'campaign', 'builds'].includes(b.dataset.page); });
+  document.querySelectorAll('#nav button[data-page]').forEach((b) => { b.hidden = g === 'poe2' ? !['dashboard', 'farm', 'filters', 'autotier', 'designer', 'collection', 'macros', 'pob', 'campaign', 'builds', 'temple', 'regex', 'settings'].includes(b.dataset.page) : ['poe2', 'campaign', 'builds', 'temple'].includes(b.dataset.page); });
   // the Regex page: waystones, tablets and gear in PoE2
   const rx = document.querySelector('#nav button[data-page="regex"] .nav-label');
   if (rx) rx.textContent = 'Regex';
@@ -372,6 +372,7 @@ const NOTE_PLACES = [
   [/Levelling|Builds/, 'Builds', { page: 'builds' }],
   [/Levelling/, 'Levelling', { page: 'builds' }], // 1.0.192's notes name it so
   [/Campaign/, 'Campaign', { page: 'campaign' }],
+  [/Temple builder/, 'Temple builder', { page: 'temple' }],
 ];
 function noteGo(t) {
   if (t.page) return go(t.page);

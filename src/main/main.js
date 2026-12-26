@@ -249,7 +249,7 @@ function lockNavigation(win) {
 function openExternal(url) {
   try {
     const u = new URL(url);
-    const ok = u.protocol === 'https:' && /(^|\.)(pathofexile\.com|poe\.ninja|github\.com|poewiki\.net|filterblade\.xyz|poelab\.com|pobb\.in|pob\.codes|poeatlasplanner\.com|maxroll\.gg|mobalytics\.gg|claude\.com|youtube\.com|docs\.google\.com)$/.test(u.hostname);
+    const ok = u.protocol === 'https:' && /(^|\.)(pathofexile\.com|poe\.ninja|github\.com|poewiki\.net|poe2wiki\.net|poe2db\.tw|filterblade\.xyz|poelab\.com|pobb\.in|pob\.codes|poeatlasplanner\.com|maxroll\.gg|mobalytics\.gg|claude\.com|youtube\.com|docs\.google\.com)$/.test(u.hostname);
     if (ok) shell.openExternal(u.toString());
   } catch { /* ignore */ }
 }
@@ -857,6 +857,7 @@ function applyFilterWatch() {
 // Discord can share one app window, and then the price check (its own window on top of the game) isn't in
 // it. This window shows the game's part of the screen, popups included, so you share this one instead.
 let streamWin = null;
+let temple2 = null; // the PoE2 Temple Console overlay (temple2.js)
 let rewards2 = null; // the PoE2 reward overlay (rewards2.js)
 function openStreamWin() {
   if (streamWin && !streamWin.isDestroyed()) { streamWin.show(); streamWin.focus(); return; }
@@ -1356,7 +1357,8 @@ function registerIpc() {
     if ('startWithWindows' in clean) applyLoginItem();
     if ('autoSnapshotMin' in clean || 'clientLogPath' in clean) applyAutoSnapshot();
     if (gameSwitched || 'clientLogPath2' in clean) applyCampaignTail();
-    if (gameSwitched) rewards2?.apply();
+    if (gameSwitched || 'temple2' in clean) temple2?.apply();
+    if (gameSwitched || clean.temple2?.overlay === false) rewards2?.apply(); // after temple2: it ends the shared text reader when it has no use left
     if (gameSwitched || 'baseFilter' in clean || 'filterDir' in clean || 'autoWatchFilter' in clean || 'hideFractured' in clean || 'hideSynthesised' in clean) {
       applyFilterWatch();
       if (services.filters.basePath()) { try { services.filters.write(); } catch (e) { log('write after choosing filter', e.message); } }
@@ -2600,6 +2602,8 @@ app.whenReady().then(async () => {
   startTradeWatch();
   rewards2 = require('./rewards2').createRewards2({ services, log });
   rewards2.apply();
+  temple2 = require('./temple2').createTemple2({ services, log, dir: app.getPath('userData'), ocr: (area) => rewards2.ocr(area), onRead: (t) => { try { mainWin?.webContents.send('temple2:read', t); } catch { /* closed */ } } });
+  temple2.apply();
   setInterval(checkGame, 3000);
   // which league is running: GGG's list knows a new one at once (1 request now and every 3 hours)
   const leagueCheck = () => services.gameNow() === 'poe2' ? Promise.resolve() : services.refreshLeague().then((r) => { if (r.changed) { notify(`New league: PoE Helper now uses ${r.league}.`); } }).catch((e) => log('league check', e.message));

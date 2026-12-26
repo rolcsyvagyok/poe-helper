@@ -553,7 +553,7 @@ function createRewards2({ services, log = () => {} }) {
     return services.settings.get('rewards2');
   }
 
-  return { apply, stop, set, tick };
+  return { apply, stop, set, tick, ocr };
 }
 
 module.exports = { createRewards2 };

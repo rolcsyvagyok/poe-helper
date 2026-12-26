@@ -10,7 +10,7 @@ const INVOKE = new Set([
   'rewards2:set', 'ritual2:filter',
   'lab:get', 'lab:favorite', 'lab:show', 'lab:hide', 'lab:opacity', 'overlay:hide', 'overlay:resize', 'overlay:keep', 'overlay:snapshotCompare', 'overlay:resetPos', 'shell:open', 'app:show', 'game:switch', 'app:error', 'app:openLogs', 'app:report',
 ]);
-const EVENTS = new Set(['pob:copied', 'prices:units', 'app:version', 'app:changelog', 'app:notesSeen', 'update:status', 'lab:pick', 'campaign:changed', 'overlay:kept', 'overlay:show', 'overlay:pob', 'pob:buildsChanged', 'toast', 'networth:updated', 'filter:rebuilt', 'history:updated', 'gameSounds:changed', 'uiTheme:changed', 'app:goto', 'pob:changed', 'trade:watched', 'pob:findProgress', 'rewards2:show']);
+const EVENTS = new Set(['pob:copied', 'prices:units', 'app:version', 'app:changelog', 'app:notesSeen', 'update:status', 'lab:pick', 'campaign:changed', 'overlay:kept', 'overlay:show', 'overlay:pob', 'pob:buildsChanged', 'toast', 'networth:updated', 'filter:rebuilt', 'history:updated', 'gameSounds:changed', 'uiTheme:changed', 'app:goto', 'pob:changed', 'trade:watched', 'pob:findProgress', 'rewards2:show', 'temple2:show', 'temple2:read']);
 
 contextBridge.exposeInMainWorld('poe', {
   async call(channel, ...args) {
