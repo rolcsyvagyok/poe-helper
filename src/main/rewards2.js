@@ -116,7 +116,8 @@ function createRewards2({ services, log = () => {} }) {
   // your own price checks for minutes. The overlay is read again when a price comes in.
   const GEM_FRESH = 6 * HOUR; const GEM_KEEP = 3 * 24 * HOUR;
   const gemAsked = new Map(); // key -> when asked
-  const gemWaiting = []; const gemPending = new Set(); let gemBusy = false; let gemTimer = null;
+  const gemWaiting = []; const gemPending = new Set(); const gemLooking = new Set(); // looking: its name or saved price
+  let gemBusy = false; let gemTimer = null;
   function gemPump() {
     if (gemBusy || gemTimer || !gemWaiting.length) return;
     const lim = services.ggg2.limiter;
@@ -143,12 +144,13 @@ function createRewards2({ services, log = () => {} }) {
       const known = gemFound.get(key);
       if (known && Date.now() - known.at < GEM_FRESH) continue;
       if (Date.now() - (gemAsked.get(key) || 0) < 5 * 60 * 1000) continue;
-      gemAsked.set(key, Date.now());
+      gemAsked.set(key, Date.now()); gemLooking.add(key);
       const names = gemNameList || (await gemNameLoad());
       // OCR slips: the trade site's own gem name, closest by letters
       const type = names.find((n) => R.norm(n) === g.type) || names.find((n) => R.norm(n) === R.closest(g.type, names.map(R.norm), 0.8));
-      if (!type) { log('rewards2 gem not on trade', g.type); continue; }
+      if (!type) { log('rewards2 gem not on trade', g.type); gemLooking.delete(key); continue; }
       const had = await services.poe2.gemSaved(type, g.level).catch(() => null);
+      gemLooking.delete(key);
       if (had && Date.now() - had.at < GEM_KEEP) {
         gemFound.set(key, had);
         if (had.ex != null) t.set(key, had.ex);
@@ -225,9 +227,10 @@ function createRewards2({ services, log = () => {} }) {
     services.settings.set('rewards2', { ...(services.settings.get('rewards2') || {}), spots: { ...spots } });
   }
   // runs beside the quick checks (its own OCR process); when it finds a panel, the panel is read at once
-  let searching = false;
+  // just after a click it looks twice as often, as a click is what opens a panel
+  let searching = false; let clickAt = 0;
   function searchSoon(kinds) {
-    if (searching || !kinds.length || Date.now() - lastSearch < 2000) return;
+    if (searching || !kinds.length || Date.now() - lastSearch < (Date.now() - clickAt < 3000 ? 1000 : 2000)) return;
     searching = true;
     search(kinds).then((hit) => { if (hit) setTimeout(tick, 0); }).catch((e) => log('rewards2 search', e.message)).finally(() => { searching = false; });
   }
@@ -477,7 +480,7 @@ function createRewards2({ services, log = () => {} }) {
       if (foreground.poeInFront() === false) { send({ blocks: [] }); return; }
       const c = conf();
       const want = KINDS.filter((k) => c[k] && !found[k]);
-      for (const k of want) if (Date.now() - (probeMiss[k] || 0) > 3000) await probe(k);
+      for (const k of want) if (Date.now() - (probeMiss[k] || 0) > 1000) await probe(k);
       searchSoon(want.filter((k) => !found[k]));
       const blocks = []; let display = null;
       const ex = c.exchange && found.exchange ? await readExchange() : null;
@@ -492,10 +495,15 @@ function createRewards2({ services, log = () => {} }) {
         const p = c[k] && found[k] ? await readPanel(k) : null;
         if (!p) continue;
         display = display || screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: p.area.x, y: p.area.y }));
-        if (k === 'prices') await gemPrices(p.lines);
+        // the gem list or the league can need a request: the other rows don't wait for it, the gems follow
+        if (k === 'prices') {
+          let late = false;
+          const gems = gemPrices(p.lines).catch((e) => log('rewards2 gems', e.message)).then(() => { if (late) setTimeout(tick, 0); });
+          await Promise.race([gems, new Promise((r) => { setTimeout(() => { late = true; r(); }, 150); })]);
+        }
         const rows = k === 'prices' ? R.priceRows(p.lines, await prices(), divineEx, c.unit === 'chaos' ? 'chaos' : 'ex') : R.rumourRows(p.lines, await rumourList());
         // a gem being searched shows "…" only when it has no saved price to show meanwhile
-        for (const r of rows) if (gemPending.has(r.name) && !table?.has(r.name)) r.label = '…';
+        for (const r of rows) if ((gemPending.has(r.name) || gemLooking.has(r.name)) && !table?.has(r.name)) r.label = '…';
         blocks.push({ kind: k, rows: place(p.area, display, rows, p.left, p.lines) });
       }
       send({ blocks, display });
@@ -506,7 +514,7 @@ function createRewards2({ services, log = () => {} }) {
   }
   // a click often closes the panel (or clicks away from it): read again at once instead of on the next second,
   // so the prices don't stay up after it. Not hidden on the click itself, so clicks inside the panel don't blink.
-  const onClick = (kind) => { if (kind === 'down' && win && !win.isDestroyed() && win.isVisible()) setTimeout(tick, 250); };
+  const onClick = (kind) => { if (kind === 'down') clickAt = Date.now(); if (kind === 'down' && win && !win.isDestroyed() && win.isVisible()) setTimeout(tick, 250); };
   // every LOOK ms: while a panel is up, it is read again only once a TICK; while none is, its old spot is checked
   const poll = () => {
     if (busy) return;
@@ -545,7 +553,7 @@ function createRewards2({ services, log = () => {} }) {
     return services.settings.get('rewards2');
   }
 
-  return { apply, stop, set, tick };
+  return { apply, stop, set, tick, ocr };
 }
 
 module.exports = { createRewards2 };

@@ -165,7 +165,7 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     const q = { query: { type, status: { option: settings.get('tradeStatus') || 'securable' },
       filters: { ...(level ? { misc_filters: { filters: { gem_level: { min: level, max: level } } } } : {}), trade_filters: { filters: { price: { option: 'exalted_divine' } } } } }, sort: { price: 'asc' } };
     const res = await ggg2.tradeSearch(league, q);
-    const ex = res.result?.length ? T2.summarizeListings2(await ggg2.tradeFetch(res.id, res.result.slice(0, 10)), await rates(league)).median : null;
+    const ex = res.result?.length ? T2.summarizeListings2(await ggg2.tradeFetch(res.id, res.result.slice(0, 10), { interactive: false }), await rates(league)).median : null;
     cache.set(key, ex);
     return ex;
   }

@@ -249,7 +249,7 @@ function lockNavigation(win) {
 function openExternal(url) {
   try {
     const u = new URL(url);
-    const ok = u.protocol === 'https:' && /(^|\.)(pathofexile\.com|poe\.ninja|github\.com|poewiki\.net|filterblade\.xyz|poelab\.com|pobb\.in|pob\.codes|poeatlasplanner\.com|maxroll\.gg|mobalytics\.gg|claude\.com|youtube\.com|docs\.google\.com)$/.test(u.hostname);
+    const ok = u.protocol === 'https:' && /(^|\.)(pathofexile\.com|poe\.ninja|github\.com|poewiki\.net|poe2wiki\.net|poe2db\.tw|filterblade\.xyz|poelab\.com|pobb\.in|pob\.codes|poeatlasplanner\.com|maxroll\.gg|mobalytics\.gg|claude\.com|youtube\.com|docs\.google\.com)$/.test(u.hostname);
     if (ok) shell.openExternal(u.toString());
   } catch { /* ignore */ }
 }
@@ -397,7 +397,24 @@ async function pobTestHotkey(accelerator) {
   mainWin?.webContents.send('app:goto', { page: 'pob', tab: 'test', text });
 }
 
+// the app is switched to the other game: said once each time that game is started (on the game when it is in front),
+// and on every price check in it, as that would look the item up in the wrong game
+let gameWarned = null;
+function checkGame() {
+  const fg = require('./foreground');
+  const games = fg.poeGames(); const mode = services.gameNow();
+  if (gameWarned === mode || !games.open.includes(gameWarned)) gameWarned = null;
+  const other = fg.wrongGame(games, mode);
+  if (!other || other === gameWarned) return;
+  gameWarned = other;
+  log('wrong game: switched to', mode, 'but open is', other);
+  if (games.front) showOverlayAtCursor({ wrongGame: other });
+  else notify(`${fg.GAMES[other]} is open, but PoE Helper is set to ${other === 'poe2' ? 'PoE1' : 'PoE2'}. Switch it at the top of the app.`);
+}
+
 async function runPriceCheck(text, { compare = false } = {}) {
+  const { front } = require('./foreground').poeGames();
+  if (front && front !== services.gameNow()) { gameWarned = front; showOverlayAtCursor({ wrongGame: front }); return; }
   showOverlayAtCursor({ loading: true });
   // the comparison only on its own hotkey and only when it's switched on: the normal price check never starts PoB
   const wantPob = compare && services.settings.get('pobCompareOn') !== false && /Rarity:\s*(Normal|Magic|Rare|Unique)/i.test(text) && !/^Rarity:\s*Unique[\s\S]*?\nMap Tier:/i.test(text);
@@ -840,6 +857,7 @@ function applyFilterWatch() {
 // Discord can share one app window, and then the price check (its own window on top of the game) isn't in
 // it. This window shows the game's part of the screen, popups included, so you share this one instead.
 let streamWin = null;
+let temple2 = null; // the PoE2 Temple Console overlay (temple2.js)
 let rewards2 = null; // the PoE2 reward overlay (rewards2.js)
 function openStreamWin() {
   if (streamWin && !streamWin.isDestroyed()) { streamWin.show(); streamWin.focus(); return; }
@@ -1339,7 +1357,8 @@ function registerIpc() {
     if ('startWithWindows' in clean) applyLoginItem();
     if ('autoSnapshotMin' in clean || 'clientLogPath' in clean) applyAutoSnapshot();
     if (gameSwitched || 'clientLogPath2' in clean) applyCampaignTail();
-    if (gameSwitched) rewards2?.apply();
+    if (gameSwitched || 'temple2' in clean) temple2?.apply();
+    if (gameSwitched || clean.temple2?.overlay === false) rewards2?.apply(); // after temple2: it ends the shared text reader when it has no use left
     if (gameSwitched || 'baseFilter' in clean || 'filterDir' in clean || 'autoWatchFilter' in clean || 'hideFractured' in clean || 'hideSynthesised' in clean) {
       applyFilterWatch();
       if (services.filters.basePath()) { try { services.filters.write(); } catch (e) { log('write after choosing filter', e.message); } }
@@ -2176,6 +2195,8 @@ function registerIpc() {
   handle('campaign:opacity', (v) => { const o = Math.min(1, Math.max(0.3, Number(v) || 1)); services.settings.set('campaignOpacity', o); campWin?.setOpacity(o); return o; });
   handle('lab:favorite', (diff) => { const v = services.LAB_DIFFS.some((d) => d.id === diff) ? diff : null; services.settings.set('labFavorite', v); return v; });
   handle('lab:opacity', (v) => { const o = Math.min(1, Math.max(0.3, Number(v) || 1)); services.settings.set('labOpacity', o); labWin?.setOpacity(o); return o; });
+  // the wrong game warning's button: the app's window does the switch, as its own PoE1 / PoE2 buttons do
+  handle('game:switch', (g) => { if (g === 'poe1' || g === 'poe2') mainWin?.webContents.send('app:goto', { game: g }); overlay?.hide(); });
   // the price check's App button: show the app, and the item's tier in the Loot filter when it has one
   handle('app:show', (a) => {
     if (!mainWin) return;
@@ -2581,6 +2602,9 @@ app.whenReady().then(async () => {
   startTradeWatch();
   rewards2 = require('./rewards2').createRewards2({ services, log });
   rewards2.apply();
+  temple2 = require('./temple2').createTemple2({ services, log, dir: app.getPath('userData'), ocr: (area) => rewards2.ocr(area), onRead: (t) => { try { mainWin?.webContents.send('temple2:read', t); } catch { /* closed */ } } });
+  temple2.apply();
+  setInterval(checkGame, 3000);
   // which league is running: GGG's list knows a new one at once (1 request now and every 3 hours)
   const leagueCheck = () => services.gameNow() === 'poe2' ? Promise.resolve() : services.refreshLeague().then((r) => { if (r.changed) { notify(`New league: PoE Helper now uses ${r.league}.`); } }).catch((e) => log('league check', e.message));
   setTimeout(leagueCheck, 5000);

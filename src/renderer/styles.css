@@ -2724,3 +2724,72 @@ body.rw { background: transparent !important; /* over a theme's scene */ overflo
 .qa-bar[hidden] { display: none; }
 .qa-bar span { font: 600 13px/1 var(--ui); letter-spacing: 0; }
 .qa-bar:not([hidden]) + .app { height: calc(100vh - 40px); }
+/* PoE2 Temple builder: the console's diamond, Atziri top right, the entrance bottom left */
+.tp-now { margin-bottom: 12px; }
+.tp-cols { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; align-items: start; }
+.tp-side { display: grid; gap: 10px; }
+.tp-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tp-card { all: unset; box-sizing: border-box; cursor: pointer; display: grid; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; line-height: 1.3; }
+.tp-card .small { font-size: 11px; }
+.tp-card:hover { background: var(--raised); }
+.tp-card.on { border-color: var(--accent); background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
+.tp-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tp-pick { position: relative; display: grid; }
+.tp-pick .tp-card { padding-right: 30px; }
+.tp-add { position: absolute; right: 3px; top: 3px; width: 24px; height: 24px; padding: 0; font-size: 16px; line-height: 1; }
+.tp-hand { margin-bottom: 12px; display: grid; gap: 8px; }
+.tp-hand ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tp-hand li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.tp-hand li > span { flex: 1; }
+.tp-n { width: 18px; text-align: right; color: var(--warn); }
+.tp-boardwrap { overflow-x: auto; }
+.tp-board { position: relative; min-width: 700px; max-width: 1000px; margin: 0 auto; aspect-ratio: 4 / 3; }
+/* a tile is a diamond, a ninth of the board; its line is a second diamond behind the fill */
+.tp-tile { all: unset; box-sizing: border-box; position: absolute; width: 11.111%; height: 11.111%; margin: 0; display: grid; place-content: center; justify-items: center; text-align: center; font-size: 11px; line-height: 1.15; color: var(--faint); background: var(--line-soft); clip-path: polygon(50% 2%, 98% 50%, 50% 98%, 2% 50%); isolation: isolate; }
+.tp-tile::before { content: ''; position: absolute; inset: 1px; z-index: -1; background: var(--ink); clip-path: inherit; }
+button.tp-tile:not(:disabled) { cursor: pointer; }
+.tp-tile.ghost { color: var(--muted); font-style: italic; background: repeating-linear-gradient(90deg, var(--muted) 0 5px, transparent 5px 10px); }
+.tp-tile.full, .tp-tile.start, .tp-atziri { color: var(--text); font-weight: 600; background: var(--good); }
+.tp-tile.full::before, .tp-tile.start::before, .tp-atziri::before { background: #1b2f4a; }
+.tp-tile.k-path { background: var(--faint); }
+.tp-tile.k-path::before { background: #2b2e37; }
+.tp-tile.k-architect, .tp-tile.k-key, .tp-atziri { background: var(--warn); }
+.tp-tile.k-architect::before, .tp-tile.k-key::before, .tp-atziri::before { background: #3d3115; }
+.tp-tile.off span { text-decoration: line-through; opacity: .7; }
+.tp-tile.spot { color: var(--text); background: var(--warn); }
+.tp-tile.spot::before { inset: 2px; }
+.tp-tile.best { font-weight: 700; }
+.tp-tile.best::before { inset: 3px; background: #5a4310; }
+.tp-rank { position: absolute; top: 14%; left: 0; right: 0; color: var(--warn); font-size: 13px; }
+button.tp-tile:hover:not(:disabled), button.tp-tile:focus-visible { filter: brightness(1.45); }
+button.tp-tile:focus-visible { background: #fff; }
+.tp-steps { margin-top: 12px; display: grid; gap: 8px; }
+.tp-steps ol { margin: 0; padding-left: 20px; }
+@media (max-width: 1350px) { .tp-cols { grid-template-columns: 1fr; } .tp-cards { grid-template-columns: repeat(4, 1fr); } }
+.tp-over { gap: 8px; margin-bottom: 12px; }
+/* the Temple builder over the game's console (temple2.html); --k is the console's size against 2560x1440 */
+body.t2 { background: transparent; overflow: hidden; margin: 0; }
+#t2 { position: fixed; inset: 0; color: #fff; font: 600 calc(17px * var(--k, 1))/1.3 var(--ui); text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+#t2 > div { position: absolute; }
+.t2-tile { width: calc(134px * var(--k)); height: calc(116px * var(--k)); transform: translate(-50%, -50%); display: grid; place-content: center; justify-items: center; text-align: center; }
+/* a thin outline inside the tile and nothing filled: the game lights the tile's own edge up while you hold a card */
+.t2-tile::before { content: ''; position: absolute; inset: calc(20px * var(--k)); z-index: -1; background: #ffb347; opacity: .85; clip-path: polygon(evenodd, 50% 0, 100% 50%, 50% 100%, 0 50%, 50% 0, 50% 6%, 6% 50%, 50% 94%, 94% 50%, 50% 6%); }
+.t2-tile > b { font-size: calc(30px * var(--k)); line-height: 1; color: #ffb347; }
+/* can't be placed yet: fainter, with the step it waits for */
+.t2-tile.wait { color: #fff; font-size: calc(15px * var(--k)); font-weight: 650; line-height: 1.1; }
+.t2-tile.wait::before { opacity: .4; }
+.t2-tile.road::before { inset: calc(38px * var(--k)); background: #6db3ff; }
+.t2-tile.ask::before { content: none; }
+.t2-tile.ask > b { color: #fff; background: #1b5fb8; padding: 0 calc(8px * var(--k)); border-radius: 4px; }
+.t2-card { transform: translate(calc(98px * var(--k)), -50%); width: calc(44px * var(--k)); height: calc(44px * var(--k)); display: grid; place-content: center; border-radius: 50%; border: 2px solid #ffb347; background: #0d2036; color: #ffb347; font-size: calc(26px * var(--k)); font-weight: 750; }
+.t2-card.key { font-size: calc(16px * var(--k)); }
+.t2-card.skip { border: 2px dashed #9aa7b8; color: #c5cedb; }
+.t2-box { box-sizing: border-box; width: calc(410px * var(--k)); padding: calc(10px * var(--k)) calc(12px * var(--k)); border-radius: 6px; background: #0b111be0; border: 1px solid #3a4a60; font-weight: 500; }
+.t2-box > b { color: #ffb347; }
+/* medallions: the same word under the medallion and on its tile */
+.t2-tag { transform: translate(-50%, calc(30px * var(--k))); padding: 0 calc(8px * var(--k)); border-radius: 4px; background: #1b5fb8; color: #fff; font-size: calc(17px * var(--k)); font-weight: 750; box-shadow: 0 0 0 1px #8fc0ff; }
+.t2-tag.on { transform: translate(-50%, calc(14px * var(--k))); }
+.t2-tag.save { background: #0d2036; color: #c5cedb; box-shadow: 0 0 0 1px #9aa7b8; }
+.t2-why.medal > b { color: #8fc0ff; }
+.t2-why.guard { color: #ffb347; }
+.t2-why { margin-top: calc(4px * var(--k)); font-size: calc(14px * var(--k)); color: #dbe3ee; }

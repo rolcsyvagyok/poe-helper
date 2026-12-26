@@ -47,7 +47,8 @@ class RateLimiter {
     this.now = now;
     this.sleep = sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.buckets = new Map();
-    this.queue = Promise.resolve();
+    this.queue = Promise.resolve(); // background work
+    this.quick = Promise.resolve(); // what you are waiting for: never behind background work that waits out a limit
     this.stats = { total: 0, byKey: {}, throttledMs: 0, last429: null };
   }
 
@@ -71,8 +72,9 @@ class RateLimiter {
       const allowed = Math.max(1, Math.floor(r.maxHits * safety));
       const windowStart = t - r.period * 1000;
       const inWindow = b.hits.filter((h) => h > windowStart).sort((x, y) => x - y);
-      if (inWindow.length + b.inFlight >= allowed) {
-        const idx = inWindow.length + b.inFlight - allowed;
+      // a request still running is already in hits
+      if (inWindow.length >= allowed) {
+        const idx = inWindow.length - allowed;
         const oldest = inWindow[Math.min(idx, inWindow.length - 1)] ?? t;
         wait = Math.max(wait, oldest + r.period * 1000 - t + 50);
       }
@@ -83,7 +85,8 @@ class RateLimiter {
   /**
    * Run `fn` (which performs the HTTP request and returns {response, ...})
    * under the limiter. `fn` must return an object with `headers` and `status`.
-   * Requests are serialized per limiter so waits are predictable.
+   * Requests are serialized so waits are predictable, in two lines: those with their own `safety` (you clicked
+   * them) and the rest. Both count against the same limits.
    */
   schedule(key, fn, { safety } = {}) {
     const opts = safety != null ? { safety } : {};
@@ -108,8 +111,9 @@ class RateLimiter {
         this.prune(b);
       }
     };
-    const p = this.queue.then(run, run);
-    this.queue = p.catch(() => {});
+    const line = safety != null ? 'quick' : 'queue';
+    const p = this[line].then(run, run);
+    this[line] = p.catch(() => {});
     return p;
   }
 
