@@ -96,6 +96,19 @@ function renderPanel(box, prep, { text, divine, onFit }) {
   // the lines of one mod ("Socketed Gems are Supported by Level 20 Burning Damage Support" + "35% increased Burning
   // Damage" is the one Elder mod "of the Elder"): one tick box for all of them, the lines drawn as one block
   const rowsOf = new Map(); // mod -> its row element
+  // a fractured mod's mark. PoE2: a switch with the Fracturing Orb's picture (loaded like every item's), faded for fractured
+  // or not (to start), bright in a frame for fractured only
+  function fracMark(block, tick) {
+    if (!block[0].fracIds) return h('span', { class: 'tp-frac' }, block[0].fracOnly ? 'fractured only' : 'fractured');
+    const b = h('button', { type: 'button', class: 'tp-orb', 'aria-label': 'Fractured only', onclick: () => { const on = !block[0].fracOnly; for (const x of block) x.fracOnly = on; draw(); if (on) tick(); } }, window.UI.itemPic('Fracturing Orb', { size: 20, hint: 'Currency' }));
+    const draw = () => {
+      const on = block[0].fracOnly;
+      b.setAttribute('aria-pressed', String(on));
+      b.title = on ? 'Fractured only. Click for fractured or not' : 'Fractured or not. Click for fractured only';
+    };
+    draw();
+    return b;
+  }
   function siblings(m) {
     // (lines counted in a total stay with lines counted in a total: Urchin's armour and life)
     // (a unique's lines are separate mods even under one header: Sublime Vision's aura effect, curse and aura)
@@ -122,8 +135,9 @@ function renderPanel(box, prep, { text, divine, onFit }) {
     };
     // a fractured mod in the game's fractured colour, with a mark so it doesn't rest on colour alone
     const frac = m.group === 'fractured';
-    const row = h('div', { class: 'tp-mod' + (m.enabled ? ' on' : '') + (m.unmatched ? ' unmatched' : '') + (frac ? ' fractured' : '') + (m.foulborn ? ' foulborn' : '') + (m.key ? ' key' : '') + (m.mercSupport ? ' tp-sub' : '') + (m.rating ? ` tp-r-${m.rating}` : ''), title: m.unmatched ? 'This mod can\'t be searched on the trade site' : frac ? `Fractured mod: ${m.statText || m.text}` : m.statText || '' },
-      h('label', { class: 'tp-mod-main' }, cb, tierBadge(m), h('span', { class: 'tp-text' }, m.text, frac ? h('span', { class: 'tp-frac' }, 'fractured') : null, m.fracAny ? h('span', { class: 'tp-frac any', title: 'The same mod, fractured or not' }, 'fractured or not') : null, m.foulborn ? h('span', { class: 'tp-foulmark' }, 'Foulborn') : null, m.key ? h('span', { class: 'tp-keymark', title: 'More monster life means a bigger reward: this sets the price as much as the reward does' }, '★ raises the reward') : null)),
+    const row = h('div', { class: 'tp-mod' + (m.enabled ? ' on' : '') + (m.unmatched ? ' unmatched' : '') + (frac ? ' fractured' : '') + (m.fracIds ? ' has-orb' : '') + (m.foulborn ? ' foulborn' : '') + (m.key ? ' key' : '') + (m.mercSupport ? ' tp-sub' : '') + (m.rating ? ` tp-r-${m.rating}` : ''), title: m.unmatched ? 'This mod can\'t be searched on the trade site' : frac ? `Fractured mod: ${m.statText || m.text}` : m.statText || '' },
+      h('label', { class: 'tp-mod-main' }, cb, tierBadge(m), h('span', { class: 'tp-text' }, m.text, frac && !m.fracIds ? fracMark([m]) : null, m.foulborn ? h('span', { class: 'tp-foulmark' }, 'Foulborn') : null, m.key ? h('span', { class: 'tp-keymark', title: 'More monster life means a bigger reward: this sets the price as much as the reward does' }, '★ raises the reward') : null)),
+      m.fracIds ? fracMark([m], () => setAll(true)) : null,
       field('min', 'min'),
       h('span', { class: 'tp-dash' }, m.unmatched || m.display == null ? '' : '–'),
       field('max', 'max'));
@@ -156,7 +170,7 @@ function renderPanel(box, prep, { text, divine, onFit }) {
     });
     const frac = block[0].group === 'fractured';
     row = h('div', { class: 'tp-mod tp-hyb' + (on ? ' on' : '') + (frac ? ' fractured' : ''), title: 'One mod with several lines: searched together' },
-      h('label', { class: 'tp-hyb-tick' }, cb, tierBadge(block[0])),
+      h('label', { class: 'tp-hyb-tick' }, cb, tierBadge(block[0]), frac ? fracMark(block, () => setAll(true)) : null),
       h('div', { class: 'tp-hyb-lines' }, lines));
     for (const m of block) rowsOf.set(m, row);
     return row;
@@ -296,7 +310,7 @@ function renderPanel(box, prep, { text, divine, onFit }) {
   rangeRow('storedExp', 'Stored experience (million)');
   rangeRow('mapTier', prep.game === 'poe2' ? 'Waystone tier' : 'Map tier');
   // Path of Exile 2
-  rangeRow('runeSockets', 'Rune sockets');
+  rangeRow('runeSockets', 'Total augment sockets');
   rangeRow('gemSockets', 'Gem sockets');
   rangeRow('spirit', 'Spirit');
   // an Inscribed Ultimatum: its reward, its sacrifice, the unique it gives, its challenge: each a tick (top of the panel)
@@ -377,7 +391,7 @@ function renderPanel(box, prep, { text, divine, onFit }) {
       onFit();
       // scroll only the list (not the whole window): the results come to the top
       const sc = results.closest('.ov-body');
-      if (sc) sc.scrollTo({ top: sc.scrollTop + results.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8, behavior: 'smooth' });
+      if (sc) sc.scrollTo({ top: sc.scrollTop + (results.getBoundingClientRect().top - sc.getBoundingClientRect().top) / (sc.currentCSSZoom || 1) - 8, behavior: 'smooth' });
       else results.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
     try {

@@ -282,14 +282,19 @@ function overlayPlace(pt) {
   return { x, y, w, h };
 }
 
+/** How big the price check is drawn (Settings → Price check size): 1 is its 440 px width. */
+const overlayScale = () => Math.max(1, Math.min(2, Number(services.settings.get('overlayScale')) || 1));
+
 function showOverlayAtCursor(payload) {
   if (!overlay) return;
+  ignoreMoveUntil = Date.now() + 400;
+  overlay.setBounds({ ...overlay.getBounds(), width: Math.round(440 * overlayScale()) });
   const pt = screen.getCursorScreenPoint();
   const { x, y } = overlayPlace(pt);
   ignoreMoveUntil = Date.now() + 400;
   keepOverlay(false);
   overlay.setPosition(Math.round(x), Math.round(y));
-  overlay.webContents.send('overlay:show', payload);
+  overlay.webContents.send('overlay:show', { ...payload, scale: overlayScale() });
   // Show without taking focus, so the game keeps it: hover the next item and press the hotkey again.
   overlay.showInactive();
   armOverlayClose(pt);
@@ -2133,7 +2138,7 @@ function registerIpc() {
     if (!overlay) return;
     const b = overlay.getBounds();
     const d = screen.getDisplayMatching(b).workArea;
-    const height = Math.max(120, Math.min(900, d.height - 16, Math.round(h)));
+    const height = Math.round(Math.max(120, Math.min(900 * overlayScale(), d.height - 16, h)));
     // grow upwards when there's no room below, so the popup never ends up off screen
     const y = Math.max(d.y + 8, Math.min(b.y, d.y + d.height - height - 8));
     ignoreMoveUntil = Date.now() + 400;

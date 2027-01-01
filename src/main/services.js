@@ -62,6 +62,7 @@ const DEFAULT_SETTINGS = {
   clipboardMode: true, // pop the overlay when you Ctrl+C an item in game
   restoreClipboard: true,
   overlayCloseOnMouseAway: true,
+  overlayScale: 1.25, // how big the price check is drawn (1 to 1.75)
   overlayPos: null, // where you last dragged the price check
   minimizeToTray: false,
   closeAction: 'ask', // the window's X: 'ask', 'tray' or 'quit'
@@ -1014,7 +1015,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // saved trade searches, the lab overlay. Never your account, login (POESESSID), league, folders on
   // your PC (Path of Exile, Path of Building, the filter), history, net worth or caches.
   const APP_KEYS = ['uiTheme', 'collectAutoHours', 'hotkeyPrice', 'hotkeySnapshot', 'hotkeyPobTest', 'chatMacrosOn', 'chatMacroClear', 'chatMacros', 'pobCompareOn',
-    'hotkeyLab', 'hotkeyCampaign', 'campaignOpacity', 'campaignCompact', 'hotkeyAltClick', 'hotkeyClick', 'labFavorite', 'labOpacity', 'clipboardMode', 'restoreClipboard', 'overlayCloseOnMouseAway', 'minimizeToTray', 'closeAction',
+    'hotkeyLab', 'hotkeyCampaign', 'campaignOpacity', 'campaignCompact', 'hotkeyAltClick', 'hotkeyClick', 'labFavorite', 'labOpacity', 'clipboardMode', 'restoreClipboard', 'overlayCloseOnMouseAway', 'overlayScale', 'minimizeToTray', 'closeAction',
     'appIconStyle', 'regexMaps', 'regexGems', 'regexGemClass', 'regexCampaign', 'regexItems', 'regexFlasks', 'regexGroupAffix', 'regexBeasts', 'regexTablets', 'regexWaystones2', 'regexGear2', 'regexFavMods',
     'regexTrade', 'regexPresets', 'dailyGggBudget', 'ninjaTtlMin', 'autoSnapshotMin', 'minItemChaos', 'tradeTolerance',
     'tradeStatus', 'tradeFetchListings', 'tradeAutoSearch', 'tradeSearches', 'overviewBgOff', 'overviewBgOff2', 'fbSideMini', 'fbSideWidth', 'filterPins', 'autoWatchFilter'];

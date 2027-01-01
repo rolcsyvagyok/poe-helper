@@ -10,8 +10,8 @@ function fit() {
   requestAnimationFrame(() => {
     // the body scrolls once the window reaches its maximum height, so ask for its full height
     const body = root.querySelector('.ov-body');
-    const extra = body ? body.scrollHeight - body.clientHeight : 0;
-    window.poe.call('overlay:resize', root.getBoundingClientRect().height + extra + 14).catch(() => {});
+    const extra = body ? (body.scrollHeight - body.clientHeight) * (body.currentCSSZoom || 1) : 0;
+    window.poe.call('overlay:resize', root.getBoundingClientRect().height + extra + 15).catch(() => {});
   });
 }
 
@@ -664,6 +664,9 @@ window.poe.on('overlay:pob', (pb) => {
   render(current);
 });
 window.poe.on('overlay:show', (p) => {
+  // its size (Settings): CSS zoom, as Electron's zoom would change every window of the app
+  root.style.zoom = p?.scale || 1;
+  root.style.setProperty('--ov-scale', p?.scale || 1);
   if (!gameSoundsLoaded) {
     gameSoundsLoaded = true;
     window.poe.call('state:get').then((st) => { window.UI.applyTheme(st?.settings?.uiTheme); window.UI.setGameSounds(window.UI.gameSoundMap(st?.settings)); }).catch(() => { gameSoundsLoaded = false; });

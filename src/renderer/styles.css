@@ -237,12 +237,13 @@ button.play:hover { background: var(--accent); color: var(--accent-ink); border-
 
 /* ---------- overlay ---------- */
 body.overlay { background: transparent; padding: 8px; overflow: hidden; user-select: none; }
-.ov { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 14px 40px #000c; overflow: hidden; }
+.ov { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 14px 40px #000c; overflow: hidden; display: flex; flex-direction: column; max-height: calc((100vh - 14px) / var(--ov-scale, 1)); }
+.ov > :not(.ov-body) { flex: none; }
 .ov-ground { padding: 16px 14px 14px; display: flex; align-items: center; gap: 10px; border-radius: 0; border: 0; border-bottom: 1px solid #2a2d26; }
 .ov-ground .drop { flex: 1; min-width: 0; }
 .ov-x { all: unset; cursor: pointer; color: #9aa08f; font-size: 15px; padding: 2px 6px; border-radius: 4px; }
 .ov-x:hover { color: var(--text); background: #ffffff10; }
-.ov-body { padding: 12px 14px 14px; display: grid; gap: 12px; max-height: calc(100vh - 90px); overflow-y: auto; }
+.ov-body { padding: 12px 14px 14px; display: grid; gap: 12px; min-height: 0; overflow-y: auto; }
 .ov-meta { font-size: 12.5px; color: var(--muted); }
 .ov-price { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .ov-price .big { font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
@@ -1975,7 +1976,14 @@ html[data-ui-theme="midnight"] .fb-editor { background: #0f0f12; }
 .tp-mod.fractured .tp-text { color: #a29162; }
 .tp-mod.fractured.on .tp-text { color: #c8b47a; }
 .tp-frac { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid #a2916280; border-radius: 3px; font-size: 10.5px; line-height: 15px; color: #a29162; vertical-align: 1px; }
-.tp-frac.any { border-style: dashed; border-color: var(--line); color: var(--muted); }
+.tp-orb { flex: none; display: grid; place-items: center; width: 24px; height: 24px; min-height: 0; margin: 0 3px 0 0; padding: 0; border: 1px dashed #a29162; border-radius: 4px; background: transparent; cursor: pointer; }
+.tp-mod.has-orb { grid-template-columns: minmax(0, 1fr) auto 62px 10px 62px; }
+.ov .tp-mod.has-orb { grid-template-columns: minmax(0, 1fr) auto 54px 8px 50px; }
+.tp-orb:hover { border-color: #f0d890; background: transparent; }
+.tp-orb .item-pic { border: 0; background: none; }
+.tp-orb[aria-pressed="false"] .item-pic { filter: grayscale(1) brightness(1.5); opacity: .8; }
+.tp-orb .item-pic:not(.has)::after { content: "F"; font: 650 11px var(--ui); color: #c8b47a; } /* no picture (offline) */
+.tp-orb[aria-pressed="true"] { border: 1px solid #fff0b8; background: #e0c060; }
 
 /* WealthyExile: the stash tab bar on top; it filters the whole page */
 .nw-items-grid.one { grid-template-columns: minmax(0, 1fr); }
