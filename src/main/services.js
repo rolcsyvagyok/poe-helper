@@ -462,7 +462,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     let warrantType = null;
     if (item.warrant?.build) { try { warrantType = require('../core/trade').warrantTradeType(await ggg.tradeItems(), item.warrant.build); } catch (e) { log('trade item list', e.message); } }
     const query = buildQuery(item, mods || [], { tolerance: settings.get('tradeTolerance'), ...opts, status, ...(props ? { props } : {}), ...(gemType ? { gemType } : {}), ...(warrantType ? { warrantType } : {}) });
-    const res = await ggg.tradeSearch(league, query, { maxWaitMs: 10000 }).catch((e) => {
+    const res = await ggg.tradeSearch(league, query, { login: true, maxWaitMs: 10000 }).catch((e) => {
       // the trade site doesn't know this item (new league items it doesn't list yet, like Wickerman parts)
       if (/Unknown item base type/i.test(e.message)) throw new Error(`The trade site doesn't list ${item.typeLine || 'this item'}, so it can't be price checked there.`);
       throw e;
@@ -490,7 +490,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     let type = null;
     try { type = require('../core/trade').warrantTradeType(await ggg.tradeItems(), item.warrant.build); } catch (e) { log('trade item list', e.message); }
     const query = M.warrantQuery(m, type, status || settings.get('tradeStatus') || 'securable');
-    const res = await ggg.tradeSearch(league, query, { maxWaitMs: 10000 });
+    const res = await ggg.tradeSearch(league, query, { login: true, maxWaitMs: 10000 });
     const divine = await ninja.divinePrice(league).catch(() => null);
     const got = [];
     // the 20 cheapest: two requests at most

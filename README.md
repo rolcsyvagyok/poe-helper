@@ -101,7 +101,7 @@ Guards on every GGG request:
 - GGG's `X-Rate-Limit-*` headers are parsed and followed at **50 %** of the allowed rate (configurable). `Retry-After` is honoured.
 - A **daily cap** (default 300) stops all GGG requests once reached.
 - The dashboard shows exactly how many requests were made today, per type.
-- Your `POESESSID` is only ever sent to the stash endpoint, never to trade.
+- Your `POESESSID` is only ever sent to pathofexile.com: for your stash and characters, and with the trade searches you start (the trade site allows bigger searches when you're logged in).
 
 poe.ninja's API guidelines are followed: only the documented economy endpoints, conditional requests, a descriptive User-Agent, and no polling faster than the data refreshes. If you plan to share the app with many people, poe.ninja asks apps to proxy requests through their own backend. Set **Settings → poe.ninja base URL** to your proxy.
 

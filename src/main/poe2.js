@@ -120,7 +120,7 @@ function createPoe2({ ggg2, settings, cache, fetchImpl, userAgent, log = () => {
     if (!item) throw new Error('Not an item.');
     const league = await getLeague();
     const q = query(item, mods, props, opts);
-    const res = await ggg2.tradeSearch(league, q, { maxWaitMs: 10000 }).catch((e) => {
+    const res = await ggg2.tradeSearch(league, q, { login: true, maxWaitMs: 10000 }).catch((e) => {
       if (/Unknown item base type/i.test(e.message)) throw new Error(`The trade site doesn't list ${item.typeLine || 'this item'}.`);
       throw e;
     });

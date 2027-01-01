@@ -410,7 +410,7 @@ function renderPanel(box, prep, { text, divine, onFit }) {
       const why = String(e?.message || '').replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
       // the app can't search now: the same search still opens on the trade site (your browser, not the app's limit)
       mount(results, h('div', { class: 'stack', style: { gap: '6px' } },
-        h('span', { class: 'small muted' }, /wait \d+ seconds|doesn't list/.test(why) ? why : 'The search failed. The trade site may be busy; try again in a minute.'),
+        h('span', { class: 'small muted' }, /wait \d+ seconds|doesn't list/.test(why) ? why : /too complex/i.test(why) ? 'Too many mods ticked for the trade site. Untick a few, or log in to pathofexile.com in Settings: it allows more then.' : 'The search failed. The trade site may be busy; try again in a minute.'),
         h('div', {}, h('button', { class: 'sm', onclick: () => window.poe.call('trade:openSite', { text, mods, props, opts: { status } }).catch(() => {}) }, 'Open on trade site'))));
     }
     go.disabled = false;

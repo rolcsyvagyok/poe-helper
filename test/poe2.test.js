@@ -523,3 +523,23 @@ test('an unidentified unique on an "Exceptional" base is searched by its plain b
     '{ Implicit Modifier }', 'Has 2(1-2) Charm Slots', '--------', 'Unidentified'].join('\n'));
   assert.deepEqual([it.name, it.baseType], ['Fine Belt', 'Fine Belt']);
 });
+
+test('poe2: rarity as a prefix and a suffix is searched added up, with the implicit beside it', () => {
+  const S = { result: ['implicit', 'fractured', 'explicit'].map((g) => ({ id: g, entries: [E(g + '.stat_rarity', '#% increased Rarity of Items found'), E(g + '.stat_mana', '# to maximum Mana')] })) };
+  const text = ['Item Class: Amulets', 'Rarity: Rare', 'Rapture Scarab', 'Gold Amulet', '--------', 'Requires: Level 60', '--------', 'Item Level: 80', '--------',
+    '{ Implicit Modifier }', '19(12-20)% increased Rarity of Items found', '--------',
+    '{ Fractured Prefix Modifier "Blue" (Tier: 3) — Mana }', '+153(150-164) to maximum Mana',
+    '{ Fractured Prefix Modifier "Collector\'s" (Tier: 2) }', '13(12-15)% increased Rarity of Items found',
+    '{ Suffix Modifier "of Archaeology" (Tier: 1) }', '15(15-18)% increased Rarity of Items found', '--------', 'Fractured Item'];
+  const search = (lines) => {
+    const it = T2.parseItem2(lines.join('\n'));
+    const r = T2.prepareSearch2(S, it);
+    return T2.buildQuery2(it, r.mods, r.props).query.stats[0].filters.filter((f) => /rarity/.test(f.id)).map((f) => [f.id, f.value.min]);
+  };
+  assert.deepEqual(search(text), [['explicit.stat_rarity', 28], ['implicit.stat_rarity', 19]]);
+  // an anoint's "{ Enhancement }" header: an enchant on the trade site, not an explicit mod
+  const anoint = T2.parseItem2([...text.slice(0, 9), '{ Enhancement }', 'Allocates Zarokh\'s Gift', '--------', ...text.slice(9)].join('\n'));
+  assert.deepEqual([anoint.mods.enchant, anoint.mods.explicit.length], [['Allocates Zarokh\'s Gift'], 1]);
+  // only one of them: that mod as it is, and the implicit
+  assert.deepEqual(search(text.filter((l) => !/Archaeology|^15\(/.test(l))), [['implicit.stat_rarity', 19], ['fractured.stat_rarity', 13]]);
+});

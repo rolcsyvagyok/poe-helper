@@ -419,6 +419,16 @@ function searchAt(stats, item) {
     }
     if (lifeRows.length) total('pseudo.pseudo_total_life', `+${life} total maximum Life`, life, lifeRows, true);
     if (manaRows.length > 1) total('pseudo.pseudo_total_mana', `+${mana} total maximum Mana`, mana, manaRows, true);
+    // item rarity rolls as a prefix and as a suffix: the trade site's explicit stat is the two added up (fractured or not).
+    // The implicit is a stat of its own there, ticked along with them
+    const isRarity = (r) => !r.unmatched && /^\d+% increased Rarity of Items found( \(desecrated\))?$/i.test(r.text.trim());
+    const rarity = rows.filter((r) => isRarity(r) && !r.fracAny && ['explicit', 'fractured'].includes(r.group));
+    if (rarity.length) for (const r of rows) if (r.group === 'implicit' && isRarity(r)) r.enabled = true;
+    const rarityId = rows.find((r) => r.group === 'explicit' && isRarity(r))?.id;
+    if (rarity.length > 1 && rarityId) {
+      const v = rarity.reduce((n, r) => n + r.value, 0);
+      total(rarityId, `${v}% increased Rarity of Items found (prefix + suffix)`, v, rarity, true);
+    }
     // energy shield (global only: an armour's own ES is its defence filter) and movement speed, as Exiled Exchange 2 does
     for (const [id, re, text] of [
       ['pseudo.pseudo_total_energy_shield', /^[+]?(\d+) to maximum Energy Shield$/i, (v) => `+${v} total maximum Energy Shield`],

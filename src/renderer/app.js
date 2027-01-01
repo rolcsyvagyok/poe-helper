@@ -1670,9 +1670,7 @@ async function renderSettingsNow() {
   mount(el,
     pageHead(p2 ? 'Settings (PoE2)' : 'Settings', p2 ? 'Only what Path of Exile 2 mode uses. Switch to PoE1 for the rest.' : undefined),
     h('div', { class: 'settings-cols' },
-        p2 ? section('Your account', 'Marks your own listings in trade searches.',
-          h('div', { class: 'panel stack' },
-            field('Account name', h('input', { value: st.accountName || '', placeholder: 'YourName#1234', onchange: set('accountName', (v) => v.trim()) }), 'Include the #number shown on pathofexile.com.'))) : section('Your account', 'Only needed for net worth.',
+        section('Your account', p2 ? 'Marks your own listings; logged in, the trade site allows bigger price check searches.' : 'For net worth and your characters; logged in, the trade site allows bigger price check searches.',
           h('div', { class: 'panel stack' },
             field('Account name', h('input', { value: st.accountName || '', placeholder: 'YourName#1234', onchange: set('accountName', (v) => v.trim()) }), 'Include the #number shown on pathofexile.com.'),
             field('POESESSID', h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, sid,
@@ -1686,7 +1684,7 @@ async function renderSettingsNow() {
                 else if (r?.cancelled) toast('Login window closed; nothing was saved.');
                 renderSettings();
               } }, st.sessionSet ? 'Log in again on pathofexile.com' : 'Log in on pathofexile.com'),
-              h('br'), 'Opens the official login page. Log in there yourself; once you see your account page, the app saves the session and closes the window. Or paste it: on pathofexile.com press F12, then Application, Cookies, POESESSID. It is stored encrypted and only sent to pathofexile.com for stash tabs. Never share it.')))),
+              h('br'), 'Opens the official login page. Log in there yourself; once you see your account page, the app saves the session and closes the window. Or paste it: on pathofexile.com press F12, then Application, Cookies, POESESSID. It is stored encrypted and only sent to pathofexile.com. Never share it.')))),
         p2 ? null : section('Requests', 'How much the app may ask of GGG and poe.ninja.',
           h('div', { class: 'panel stack' },
             field('Speed', h('select', { onchange: set('rateSafety', Number) }, [[0.3, 'Gentle (a third of what GGG allows)'], [0.5, 'Normal (half of what GGG allows)'], [0.7, 'Faster (most of what GGG allows)']].map(([v, l]) => h('option', { value: v, selected: Number(st.rateSafety) === v }, l)))),
