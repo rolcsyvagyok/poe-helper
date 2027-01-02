@@ -5,7 +5,7 @@
   const page = (location.pathname.split('/').pop() || 'index').replace('.html', '');
   let sent = 0;
   const send = (message, stack) => { if (sent++ < 20) window.poe?.call('app:error', { page, message: String(message || ''), stack: String(stack || '') }).catch(() => {}); };
-  window.addEventListener('error', (e) => send(e.message, e.error?.stack || `${e.filename || ''}:${e.lineno || ''}`));
+  window.addEventListener('error', (e) => /^ResizeObserver loop/.test(e.message) || send(e.message, e.error?.stack || `${e.filename || ''}:${e.lineno || ''}`));
   window.addEventListener('unhandledrejection', (e) => send(e.reason?.message || e.reason, e.reason?.stack));
 })();
 (() => {

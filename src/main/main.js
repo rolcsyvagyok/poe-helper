@@ -864,6 +864,8 @@ function applyFilterWatch() {
 let streamWin = null;
 let temple2 = null; // the PoE2 Temple Console overlay (temple2.js)
 let rewards2 = null; // the PoE2 reward overlay (rewards2.js)
+let deathClips = null; // the last seconds before a death, saved as a video (death-clips.js)
+const clipsDir = () => path.join(app.getPath('videos'), 'PoE Helper deaths');
 function openStreamWin() {
   if (streamWin && !streamWin.isDestroyed()) { streamWin.show(); streamWin.focus(); return; }
   const b = services.settings.get('streamWinBounds');
@@ -1037,22 +1039,24 @@ async function buildToPob({ id, send } = {}) {
 const campaign2 = require('../core/poe2/campaign');
 let campWin = null;
 let campTail = null;
-let campLogFound = '';
-function campaignLogPath() {
-  const own = services.settings.get('clientLogPath2');
+const logFound = {}; // per game
+const campaignLogPath = () => clientLog('poe2');
+function clientLog(game) {
+  const own = services.settings.get(game === 'poe2' ? 'clientLogPath2' : 'clientLogPath');
   if (own) return own;
-  if (campLogFound && fs.existsSync(campLogFound)) return campLogFound;
+  if (logFound[game] && fs.existsSync(logFound[game])) return logFound[game];
+  const folder = require('./foreground').GAMES[game];
   // the usual install folders on every drive (Steam libraries are often on another drive, e.g. D:\\Steam)
   const roots = [];
   for (const d of 'CDEFGHIJ') {
     if (!fs.existsSync(d + ':\\')) continue;
     for (const pf of ['Program Files (x86)', 'Program Files', '', 'Games']) {
-      roots.push(path.join(d + ':\\', pf, 'Grinding Gear Games', 'Path of Exile 2'));
-      for (const st of ['Steam', 'SteamLibrary']) roots.push(path.join(d + ':\\', pf, st, 'steamapps', 'common', 'Path of Exile 2'));
+      roots.push(path.join(d + ':\\', pf, 'Grinding Gear Games', folder));
+      for (const st of ['Steam', 'SteamLibrary']) roots.push(path.join(d + ':\\', pf, st, 'steamapps', 'common', folder));
     }
   }
-  campLogFound = roots.map((r) => path.join(r, 'logs', 'Client.txt')).find((f) => fs.existsSync(f)) || '';
-  return campLogFound;
+  logFound[game] = roots.map((r) => path.join(r, 'logs', 'Client.txt')).find((f) => fs.existsSync(f)) || '';
+  return logFound[game];
 }
 // where you are: at = your position in the route, here = the zone you are in (a town or side zone may not move you)
 function campaignWhere() {
@@ -1084,7 +1088,7 @@ function campaignScan(lines) {
   if (zone || Object.keys(more).length) campaignEntered(zone, more);
 }
 function applyCampaignTail() {
-  if (campTail) { fs.unwatchFile(campTail.file, campTail.tick); campTail = null; }
+  if (campTail) { campTail(); campTail = null; }
   const file = services.settings.get('game') === 'poe2' ? campaignLogPath() : '';
   if (!file) return;
   let pos;
@@ -1096,6 +1100,12 @@ function applyCampaignTail() {
     try { fs.readSync(fd, buf, 0, len, pos - len); } finally { fs.closeSync(fd); }
     campaignScan(buf.toString('utf8').split(/\r?\n/));
   } catch (e) { log('campaign: reading Client.txt', e.message); }
+  campTail = followLog(file, campaignScan);
+}
+/** Hands over the lines a log gets from now on, checked once a second. Returns its stop(), or null when the file can't be read. */
+function followLog(file, onLines) {
+  let pos;
+  try { pos = fs.statSync(file).size; } catch { return null; }
   let rest = '';
   const tick = (cur) => {
     if (cur.size < pos) { pos = 0; rest = ''; } // the game started a new file
@@ -1108,10 +1118,10 @@ function applyCampaignTail() {
     pos = cur.size;
     const lines = ((skipped ? '' : rest) + buf.toString('utf8')).split(/\r?\n/);
     rest = lines.pop();
-    campaignScan(lines);
+    onLines(lines);
   };
   fs.watchFile(file, { interval: 1000 }, tick);
-  campTail = { file, tick };
+  return () => fs.unwatchFile(file, tick);
 }
 function createCampaignWin() {
   const b = services.settings.get('campaignPanelBounds');
@@ -1362,6 +1372,7 @@ function registerIpc() {
     if ('startWithWindows' in clean) applyLoginItem();
     if ('autoSnapshotMin' in clean || 'clientLogPath' in clean) applyAutoSnapshot();
     if (gameSwitched || 'clientLogPath2' in clean) applyCampaignTail();
+    if (gameSwitched || 'clientLogPath' in clean || 'clientLogPath2' in clean) deathClips?.stop(); // it starts again by itself, on the right log
     if (gameSwitched || 'temple2' in clean) temple2?.apply();
     if (gameSwitched || clean.temple2?.overlay === false) rewards2?.apply(); // after temple2: it ends the shared text reader when it has no use left
     if (gameSwitched || 'baseFilter' in clean || 'filterDir' in clean || 'autoWatchFilter' in clean || 'hideFractured' in clean || 'hideSynthesised' in clean) {
@@ -1545,6 +1556,16 @@ function registerIpc() {
   handle('prices2:move', ({ base, tier, item } = {}) => { services.basePrices2({ move: { level: 'i82', names: [String(base)], tier: tier || null } }); return services.baseRank2(item || {}); });
   handle('cluster:get', () => services.clusterView());
   handle('stream:source', () => streamSource());
+  handle('clips:chunk', (run, bytes) => deathClips.chunk(run, bytes));
+  handle('clips:failed', (run, why) => deathClips.failed(run, why));
+  handle('clips:last', () => deathClips.playLast());
+  handle('clips:sound', async () => {
+    const r = await dialog.showOpenDialog(mainWin, { title: 'Choose a sound for your deaths', properties: ['openFile'], filters: [{ name: 'Sounds', extensions: ['mp3', 'wav', 'ogg', 'm4a', 'flac'] }] });
+    if (r.canceled || !r.filePaths?.[0]) return null;
+    s.set('deathSound', r.filePaths[0]);
+    return path.basename(r.filePaths[0]);
+  });
+  handle('clips:folder', () => { fs.mkdirSync(clipsDir(), { recursive: true }); return shell.openPath(clipsDir()); });
   handle('stream:open', () => { openStreamWin(); return true; });
   handle('cluster:set', (a) => services.setCluster(a || {}));
   handle('merc:analyze', (a) => services.warrantAnalyze(a || {}));
@@ -2609,6 +2630,12 @@ app.whenReady().then(async () => {
   rewards2.apply();
   temple2 = require('./temple2').createTemple2({ services, log, dir: app.getPath('userData'), ocr: (area) => rewards2.ocr(area), onRead: (t) => { try { mainWin?.webContents.send('temple2:read', t); } catch { /* closed */ } } });
   temple2.apply();
+  deathClips = require('./death-clips').createDeathClips({
+    enabled: () => services.settings.get('deathClips'), source: streamSource, logPath: () => clientLog(services.gameNow()), follow: followLog, dir: clipsDir(), log, notify,
+    sound: () => services.settings.get('deathSound'),
+    overlayFocused: () => { const w = BrowserWindow.getFocusedWindow(); return !!w && [overlay, labWin, campWin, xpWin].includes(w); },
+    onSaved: (t) => { try { mainWin?.webContents.send('toast', t); } catch { /* closed */ } },
+  });
   setInterval(checkGame, 3000);
   // which league is running: GGG's list knows a new one at once (1 request now and every 3 hours)
   const leagueCheck = () => services.gameNow() === 'poe2' ? Promise.resolve() : services.refreshLeague().then((r) => { if (r.changed) { notify(`New league: PoE Helper now uses ${r.league}.`); } }).catch((e) => log('league check', e.message));
@@ -2629,6 +2656,7 @@ app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   stopHook();
   stopClipboardWatcher();
+  deathClips?.stop();
   services?.networth.stopAuto();
   services?.filters.unwatch();
   pob?.stop();

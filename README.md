@@ -37,6 +37,9 @@ A Path of Exile 1 desktop helper with an in-game overlay. It combines a price ch
 - History chart, change and income per hour, breakdown by tab and category, your most valuable items, and "what changed" between snapshots.
 - Optional auto snapshots, which pause while `Client.txt` shows you are not playing.
 
+**Death clips (on; switch it off in Settings)**
+- While the game is in front, its picture and your PC's sound (voice chat and music too) are recorded and the newest seconds are kept in memory. When `Client.txt` says your character died (not a party member), the 15 seconds before it and the 5 after are saved as an MP4 in Videos → PoE Helper deaths and play in a popup over the game, where you can rewind them, after a goofy sound (or your own file, picked in Settings) and a random joke. Left alone, the popup closes after playing once.
+
 **Daily lab**
 - Alt+L in game: pick the lab (or open your favourite) and see today's layout from poelab.com on top of the game. Warns when today's isn't uploaded yet.
 

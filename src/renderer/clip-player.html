@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' file:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Death clip</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* while waiting there is only one line over the game */
+    html, body:not(.playing) { background: transparent !important; } /* over every theme */
+    body { display: flex; flex-direction: column; }
+    body:not(.playing) #head, body:not(.playing) #stage, .playing #wait { display: none; }
+    #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+    .playing #stage { background: #000; }
+    #clip { width: 100%; height: 100%; }
+    #intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; background: #0006; padding: 0 6%; text-align: center; cursor: pointer; transition: opacity .4s; }
+    #intro.gone { opacity: 0; pointer-events: none; }
+    #intro b { font: 400 clamp(30px, 9vw, 150px)/1.05 "PoE Label User", "PoE Label", serif; color: var(--bad); text-shadow: 0 0 4px #000, 0 3px 8px #000, 0 6px 30px #000; animation: slam .35s cubic-bezier(.2, 1.6, .4, 1); }
+    #head b, #head span, #intro span { font-family: "PoE Label User", "PoE Label", serif; }
+    #intro span { font-size: clamp(16px, 3vw, 46px); color: #ece9e2; text-shadow: 0 0 3px #000, 0 2px 8px #000, 0 2px 14px #000; }
+    .playing #stage { animation: shake .5s .1s; }
+    #wait { text-align: center; white-space: nowrap; font: 26px/56px "PoE Label User", "PoE Label", serif; color: #ece9e2; text-shadow: 0 0 3px #000, 0 1px 6px #000; animation: breathe 1.6s infinite; }
+    @keyframes breathe { 50% { opacity: .35; } }
+    @keyframes slam { from { transform: scale(4) rotate(-12deg); opacity: 0; } }
+    @keyframes shake { 20% { transform: translate(-14px, 8px); } 40% { transform: translate(12px, -9px); } 60% { transform: translate(-8px, -5px); } 80% { transform: translate(6px, 4px); } }
+    @media (prefers-reduced-motion: reduce) { .playing #stage, #intro b, #wait { animation: none !important; } }
+  </style>
+</head>
+<body class="labwin">
+  <div id="head" class="lab-head drag"></div>
+  <div id="stage"><video id="clip" controls preload="auto" disablepictureinpicture></video><div id="intro"></div></div>
+  <div id="wait" role="status">Opening the recording…</div>
+  <script src="dom.js"></script>
+  <script src="clip-player.js"></script>
+</body>
+</html>

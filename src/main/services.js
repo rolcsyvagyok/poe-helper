@@ -143,6 +143,8 @@ const DEFAULT_SETTINGS = {
   ninjaBaseUrl: 'https://poe.ninja',
   ninjaTtlMin: 20,
   clientLogPath: '',
+  deathSound: '', // your own sound file for the popup after a death (empty: sounds/fah.mp3)
+  deathClips: true, // save 15 seconds before to 5 after as a video, and play it, when a character dies
   autoSnapshotMin: 0,
   selectedTabs: [],
   selectedTabIds: [], // the same tabs by GGG's tab id: a tab keeps its id when you move it, its number changes
