@@ -62,6 +62,7 @@ const DEFAULT_SETTINGS = {
   clipboardMode: true, // pop the overlay when you Ctrl+C an item in game
   restoreClipboard: true,
   overlayCloseOnMouseAway: true,
+  overlayScale: 1.25, // how big the price check is drawn (1 to 1.75)
   overlayPos: null, // where you last dragged the price check
   minimizeToTray: false,
   closeAction: 'ask', // the window's X: 'ask', 'tray' or 'quit'
@@ -142,6 +143,8 @@ const DEFAULT_SETTINGS = {
   ninjaBaseUrl: 'https://poe.ninja',
   ninjaTtlMin: 20,
   clientLogPath: '',
+  deathSound: '', // your own sound file for the popup after a death (empty: sounds/fah.mp3)
+  deathClips: true, // save 15 seconds before to 5 after as a video, and play it, when a character dies
   autoSnapshotMin: 0,
   selectedTabs: [],
   selectedTabIds: [], // the same tabs by GGG's tab id: a tab keeps its id when you move it, its number changes
@@ -462,7 +465,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     let warrantType = null;
     if (item.warrant?.build) { try { warrantType = require('../core/trade').warrantTradeType(await ggg.tradeItems(), item.warrant.build); } catch (e) { log('trade item list', e.message); } }
     const query = buildQuery(item, mods || [], { tolerance: settings.get('tradeTolerance'), ...opts, status, ...(props ? { props } : {}), ...(gemType ? { gemType } : {}), ...(warrantType ? { warrantType } : {}) });
-    const res = await ggg.tradeSearch(league, query, { maxWaitMs: 10000 }).catch((e) => {
+    const res = await ggg.tradeSearch(league, query, { login: true, maxWaitMs: 10000 }).catch((e) => {
       // the trade site doesn't know this item (new league items it doesn't list yet, like Wickerman parts)
       if (/Unknown item base type/i.test(e.message)) throw new Error(`The trade site doesn't list ${item.typeLine || 'this item'}, so it can't be price checked there.`);
       throw e;
@@ -490,7 +493,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
     let type = null;
     try { type = require('../core/trade').warrantTradeType(await ggg.tradeItems(), item.warrant.build); } catch (e) { log('trade item list', e.message); }
     const query = M.warrantQuery(m, type, status || settings.get('tradeStatus') || 'securable');
-    const res = await ggg.tradeSearch(league, query, { maxWaitMs: 10000 });
+    const res = await ggg.tradeSearch(league, query, { login: true, maxWaitMs: 10000 });
     const divine = await ninja.divinePrice(league).catch(() => null);
     const got = [];
     // the 20 cheapest: two requests at most
@@ -1014,7 +1017,7 @@ function createServices({ dataDir, secrets, fetchImpl, webFetch = null, log = co
   // saved trade searches, the lab overlay. Never your account, login (POESESSID), league, folders on
   // your PC (Path of Exile, Path of Building, the filter), history, net worth or caches.
   const APP_KEYS = ['uiTheme', 'collectAutoHours', 'hotkeyPrice', 'hotkeySnapshot', 'hotkeyPobTest', 'chatMacrosOn', 'chatMacroClear', 'chatMacros', 'pobCompareOn',
-    'hotkeyLab', 'hotkeyCampaign', 'campaignOpacity', 'campaignCompact', 'hotkeyAltClick', 'hotkeyClick', 'labFavorite', 'labOpacity', 'clipboardMode', 'restoreClipboard', 'overlayCloseOnMouseAway', 'minimizeToTray', 'closeAction',
+    'hotkeyLab', 'hotkeyCampaign', 'campaignOpacity', 'campaignCompact', 'hotkeyAltClick', 'hotkeyClick', 'labFavorite', 'labOpacity', 'clipboardMode', 'restoreClipboard', 'overlayCloseOnMouseAway', 'overlayScale', 'minimizeToTray', 'closeAction',
     'appIconStyle', 'regexMaps', 'regexGems', 'regexGemClass', 'regexCampaign', 'regexItems', 'regexFlasks', 'regexGroupAffix', 'regexBeasts', 'regexTablets', 'regexWaystones2', 'regexGear2', 'regexFavMods',
     'regexTrade', 'regexPresets', 'dailyGggBudget', 'ninjaTtlMin', 'autoSnapshotMin', 'minItemChaos', 'tradeTolerance',
     'tradeStatus', 'tradeFetchListings', 'tradeAutoSearch', 'tradeSearches', 'overviewBgOff', 'overviewBgOff2', 'fbSideMini', 'fbSideWidth', 'filterPins', 'autoWatchFilter'];

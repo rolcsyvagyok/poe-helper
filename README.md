@@ -37,6 +37,9 @@ A Path of Exile 1 desktop helper with an in-game overlay. It combines a price ch
 - History chart, change and income per hour, breakdown by tab and category, your most valuable items, and "what changed" between snapshots.
 - Optional auto snapshots, which pause while `Client.txt` shows you are not playing.
 
+**Death clips (on; switch it off in Settings)**
+- While the game is in front, its picture and your PC's sound (voice chat and music too) are recorded and the newest seconds are kept in memory. When `Client.txt` says your character died (not a party member), the 15 seconds before it and the 5 after are saved as an MP4 in Videos → PoE Helper deaths and play in a popup over the game, where you can rewind them, after a goofy sound (or your own file, picked in Settings) and a random joke. Left alone, the popup closes after playing once.
+
 **Daily lab**
 - Alt+L in game: pick the lab (or open your favourite) and see today's layout from poelab.com on top of the game. Warns when today's isn't uploaded yet.
 
@@ -101,7 +104,7 @@ Guards on every GGG request:
 - GGG's `X-Rate-Limit-*` headers are parsed and followed at **50 %** of the allowed rate (configurable). `Retry-After` is honoured.
 - A **daily cap** (default 300) stops all GGG requests once reached.
 - The dashboard shows exactly how many requests were made today, per type.
-- Your `POESESSID` is only ever sent to the stash endpoint, never to trade.
+- Your `POESESSID` is only ever sent to pathofexile.com: for your stash and characters, and with the trade searches you start (the trade site allows bigger searches when you're logged in).
 
 poe.ninja's API guidelines are followed: only the documented economy endpoints, conditional requests, a descriptive User-Agent, and no polling faster than the data refreshes. If you plan to share the app with many people, poe.ninja asks apps to proxy requests through their own backend. Set **Settings → poe.ninja base URL** to your proxy.
 

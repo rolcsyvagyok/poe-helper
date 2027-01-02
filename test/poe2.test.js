@@ -42,6 +42,7 @@ test('poe2: a rare bow, its runes, DPS and the mods that start ticked', () => {
   assert.equal(q.type, 'Expert Composite Bow');
   assert.deepEqual(q.filters.type_filters.filters.category, { option: 'weapon.bow' });
   assert.deepEqual(q.filters.equipment_filters.filters.pdps, { min: 279 });
+  assert.deepEqual(q.filters.equipment_filters.filters.total_augment_sockets, { min: 2 }); // its sockets always start ticked
   assert.deepEqual(q.stats[0].filters.map((f) => f.id), ['explicit.stat_proj', 'explicit.stat_leech']);
 });
 
@@ -145,9 +146,8 @@ test('poe2 trade: traps are weapons; attribute totals; mins are the item\'s own 
   assert.strictEqual(r.mods.find((m) => m.text === '+10 to Intelligence').min, 10);
   assert.deepStrictEqual(r.mods.filter((m) => m.group === 'pseudo').map((m) => [m.id, m.value, m.enabled]), [
     ['pseudo.pseudo_total_dexterity', 6, false], ['pseudo.pseudo_total_intelligence', 10, false], ['pseudo.pseudo_total_attributes', 16, false]]);
-  // the fractured mod again, fractured or not (the explicit stat), never ticked to start
-  const any = r.mods.find((m) => m.fracAny);
-  assert.deepStrictEqual([any.id, any.text, any.enabled, !!any.hidden], ['explicit.stat_phys', '91% increased Physical Damage', false, false]);
+  // the fractured mod: one row, counted in the DPS, still listed to search by its fracture
+  assert.deepStrictEqual(r.mods.filter((m) => m.group === 'fractured').map((m) => [m.id, m.fracIds, m.fracOnly, m.enabled, !!m.hidden]), [['explicit.stat_phys', ['fractured.stat_phys'], false, false, false]]);
   // the weapon's own crit and attack speed, searched when ticked
   assert.deepStrictEqual([r.props.aps.min, r.props.aps.on], [1.84, false]);
   const q = T2.buildQuery2(it, r.mods, { ...r.props, aps: { ...r.props.aps, on: true } });
@@ -160,7 +160,7 @@ test('poe2 trade: a fractured resistance counts once in the totals', () => {
   const text = ['Item Class: Belts', 'Rarity: Rare', 'Miracle Locket', 'Long Belt', '--------', 'Item Level: 80', '--------',
     '+33% to Fire Resistance (fractured)', '+20% to Lightning Resistance', '+15% to Chaos Resistance', '--------', 'Fractured Item'].join('\n');
   const r = T2.prepareSearch2(S, T2.parseItem2(text));
-  assert.ok(r.mods.some((m) => m.fracAny)); // the copy row is there, but not summed
+  assert.strictEqual(r.mods.filter((m) => /Fire Resistance/.test(m.text)).length, 1); // one row per fractured mod
   assert.strictEqual(r.mods.find((m) => m.id === 'pseudo.pseudo_total_elemental_resistance').value, 53);
   // one chaos line: no chaos total, the line itself stays ticked
   assert.ok(!r.mods.some((m) => /total to Chaos/.test(m.text)));
@@ -342,10 +342,10 @@ test('poe2: price check rules from PoE1 (jewel base, fractured, item level cap, 
   assert.equal(r.props.base.on, true);
   assert.equal(r.props.ilvl.min, 82);
   assert.deepEqual(q(it, r).misc_filters.filters.fractured_item, { option: 'false' });
-  // a fractured item is compared with fractured ones
+  // a fractured item is compared with any: "fractured only" is never picked for you
   ({ it, r } = prep(['Item Class: Jewels', 'Rarity: Rare', 'Dread Eye', 'Ruby', '--------', 'Item Level: 84', '--------', '15% increased Melee Damage (fractured)', '--------', 'Fractured Item']));
-  assert.equal(r.props.fracturedState, 'yes');
-  assert.deepEqual(q(it, r).misc_filters.filters.fractured_item, { option: 'true' });
+  assert.equal(r.props.fracturedState, 'any');
+  assert.equal(q(it, r).misc_filters.filters.fractured_item, undefined);
   // an enchantment on gear starts ticked
   ({ it, r } = prep(['Item Class: Amulets', 'Rarity: Rare', 'Grim Torc', 'Gold Amulet', '--------', 'Item Level: 80', '--------', '+1 to Level of all Minion Skills (enchant)', '--------', '{ Prefix Modifier "Hale" (Tier: 1) }', '+30(20-40) to maximum Life']));
   assert.equal(r.mods.find((m) => m.group === 'enchant').enabled, true);
@@ -522,4 +522,50 @@ test('an unidentified unique on an "Exceptional" base is searched by its plain b
   const it = T2.parseItem2(['Item Class: Belts', 'Rarity: Unique', 'Exceptional Fine Belt', '--------', 'Sockets: S S ', '--------', 'Item Level: 83', '--------',
     '{ Implicit Modifier }', 'Has 2(1-2) Charm Slots', '--------', 'Unidentified'].join('\n'));
   assert.deepEqual([it.name, it.baseType], ['Fine Belt', 'Fine Belt']);
+});
+
+test('poe2: rarity as a prefix and a suffix is searched added up, with the implicit beside it', () => {
+  const S = { result: ['implicit', 'fractured', 'explicit'].map((g) => ({ id: g, entries: [E(g + '.stat_rarity', '#% increased Rarity of Items found'), E(g + '.stat_mana', '# to maximum Mana')] })) };
+  const text = ['Item Class: Amulets', 'Rarity: Rare', 'Rapture Scarab', 'Gold Amulet', '--------', 'Requires: Level 60', '--------', 'Item Level: 80', '--------',
+    '{ Implicit Modifier }', '19(12-20)% increased Rarity of Items found', '--------',
+    '{ Fractured Prefix Modifier "Blue" (Tier: 3) — Mana }', '+153(150-164) to maximum Mana',
+    '{ Fractured Prefix Modifier "Collector\'s" (Tier: 2) }', '13(12-15)% increased Rarity of Items found',
+    '{ Suffix Modifier "of Archaeology" (Tier: 1) }', '15(15-18)% increased Rarity of Items found', '--------', 'Fractured Item'];
+  const search = (lines) => {
+    const it = T2.parseItem2(lines.join('\n'));
+    const r = T2.prepareSearch2(S, it);
+    return T2.buildQuery2(it, r.mods, r.props).query.stats[0].filters.filter((f) => /rarity/.test(f.id)).map((f) => [f.id, f.value.min]);
+  };
+  assert.deepEqual(search(text), [['explicit.stat_rarity', 28], ['implicit.stat_rarity', 19]]);
+  // an anoint's "{ Enhancement }" header: an enchant on the trade site, not an explicit mod
+  const anoint = T2.parseItem2([...text.slice(0, 9), '{ Enhancement }', 'Allocates Zarokh\'s Gift', '--------', ...text.slice(9)].join('\n'));
+  assert.deepEqual([anoint.mods.enchant, anoint.mods.explicit.length], [['Allocates Zarokh\'s Gift'], 1]);
+  // only one of them: that mod as it is, and the implicit
+  assert.deepEqual(search(text.filter((l) => !/Archaeology|^15\(/.test(l))), [['implicit.stat_rarity', 19], ['explicit.stat_rarity', 13]]);
+});
+
+test('poe2: a Socket-bound rune (Kolr\'s Hunt) and gem sockets start ticked, an ordinary rune doesn\'t', () => {
+  const S = { result: [{ id: 'rune', entries: [E('rune.stat_marksman', 'Can roll Marksman modifiers'), E('rune.stat_as', '#% increased Attack Speed')] }] };
+  const it = T2.parseItem2(fx('gloves-socket-bound'));
+  const runes = (item) => T2.prepareSearch2(S, item).mods.filter((m) => m.group === 'rune').map((m) => [m.id, m.enabled]);
+  const want = [['rune.stat_as', false], ['rune.stat_marksman', true]];
+  assert.deepEqual(runes(it), want);
+  for (const rarity of ['Normal', 'Unique']) assert.deepEqual(runes({ ...it, rarity }), want);
+  const gem = T2.parseItem2(['Item Class: Skill Gems', 'Rarity: Gem', 'Powered by Verisium', '--------', 'Spell', 'Level: 17', '--------', 'Sockets: G G G ', '--------', 'Generates 3 Verisium Infusions'].join('\n'));
+  const q = T2.buildQuery2(gem, [], T2.prepareSearch2(S, gem).props).query;
+  assert.deepEqual(q.filters.misc_filters.filters.gem_sockets, { min: 3 });
+});
+
+test('poe2: a fractured mod is searched fractured or not, and fractured only when its row is switched', () => {
+  const S = { result: [{ id: 'explicit', entries: [E('explicit.stat_crit', '#% increased Critical Hit Chance')] },
+    { id: 'fractured', entries: [E('fractured.stat_crit', '#% increased Critical Hit Chance'), E('fractured.stat_proj', '#% increased Projectile Speed')] }] };
+  const it = T2.parseItem2(['Item Class: Gloves', 'Rarity: Rare', 'Carrion Hold', 'Grim Gloves', '--------', 'Item Level: 80', '--------',
+    '31% increased Critical Hit Chance (fractured)', '39% increased Projectile Speed (fractured)', '--------', 'Fractured Item'].join('\n'));
+  const r = T2.prepareSearch2(S, it);
+  const ids = () => T2.buildQuery2(it, r.mods, r.props).query.stats[0].filters.map((f) => f.id);
+  // (a stat the site only has as fractured isn't ticked for you)
+  assert.deepEqual(r.mods.filter((m) => m.group === 'fractured').map((m) => [m.enabled, m.fracOnly]), [[true, false], [false, true]]);
+  assert.deepEqual(ids(), ['explicit.stat_crit']);
+  r.mods.find((m) => /Critical/.test(m.text)).fracOnly = true;
+  assert.deepEqual(ids(), ['fractured.stat_crit']);
 });

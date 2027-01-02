@@ -270,7 +270,7 @@ function prepareSearch2(stats, item) {
   const r = searchAt(stats, item);
   const gear = !!item.category && (WEAPON.test(item.category) || /^armour|^accessory|^jewel|^flask/.test(item.category));
   if (!gear || item.rarity !== 'Normal') return r;
-  for (const m of r.mods) { m.enabled = !m.unmatched && (m.group === 'fractured' || /^pseudo\.pseudo_number_of_empty_/.test(m.id || '')); if (m.enabled) m.hidden = false; }
+  for (const m of r.mods) { m.enabled = !m.unmatched && (m.bound || (m.group === 'fractured' && !m.fracOnly) || /^pseudo\.pseudo_number_of_empty_/.test(m.id || '')); if (m.enabled) m.hidden = false; }
   const { props } = r;
   if (props.base) props.base.on = true;
   if (props.ilvl) props.ilvl.on = true;
@@ -281,6 +281,7 @@ function prepareSearch2(stats, item) {
 }
 
 let rareStats = null;
+let boundStats = null;
 /** A stat line as a template to compare game and trade texts: "[Chaos|chaos] Damage", "+(10-19)", "(Local)" left out */
 function statKey(text) {
   return String(text).replace(/\[[^\]|]*\|([^\]]*)\]/g, '$1').replace(/\[([^\]]*)\]/g, '$1').replace(/\s*\(local\)$/i, '')
@@ -303,21 +304,19 @@ function searchAt(stats, item) {
     (item.mods?.[kind] || []).forEach((line, i) => {
       const meta = item.modMeta?.[kind]?.[i] || null;
       // a waystone's and a tablet's mods are its explicit mods; sanctum relics list theirs as "sanctum"
-      const hit = matchLine(idx, group, line, item.category) || (item.category === 'sanctum.relic' ? matchLine(idx, 'sanctum', line) : null);
+      const own = matchLine(idx, group, line, item.category);
+      // a fractured mod is searched as the plain mod (the trade site's explicit stat counts both), and as fractured only
+      // when you switch its row to that (fracOnly); one the site only knows as fractured is left for you to tick
+      const frac = group === 'fractured' && own?.ids.every((id) => id.startsWith('fractured.')) ? own.ids : null;
+      const any = group === 'fractured' ? matchLine(idx, 'explicit', line, item.category) : null;
+      const hit = any || own || (item.category === 'sanctum.relic' ? matchLine(idx, 'sanctum', line) : null);
       if (!hit) { rows.push({ id: null, ids: [], text: line, type: group, group, enabled: false, unmatched: true, meta }); return; }
-      rows.push({ id: hit.ids[0], ids: hit.ids, text: line, statText: hit.statText, value: hit.value, display: hit.value, negate: hit.negate, min: minOf(hit.value), max: maxOf(hit.value), type: group, group, enabled: false, meta });
+      rows.push({ id: hit.ids[0], ids: hit.ids, text: line, statText: hit.statText, value: hit.value, display: hit.value, negate: hit.negate, min: minOf(hit.value), max: maxOf(hit.value), type: group, group, enabled: false, meta, ...(frac ? (any ? { fracIds: frac, fracOnly: false } : { fracOnly: true }) : {}) });
     });
   }
   // the second line of a two-line stat is the same search
   // (its first line can be shared by a few stats: the second line says which)
   for (let i = rows.length - 1; i > 0; i--) if (rows[i].id && (rows[i - 1].ids || []).includes(rows[i].id) && /\n/.test(rows[i].statText || '')) { rows[i - 1] = { ...rows[i], text: `${rows[i - 1].text} / ${rows[i].text}` }; rows.splice(i, 1); }
-  // a fractured mod can also be searched fractured or not, as a plain mod (the trade site's explicit stat counts both)
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const r = rows[i];
-    if (r.group !== 'fractured' || r.unmatched) continue;
-    const hit = matchLine(idx, 'explicit', r.text, item.category);
-    if (hit) rows.splice(i + 1, 0, { ...r, id: hit.ids[0], ids: hit.ids, statText: hit.statText, type: 'explicit', group: 'explicit', fracAny: true });
-  }
   // desecrated mods are prefixes and suffixes like the rest: listed with them, marked, and searched as any such mod
   // ("+80 to maximum Life" finds every life roll, not only desecrated ones)
   for (const r of rows) if (r.group === 'desecrated') {
@@ -337,7 +336,7 @@ function searchAt(stats, item) {
     if (unique || item.category === 'map.waystone') { r.enabled = false; continue; }
     // (a unique's rolls that vary are ticked below)
     // (attribute requirements and light radius don't set a price)
-    if (r.fracAny) continue;
+    if (r.fracOnly) continue;
     if (['explicit', 'fractured', 'desecrated'].includes(r.group) && !/attribute requirements|light radius|^# to accuracy rating$/i.test(r.statText || '')) r.enabled = true;
     if (r.group === 'implicit' && !gear) r.enabled = true;
     // a granted skill (a minion amulet's Wolf Pack) makes the item, unless a mod already names it ("Grants Skill: Purity of Ice")
@@ -383,7 +382,7 @@ function searchAt(stats, item) {
     let life = 0; const lifeRows = [];
     let mana = 0; const manaRows = [];
     for (const r of rows) {
-      if (r.unmatched || r.fracAny || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group)) continue;
+      if (r.unmatched || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group)) continue;
       const rp = resistParts(r.text);
       if (rp) { for (const k of Object.keys(rp)) res[k] += rp[k]; resRows.push(r); continue; }
       const lm = /^[+]?(\d+) to maximum (Life|Mana)$/i.exec(r.text.trim());
@@ -405,7 +404,7 @@ function searchAt(stats, item) {
     const attr = { strength: 0, dexterity: 0, intelligence: 0 };
     const attrRows = [];
     for (const r of rows) {
-      if (r.unmatched || r.fracAny || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group)) continue;
+      if (r.unmatched || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group)) continue;
       const m = /^[+]?(\d+) to (all Attributes|Strength|Dexterity|Intelligence)(?: and (Strength|Dexterity|Intelligence))?$/i.exec(r.text.trim());
       if (!m) continue;
       const names = /^all/i.test(m[2]) ? Object.keys(attr) : [m[2], m[3]].filter(Boolean).map((x) => x.toLowerCase());
@@ -419,6 +418,16 @@ function searchAt(stats, item) {
     }
     if (lifeRows.length) total('pseudo.pseudo_total_life', `+${life} total maximum Life`, life, lifeRows, true);
     if (manaRows.length > 1) total('pseudo.pseudo_total_mana', `+${mana} total maximum Mana`, mana, manaRows, true);
+    // item rarity rolls as a prefix and as a suffix: the trade site's explicit stat is the two added up (fractured or not).
+    // The implicit is a stat of its own there, ticked along with them
+    const isRarity = (r) => !r.unmatched && /^\d+% increased Rarity of Items found( \(desecrated\))?$/i.test(r.text.trim());
+    const rarity = rows.filter((r) => isRarity(r) && ['explicit', 'fractured'].includes(r.group));
+    if (rarity.length) for (const r of rows) if (r.group === 'implicit' && isRarity(r)) r.enabled = true;
+    const rarityId = rarity.find((r) => !r.fracOnly)?.id;
+    if (rarity.length > 1 && rarityId) {
+      const v = rarity.reduce((n, r) => n + r.value, 0);
+      total(rarityId, `${v}% increased Rarity of Items found (prefix + suffix)`, v, rarity, true);
+    }
     // energy shield (global only: an armour's own ES is its defence filter) and movement speed, as Exiled Exchange 2 does
     for (const [id, re, text] of [
       ['pseudo.pseudo_total_energy_shield', /^[+]?(\d+) to maximum Energy Shield$/i, (v) => `+${v} total maximum Energy Shield`],
@@ -427,7 +436,7 @@ function searchAt(stats, item) {
     ]) {
       let v = 0; const from = [];
       for (const r of rows) {
-        if (r.unmatched || r.fracAny || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group) || (armour && /Local/i.test(r.statText || ''))) continue;
+        if (r.unmatched || !['explicit', 'implicit', 'fractured', 'desecrated', 'rune', 'crafted', 'enchant'].includes(r.group) || (armour && /Local/i.test(r.statText || ''))) continue;
         const m = re.exec(r.text.trim());
         if (m) { v += Number(m[1]); from.push(r); }
       }
@@ -455,17 +464,18 @@ function searchAt(stats, item) {
   if (item.quality != null && item.quality > 0) props.quality = { on: /Gem/.test(item.rarity || ''), min: item.quality, max: null, show: true };
   // a gem with no quality yet: the row is there to search for one with quality
   else if (/Gem/.test(item.rarity || '')) props.quality = { on: false, min: 0, max: null, show: true };
-  if (item.runeSockets) props.runeSockets = { on: false, min: item.runeSockets, max: null, show: true };
+  if (item.runeSockets) props.runeSockets = { on: true, min: item.runeSockets, max: null, show: true };
   if (item.gemLevel != null) props.gemLevel = { on: true, min: item.gemLevel, max: null, show: true };
-  if (item.gemSockets) props.gemSockets = { on: false, min: item.gemSockets, max: null, show: true };
+  if (item.gemSockets) props.gemSockets = { on: true, min: item.gemSockets, max: null, show: true };
   if (item.waystoneTier != null && item.category === 'map.waystone') props.mapTier = { on: true, min: item.waystoneTier, max: item.waystoneTier, show: true };
   if (item.areaLevel != null && /tablet|fragment|logbook/.test(item.category || '')) props.areaLevel = { on: false, min: item.areaLevel, max: null, show: true };
   if (item.spirit != null && gear) props.spirit = { on: false, min: item.spirit, max: null, show: true };
   // the base, for rares and magic items: same base or any base of this kind
   // (a jewel's base decides what it can roll: ticked for rare jewels too)
   if (!unique && item.baseType && gear) props.base = { value: item.baseType, on: item.rarity !== 'Rare' || !!(weapon || armour) || /^jewel/.test(item.category || ''), canChange: true };
-  // a fractured item is compared with fractured ones, and one that isn't with ones that aren't (they cost more as crafting bases)
-  if (!unique && gear && ['Magic', 'Rare'].includes(item.rarity)) props.fracturedState = item.flags?.fractured ? 'yes' : 'no';
+  // one that isn't fractured is compared with ones that aren't (they cost more as crafting bases); a fractured one with any:
+  // most searches don't care, and "fractured only" is yours to pick, for the item or for one mod
+  if (!unique && gear && ['Magic', 'Rare'].includes(item.rarity)) props.fracturedState = item.flags?.fractured ? 'any' : 'no';
   // a magic item is compared with magic ones (untick for rares of the base too), as on PoE1
   if (item.rarity === 'Magic' && item.category) props.magicOnly = { show: true, on: true };
   if (item.rarity === 'Normal' && (gear || item.category === 'map.tablet')) props.normalOnly = { show: true, on: true };
@@ -488,7 +498,7 @@ function searchAt(stats, item) {
     const crit = pn('Critical Hit Chance');
     if (crit) props.crit = { on: false, min: crit, max: null, show: true };
     if (dps.aps) props.aps = { on: false, min: dps.aps, max: null, show: true };
-    for (const r of rows) if (/^adds # to # (physical|fire|cold|lightning|chaos) damage$|^#% increased physical damage$|^#% increased attack speed$/i.test(String(r.statText || '').replace(/\s*\(local\)$/i, ''))) { r.enabled = false; r.hidden = !r.fracAny; }
+    for (const r of rows) if (/^adds # to # (physical|fire|cold|lightning|chaos) damage$|^#% increased physical damage$|^#% increased attack speed$/i.test(String(r.statText || '').replace(/\s*\(local\)$/i, ''))) { r.enabled = false; r.hidden = r.group !== 'fractured'; }
   }
   // armour: its own armour / evasion / energy shield; the local defence mods are counted in them
   if (armour && !unique) {
@@ -522,7 +532,7 @@ function searchAt(stats, item) {
     if (props.base) props.base.on = true;
     if (props.ilvl) props.ilvl.on = false;
     pseudoKept = pseudo.filter((m) => /^pseudo\.pseudo_number_of_empty_/.test(m.id));
-    for (const r of rows) if (!r.unmatched && ['explicit', 'fractured'].includes(r.group) && !r.fracAny) r.enabled = item.advanced ? r.meta?.tier != null && r.meta.tier <= 2 : true;
+    for (const r of rows) if (!r.unmatched && ['explicit', 'fractured'].includes(r.group) && !r.fracOnly) r.enabled = item.advanced ? r.meta?.tier != null && r.meta.tier <= 2 : true;
   }
   // overquality (more than 20%): the base and the quality are the price, nothing else
   if (!unique && gear && (item.quality || 0) > 20) {
@@ -533,6 +543,9 @@ function searchAt(stats, item) {
     if (props.dps) { props.dps.on = false; for (const k of Object.values(props.dps.kinds || {})) k.on = false; }
     for (const d of props.defence || []) d.on = false;
   }
+  // a Socket-bound rune (Kolr's Hunt) can't be taken out: it's part of the item, whatever else is ticked
+  if (!boundStats) boundStats = new Set(require('./socket-bound2.json'));
+  for (const r of rows) if (r.group === 'rune' && !r.unmatched && boundStats.has(statKey(r.statText))) { r.bound = true; r.enabled = true; }
   const mods = [...pseudoKept, ...rows];
   return { mods, props, kind: unique ? 'unique' : String(item.rarity || '').toLowerCase() };
 }
@@ -553,7 +566,8 @@ function buildQuery2(item, mods, props = {}, { status = 'securable' } = {}) {
   const range = (p) => ({ ...(p.min != null ? { min: p.min } : {}), ...(p.max != null ? { max: p.max } : {}) });
   if (props.ilvl?.on) set('type_filters', 'ilvl', range(props.ilvl));
   if (props.quality?.on) set('type_filters', 'quality', range(props.quality));
-  if (props.runeSockets?.on) set('equipment_filters', 'rune_sockets', range(props.runeSockets));
+  // every socket: the site's other filter (rune_sockets, "Augmentable Sockets") leaves out those with a Socket-bound rune
+  if (props.runeSockets?.on) set('equipment_filters', 'total_augment_sockets', range(props.runeSockets));
   if (props.spirit?.on) set('equipment_filters', 'spirit', range(props.spirit));
   if (props.crit?.on) set('equipment_filters', 'crit', range(props.crit));
   if (props.aps?.on) set('equipment_filters', 'aps', range(props.aps));
@@ -587,7 +601,7 @@ function buildQuery2(item, mods, props = {}, { status = 'securable' } = {}) {
   for (const m of mods) {
     if (!m.enabled || m.unmatched || !(m.ids?.length || m.id)) continue;
     const value = { ...(m.min != null ? { min: m.min } : {}), ...(m.max != null ? { max: m.max } : {}) };
-    const ids = m.ids?.length ? m.ids : [m.id];
+    const ids = m.fracOnly && m.fracIds ? m.fracIds : m.ids?.length ? m.ids : [m.id];
     // a stat the site lists twice (a local and a global "+# to Spirit"): either one
     if (ids.length === 1) and.filters.push({ id: ids[0], value, disabled: false });
     else counts.push({ type: 'count', value: { min: 1 }, filters: ids.map((id) => ({ id, value, disabled: false })) });

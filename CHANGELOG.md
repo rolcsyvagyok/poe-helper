@@ -5,6 +5,19 @@ and used as the text of the GitHub release, so write it for players. Lines start
 "What's new" list shown after an update (only what a player needs to know); `[Place]` at the start adds a
 button to that page. Lines starting with `- ` are the full notes.
 
+## 3.0.22 - 2027-01-02
+
+* New: death clips, for PoE1 and PoE2. When you die, the 15 seconds before it and the 5 after play in a popup over the game, with a sound and a joke. It is on after this update: it records the game and all the sound your PC plays (voice chat too) while you play, and saves a video on your PC at each death. Switch it off in Settings, Death clips.
+* PoE2 price check: sockets are searched too, and runes that can't be taken out are ticked from the start.
+* Price check: log in on pathofexile.com in Settings (now in PoE2 mode too) and bigger searches are no longer refused as too complex.
+- Death clips: a small "Opening the recording…" line shows after your death, and about 7 seconds later the player opens. Rewind with Back 5 s, From the start or the timeline. Left alone, it closes after playing once.
+- Death clips: until a death, the recording is only kept in memory, and nothing is ever sent anywhere. It records only while the game is in front. Only your own deaths count, not your party's. The game has to be in English.
+- Death clips: the videos are in Videos, PoE Helper deaths, about 25 MB each. Old ones are not deleted for you. In Settings you can open that folder, play the last clip again, or choose your own sound.
+- PoE2 price check: sockets start ticked and count the ones with a rune that can't be taken out (Kolr's Hunt); gem sockets start ticked too.
+- PoE2 price check: a fractured mod is one row, searched fractured or not. Click the Fracturing Orb on the row to search fractured only.
+- PoE2 price check: item rarity as a prefix and a suffix is added up and searched as one total. An anoint is searched as an enchant.
+- The price check window is bigger (Settings, Price check size), and a tall item no longer cuts off its top or its Search button.
+
 ## 3.0.21 - 2026-12-26
 
 * [Temple builder] PoE2: new Temple builder. Open the Temple Console in game and numbers on it show where each of your cards goes: the best for the temple you have, an Atziri rush, or a juiced temple.
